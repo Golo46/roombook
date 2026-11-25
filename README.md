@@ -55,7 +55,7 @@ docs/
 | Ramona Sommerfeld | Doku | Bewertungsrahmen/-bericht (Text), technische Doku + Benutzerdoku |
 | Luca Bader | Development | Auth, Benutzer, Datenschutz, Security, Infrastruktur (US-01, US-07, US-09, NFA-02) |
 | Lucas Ringer | Development | Räume, Suche, Buchung, Belegung, Auswertung (US-02 – US-06, US-08, NFA-04) |
-| Fabian Groß | Finisher (QA) | Abnahme Akzeptanzkriterien, Tests, Messaufbau, Endkontrolle aller Lieferobjekte |
+| Fabian Groß | Finisher (QA), Product Owner | Abnahme Akzeptanzkriterien, Tests, Messaufbau, Endkontrolle aller Lieferobjekte |
 
 KI-Werkzeug: **Claude Code** (Abstimmung mit Dozent: offen). Entscheidungen: [Entscheidungslog](docs/00-projektmanagement/entscheidungen.md)
 

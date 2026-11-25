@@ -13,5 +13,5 @@ Kennzeichnung im Repo:
 | Datum | Phase | Werkzeug | Wofür | Was hat die Gruppe entschieden / geprüft | PR/Commit |
 |---|---|---|---|---|---|
 | 25.11.2026 | 0 | Claude | Repo-Struktur, Projektplan-Entwurf, Backlog-Issues aus Spezifikation, Vorlagen | Methode, Rollen, Team, KI-Werkzeug | 2da5989 |
-| 25.11.2026 | 0 | Claude | Entscheidungslog, Stack-Vorschlag mit Begründung | Stack: **noch zu bestätigen** | #33 |
+| 25.11.2026 | 0 | Claude | Entscheidungslog, Stack-Vorschlag mit Begründung | Stack Java/Spring Boot beschlossen (E-003) | #33 |
 | 25.11.2026 | 0 | Claude | Vorrecherche ISO 25010/25023, Fragenliste Dozent, Prompt-Protokoll-Verfahren, Phase-1-Startprompt (Entwurf) | Quellen am Normtext prüfen | #33 |

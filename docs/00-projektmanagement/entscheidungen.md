@@ -6,11 +6,12 @@ Jede projektrelevante Entscheidung mit Datum, Begründung und Status. (Bewertung
 |---|---|---|---|
 | E-001 | 25.11.2026 | Gruppe: Robin Burkert, Ramona Sommerfeld, Luca Bader, Lucas Ringer, Fabian Groß | beschlossen |
 | E-002 | 25.11.2026 | Rollen: Robin Teamsprecher + Doku, Ramona Doku, Luca + Lucas Development, Fabian Finisher (QA) | beschlossen |
-| E-003 | 25.11.2026 | Tech-Stack Java 21 / Spring Boot 3 / PostgreSQL | **Vorschlag** – Bestätigung Team bis 29.11. |
+| E-003 | 25.11.2026 | Tech-Stack Java 21 / Spring Boot 3 / PostgreSQL | beschlossen |
 | E-004 | 25.11.2026 | KI-Werkzeug Phase 1: Claude Code | beschlossen im Team, **Abstimmung Dozent offen** |
 | E-005 | 25.11.2026 | PM-Methode: Scrum (angepasst), Sprint = Phase | beschlossen |
+| E-006 | 25.11.2026 | Product Owner: Fabian Groß | beschlossen |
 
-## E-003 Tech-Stack (Vorschlag)
+## E-003 Tech-Stack (beschlossen 25.11.2026)
 
 | Bereich | Wahl |
 |---|---|

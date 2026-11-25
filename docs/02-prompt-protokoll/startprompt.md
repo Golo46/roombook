@@ -1,6 +1,6 @@
 # Startprompt Phase 1 (P-001), Entwurf
 
-> **Status: Entwurf.** Freigabe erst nach (a) Bestätigung des Stacks durch das Team und (b) Freigabe des KI-Werkzeugs durch den Dozenten.
+> **Status: final bis auf Dozenten-Freigabe.** Nutzung erst nach Freigabe des KI-Werkzeugs durch den Dozenten (Abschnitt 5: „vorher mit dem Dozenten abzustimmen“).
 >
 > Bewusst **minimal**: nur Spezifikation, Stack und die Vorgaben zum Starten. Keine Hinweise auf gute Architektur, Patterns, Tests oder Sicherheit. Die Baseline soll zeigen, was die KI aus der Spezifikation allein macht. Genau das wird in Phase 2 bewertet.
 
@@ -24,6 +24,6 @@ Spezifikation:
 ---
 
 Offene Punkte vor Freigabe:
-- [ ] Stack bestätigt (E-003)
+- [x] Stack bestätigt (E-003)
 - [ ] Werkzeug freigegeben (E-004, Frage 1 an Dozent)
 - [ ] Frage 8 an Dozent geklärt (Stack/Startvorgaben mitgeben erlaubt?)

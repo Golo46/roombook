@@ -20,9 +20,7 @@ Anpassungen für ein Studienprojekt:
 | Ramona Sommerfeld | Doku | Development Team (Doku-Schwerpunkt) |
 | Luca Bader | Development | Development Team |
 | Lucas Ringer | Development | Development Team |
-| Fabian Groß | Finisher | Development Team (QA) – nimmt Akzeptanzkriterien ab, prüft Lieferobjekte vor Abgabe |
-
-Product Owner: _offen_ – Vorschlag Fabian (prüft ohnehin gegen die Akzeptanzkriterien) oder Robin (Kontakt Dozent = „Kunde“).
+| Fabian Groß | Finisher | **Product Owner** (E-006) – pflegt/priorisiert Backlog, nimmt Akzeptanzkriterien ab, prüft Lieferobjekte vor Abgabe |
 
 Verantwortungsbereiche (muss jede Person in der Abschlusspräsentation erklären können) siehe README.
 
@@ -30,14 +28,14 @@ Verantwortungsbereiche (muss jede Person in der Abschlusspräsentation erklären
 
 ### Sprint 0 – Setup (24.11. – 29.11.2026)
 **Ziel:** Team arbeitsfähig, Entscheidungen für Phase 1 getroffen.
-- [ ] Gruppeneinteilung in Moodle eintragen (**bis 26.11.**) – Gruppe steht (E-001)
+- [x] Gruppeneinteilung in Moodle eingetragen (E-001)
 - [x] Rollen & Verantwortungsbereiche festlegen (E-002)
 - [ ] Kommunikationsplattform (z. B. Discord/Teams/WhatsApp) + feste Sync-Termine
 - [x] GitHub-Repo, Labels, Milestones
 - [ ] Board anlegen, Team + Dozent einladen
 - [x] KI-Werkzeug gewählt: Claude Code (E-004)
 - [ ] Abstimmung mit Dozent
-- [ ] **Tech-Stack festlegen** (Pflicht vor Phase 1) – Vorschlag siehe Abschnitt 4
+- [x] Tech-Stack festgelegt: Java 21 / Spring Boot 3 / PostgreSQL (E-003)
 - [x] Prompt-Protokoll-Verfahren festgelegt (docs/02-prompt-protokoll)
 - [x] Vorrecherche ISO/IEC 25010/25023 (recherche/iso-25010-25023.md)
 - [ ] Zugang zu Normtexten klären
@@ -97,7 +95,7 @@ Bewertung: Doku 10 % · **PM 20 %** · **Reengineering 50 %** · Präsentation 1
 
 ## 4. Tech-Stack
 
-Vorschlag siehe [Entscheidungslog, E-003](entscheidungen.md) – Java 21 + Spring Boot 3 + PostgreSQL. Finale Bestätigung durch das Team bis 29.11.
+**Java 21 + Spring Boot 3 + PostgreSQL + Thymeleaf** – beschlossen, Begründung im [Entscheidungslog, E-003](entscheidungen.md).
 
 ## 5. Kandidaten Messwerkzeuge (Recherche Sprint 0/1)
 
