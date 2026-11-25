@@ -1,0 +1,17 @@
+# Offenlegung KI-Nutzung
+
+Regeln (Aufgabenstellung Abschnitt 5):
+- **Phase 1:** Code ausschließlich durch KI (Claude Code). Vollständiges Protokoll in `docs/02-prompt-protokoll/`.
+- **Phase 0, 2–4:** KI darf unterstützen und wird hier offengelegt. Bewertungsrahmen, Priorisierung und Zielarchitektur entscheidet und begründet die Gruppe.
+
+Kennzeichnung im Repo:
+- Commits mit KI-Anteil haben die Zeile `KI-unterstützt: <Werkzeug> (<Zweck>)` und/oder einen `Co-Authored-By: Claude …`-Trailer.
+- PRs füllen den Abschnitt „KI-Nutzung“ der PR-Vorlage aus.
+
+## Protokoll
+
+| Datum | Phase | Werkzeug | Wofür | Was hat die Gruppe entschieden / geprüft | PR/Commit |
+|---|---|---|---|---|---|
+| 25.11.2026 | 0 | Claude | Repo-Struktur, Projektplan-Entwurf, Backlog-Issues aus Spezifikation, Vorlagen | Methode, Rollen, Team, KI-Werkzeug | 2da5989 |
+| 25.11.2026 | 0 | Claude | Entscheidungslog, Stack-Vorschlag mit Begründung | Stack Java/Spring Boot beschlossen (E-003) | #33 |
+| 25.11.2026 | 0 | Claude | Vorrecherche ISO 25010/25023, Fragenliste Dozent, Prompt-Protokoll-Verfahren, Phase-1-Startprompt (Entwurf) | Quellen am Normtext prüfen | #33 |

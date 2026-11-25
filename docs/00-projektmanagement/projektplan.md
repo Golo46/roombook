@@ -14,27 +14,32 @@ Anpassungen für ein Studienprojekt:
 
 ### Rollen
 
-| Rolle | Aufgabe |
-|---|---|
-| Product Owner | pflegt Backlog, priorisiert, Ansprechpartner Dozent, prüft Akzeptanzkriterien |
-| Scrum Master | moderiert Meetings, Protokolle, Termine, PM-Doku |
-| Development Team | Umsetzung; jede Person hat einen festen Verantwortungsbereich (muss in der Abschlusspräsentation erklärt werden) |
+| Person | Projektrolle | Scrum-Zuordnung |
+|---|---|---|
+| Robin Burkert | Teamsprecher, Doku | Scrum Master (moderiert, Protokolle, Kontakt Dozent) |
+| Ramona Sommerfeld | Doku | Development Team (Doku-Schwerpunkt) |
+| Luca Bader | Development | Development Team |
+| Lucas Ringer | Development | Development Team |
+| Fabian Groß | Finisher | **Product Owner** (E-006) – pflegt/priorisiert Backlog, nimmt Akzeptanzkriterien ab, prüft Lieferobjekte vor Abgabe |
 
-Vorschlag Verantwortungsbereiche: (1) Auth & Benutzerverwaltung (US-01, US-07, US-09) · (2) Räume & Suche (US-02, US-03) · (3) Buchung & Belegung (US-04–06) · (4) Auswertung, Messaufbau, CI/Tooling (US-08, NFA).
+Verantwortungsbereiche (muss jede Person in der Abschlusspräsentation erklären können) siehe README.
 
 ## 2. Sprints
 
 ### Sprint 0 – Setup (24.11. – 29.11.2026)
 **Ziel:** Team arbeitsfähig, Entscheidungen für Phase 1 getroffen.
-- [ ] Gruppeneinteilung in Moodle eintragen (**bis 26.11.**)
-- [ ] Rollen & Verantwortungsbereiche festlegen
+- [x] Gruppeneinteilung in Moodle eingetragen (E-001)
+- [x] Rollen & Verantwortungsbereiche festlegen (E-002)
 - [ ] Kommunikationsplattform (z. B. Discord/Teams/WhatsApp) + feste Sync-Termine
-- [ ] GitHub-Repo, Board, Labels, Milestones; Dozent einladen
-- [ ] **KI-Werkzeug wählen und mit Dozent abstimmen** (Vorschlag: Claude Code) – Konto muss Hochschulvorgaben entsprechen
-- [ ] **Tech-Stack festlegen** (Pflicht vor Phase 1) – Vorschlag siehe Abschnitt 4
-- [ ] Prompt-Protokoll-Verfahren festlegen (Export des Verlaufs + Tabelle)
-- [ ] Recherche-Start: ISO/IEC 25010 und 25023 (Zugang über Hochschulbibliothek / Normenportal prüfen)
-- [ ] Fragenliste für Termin 30.11. vorbereiten
+- [x] GitHub-Repo, Labels, Milestones
+- [ ] Board anlegen, Team + Dozent einladen
+- [x] KI-Werkzeug gewählt: Claude Code (E-004)
+- [ ] Abstimmung mit Dozent
+- [x] Tech-Stack festgelegt: Java 21 / Spring Boot 3 / PostgreSQL (E-003)
+- [x] Prompt-Protokoll-Verfahren festgelegt (docs/02-prompt-protokoll)
+- [x] Vorrecherche ISO/IEC 25010/25023 (recherche/iso-25010-25023.md)
+- [ ] Zugang zu Normtexten klären
+- [x] Fragenliste für Termin 30.11. (fragen-dozent-30-11.md)
 
 ### Sprint 1 – KI-Generierung (30.11. – 14.12.2026)
 **Ziel:** Lauffähige Baseline, ausschließlich KI-generiert, vollständig protokolliert.
@@ -49,7 +54,9 @@ Vorschlag Verantwortungsbereiche: (1) Auth & Benutzerverwaltung (US-01, US-07, U
 
 ### Sprint 2 – Bewertung (15.12.2026 – 10.01.2027)
 **Ziel:** Bewertungsrahmen fertig, fremde Baseline vollständig vermessen.
-- [ ] Fremde Baseline importieren → Branch `baseline`, Tag `v0-baseline-extern`
+- [ ] Fremde Baseline (**ExpenseFlow**, E-007) importieren → Branch `baseline`, Tag `v0-baseline-extern`
+- [ ] Messaufbau-Adapter für ExpenseFlow bauen (Testdaten 300 Benutzer / 10.000 Abrechnungen, Lasttest für Übersichten + Statuswechsel)
+- [ ] Abnahme-Testfälle aus ExpenseFlow-Spezifikation (Abschnitt 4) ableiten
 - [ ] Bewertungsrahmen: Normen darstellen (Merkmal → Teilmerkmal → Qualitätsmaß), Auswahl begründen
 - [ ] ≥ 4 Merkmale: **funktionale Eignung, Wartbarkeit, Sicherheit** + 1 eigenes (Vorschlag: **Leistungseffizienz** – direkt über NFA-04 messbar)
 - [ ] ≥ 2 Maße je Merkmal aus ISO 25023, operationalisiert; ≥ 50 % werkzeuggestützt
@@ -88,19 +95,9 @@ Vorschlag Verantwortungsbereiche: (1) Auth & Benutzerverwaltung (US-01, US-07, U
 
 Bewertung: Doku 10 % · **PM 20 %** · **Reengineering 50 %** · Präsentation 15 % · Gesamteindruck 5 %.
 
-## 4. Tech-Stack (Entscheidung bis 29.11.)
+## 4. Tech-Stack
 
-Vorschlag – final im Team entscheiden und begründen:
-
-| Bereich | Vorschlag | Begründung |
-|---|---|---|
-| Backend | Python 3.12 + FastAPI | OpenAPI (NFA-02) automatisch, schnell generierbar, gute Analysewerkzeuge |
-| Alternative | Java 21 + Spring Boot | Design Patterns / Literatur (Musch, Larman) sehr Java-nah, SonarQube-Regeln umfangreich |
-| DB | PostgreSQL 16 | Vorgabe; Exclusion Constraint (`tstzrange`) für überschneidungsfreie Buchungen auch bei Parallelität (US-04) |
-| Frontend | serverseitig (Jinja/Thymeleaf) oder React-SPA | SSR = weniger Angriffsfläche und schneller generiert |
-| Betrieb | Docker Compose | identischer Messaufbau vorher/nachher |
-
-Hinweis: Den Stack in der Spezifikation **nicht** verändern – er wird der KI als Rahmenbedingung im ersten Prompt mitgegeben und protokolliert.
+**Java 21 + Spring Boot 3 + PostgreSQL + Thymeleaf** – beschlossen, Begründung im [Entscheidungslog, E-003](entscheidungen.md).
 
 ## 5. Kandidaten Messwerkzeuge (Recherche Sprint 0/1)
 

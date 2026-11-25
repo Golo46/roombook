@@ -22,7 +22,7 @@ und anschließend messbar reengineert.
 **Dozententermine:** 30.11.2026 (Setup) · 15.12.2026 (Vorstellung KI-Anwendung + Übergabe) · 13.01.2027 (Bewertungsergebnisse)
 **Gruppeneinteilung** in Moodle bis **Do, 26.11.2026**.
 
-Details: [Projektplan](docs/00-projektmanagement/projektplan.md) · [Product Backlog](docs/00-projektmanagement/product-backlog.md)
+Details: [Projektplan](docs/00-projektmanagement/projektplan.md) · [Product Backlog](docs/00-projektmanagement/product-backlog.md) · [Entscheidungen](docs/00-projektmanagement/entscheidungen.md) · [Fragen an Dozent](docs/00-projektmanagement/fragen-dozent-30-11.md) · [KI-Nutzung](docs/ki-nutzung.md)
 
 ## Repo-Struktur
 
@@ -51,9 +51,12 @@ docs/
 
 | Name | Rolle | Verantwortungsbereich |
 |---|---|---|
-| _tbd_ | Product Owner | |
-| _tbd_ | Scrum Master | |
-| _tbd_ | Development | |
-| _tbd_ | Development | |
+| Robin Burkert | Teamsprecher (Scrum Master), Doku | Kommunikation Dozent, Meetings, PM-Dokumentation, Präsentation |
+| Ramona Sommerfeld | Doku | Bewertungsrahmen/-bericht (Text), technische Doku + Benutzerdoku |
+| Luca Bader | Development | Auth, Benutzer, Datenschutz, Security, Infrastruktur (US-01, US-07, US-09, NFA-02) |
+| Lucas Ringer | Development | Räume, Suche, Buchung, Belegung, Auswertung (US-02 – US-06, US-08, NFA-04) |
+| Fabian Groß | Finisher (QA), Product Owner | Abnahme Akzeptanzkriterien, Tests, Messaufbau, Endkontrolle aller Lieferobjekte |
+
+KI-Werkzeug: **Claude Code** (Abstimmung mit Dozent: offen). Entscheidungen: [Entscheidungslog](docs/00-projektmanagement/entscheidungen.md)
 
 Dozent erhält Zugriff auf das Repository (Vorgabe 3.5).
