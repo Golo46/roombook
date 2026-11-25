@@ -25,8 +25,8 @@ shift 2
 STAGES=("$@"); [ ${#STAGES[@]} -eq 0 ] && STAGES=(static deps app perf zap summary)
 
 set -a
-source "$HERE/config/messung.env"
-source "$HERE/adapter/$ADAPTER/adapter.env"
+source "$HERE/config/messung.conf"
+source "$HERE/adapter/$ADAPTER/adapter.conf"
 set +a
 
 OUT="$HERE/ergebnisse/$LABEL"

@@ -3,7 +3,7 @@
 > **Status:** Entwurf, KI-unterstützt (siehe `docs/ki-nutzung.md`). Welche Maße in den Bewertungsrahmen kommen, entscheidet die Gruppe. Das Skript liefert nur die Rohwerte dafür.
 
 Die Aufgabe verlangt einen Messaufbau, der sich **nach dem Reengineering identisch wiederholen lässt**. Deshalb:
-- alle Werkzeuge in **fester Version** (`config/messung.env`, `tools/pom.xml`)
+- alle Werkzeuge in **fester Version** (`config/messung.conf`, `tools/pom.xml`)
 - fester PMD-Regelsatz (`config/pmd-ruleset.xml`)
 - Analysen laufen auf einer **Kopie** der App, die App selbst wird nicht verändert
 - jede Messung schreibt App-Commit und Messaufbau-Commit in `meta.txt`
@@ -56,11 +56,11 @@ Allgemein und für jede Java/Maven-App nutzbar: `static`, `deps`, `zap`, `sonar`
 
 | Datei | Inhalt |
 |---|---|
-| `adapter.env` | Befehl für SQL auf der App-DB, Testkonto, Startseite |
+| `adapter.conf` | Befehl für SQL auf der App-DB, Testkonto, Startseite |
 | `seed.sql` | Testdaten für NFA-04 (50 Räume, 10.000 Buchungen) passend zum Datenbankschema |
 | `perf.js` | API-Aufrufe für Suche und Buchung |
 
-Für die fremde Baseline: `adapter/roombook-baseline` kopieren (z. B. `adapter/extern`), anpassen, in `config/messung.env` `ADAPTER=extern` setzen. **Der Adapter wird dann für Vorher und Nachher identisch verwendet.** Nutzt die fremde Baseline Python statt Java, müssen `static` und `deps` ersetzt werden (z. B. radon, coverage.py, pip-audit). Das ist im Bewertungsrahmen zu begründen.
+Für die fremde Baseline: `adapter/roombook-baseline` kopieren (z. B. `adapter/extern`), anpassen, in `config/messung.conf` `ADAPTER=extern` setzen. **Der Adapter wird dann für Vorher und Nachher identisch verwendet.** Nutzt die fremde Baseline Python statt Java, müssen `static` und `deps` ersetzt werden (z. B. radon, coverage.py, pip-audit). Das ist im Bewertungsrahmen zu begründen.
 
 ## Probelauf (eigene Baseline, 25.11.2026)
 
