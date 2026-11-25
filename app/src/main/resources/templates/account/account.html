@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mein Konto')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container narrow">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <h1>Mein Konto</h1>
+    <dl class="card">
+        <dt>Name</dt><dd th:text="${user.displayName}"></dd>
+        <dt>E-Mail-Adresse</dt><dd th:text="${user.email}"></dd>
+        <dt>Rolle</dt><dd th:text="${user.role.label}"></dd>
+    </dl>
+    <p><a class="btn" th:href="@{/account/password}">Passwort ändern</a></p>
+    <h2>Datenschutz</h2>
+    <p>Sie können alle zu Ihrer Person gespeicherten Daten als JSON-Datei abrufen (Art. 15 und 20 DSGVO).
+        Titel und buchende Person werden zwölf Monate nach Ende einer Buchung automatisch entfernt.</p>
+    <p><a class="btn btn-secondary" th:href="@{/account/export}">Meine Daten herunterladen (JSON)</a></p>
+</main>
+</body>
+</html>

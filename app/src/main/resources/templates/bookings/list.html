@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Meine Buchungen')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <h1>Meine Buchungen</h1>
+
+    <h2>Künftige Buchungen</h2>
+    <p th:if="${upcoming.isEmpty()}">Keine künftigen Buchungen. <a th:href="@{/search}">Jetzt Raum suchen</a></p>
+    <div class="table-wrap" th:unless="${upcoming.isEmpty()}">
+    <table>
+        <thead><tr><th>Zeitraum</th><th>Raum</th><th>Titel</th><th>Teiln.</th><th>Status</th><th>Aktionen</th></tr></thead>
+        <tbody>
+        <tr th:each="b : ${upcoming}" th:id="'b' + ${b.id}" th:classappend="${!b.active} ? 'cancelled'">
+            <td th:text="${@fmt.range(b.startTime, b.endTime)}">Zeit</td>
+            <td th:text="${b.room.name + ' (' + b.room.location.name + ')'}">Raum</td>
+            <td th:text="${b.title}">Titel</td>
+            <td th:text="${b.participants}">4</td>
+            <td th:text="${b.active} ? 'gebucht' : 'storniert – ' + ${b.cancelReason.label}">gebucht</td>
+            <td>
+                <th:block th:if="${b.active and rules.isChangeable(b.startTime, now)}">
+                    <a class="btn btn-small" th:href="@{/bookings/{id}/edit(id=${b.id})}">Ändern</a>
+                    <form th:action="@{/bookings/{id}/cancel(id=${b.id})}" method="post" class="inline"
+                          onsubmit="return confirm('Buchung wirklich stornieren?');">
+                        <button type="submit" class="btn btn-small btn-danger">Stornieren</button>
+                    </form>
+                </th:block>
+                <span th:if="${b.active and !rules.isChangeable(b.startTime, now)}" class="hint">nicht mehr änderbar</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+
+    <h2>Vergangene Buchungen</h2>
+    <p th:if="${past.isEmpty()}">Keine vergangenen Buchungen.</p>
+    <div class="table-wrap" th:unless="${past.isEmpty()}">
+    <table>
+        <thead><tr><th>Zeitraum</th><th>Raum</th><th>Titel</th><th>Teiln.</th><th>Status</th></tr></thead>
+        <tbody>
+        <tr th:each="b : ${past}" th:classappend="${!b.active} ? 'cancelled'">
+            <td th:text="${@fmt.range(b.startTime, b.endTime)}">Zeit</td>
+            <td th:text="${b.room.name + ' (' + b.room.location.name + ')'}">Raum</td>
+            <td th:text="${b.title}">Titel</td>
+            <td th:text="${b.participants}">4</td>
+            <td th:text="${b.active} ? 'stattgefunden' : 'storniert'">gebucht</td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</main>
+</body>
+</html>

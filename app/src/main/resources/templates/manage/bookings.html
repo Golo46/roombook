@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Alle Buchungen')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <h1>Alle Buchungen</h1>
+    <form th:action="@{/manage/bookings}" method="get" class="card form grid">
+        <div><label for="from">Von</label><input type="date" id="from" name="from" th:value="${from}"></div>
+        <div><label for="to">Bis</label><input type="date" id="to" name="to" th:value="${to}"></div>
+        <div><label for="roomId">Raum</label>
+            <select id="roomId" name="roomId">
+                <option value="">alle Räume</option>
+                <option th:each="r : ${rooms}" th:value="${r.id}" th:selected="${r.id == roomId}"
+                        th:text="${r.name + ' (' + r.location.name + ')'}">R</option>
+            </select></div>
+        <div class="actions"><button class="btn" type="submit">Anzeigen</button></div>
+    </form>
+    <p th:if="${bookings.isEmpty()}">Keine Buchungen im gewählten Zeitraum.</p>
+    <div class="table-wrap" th:unless="${bookings.isEmpty()}">
+    <table>
+        <thead><tr><th>Zeitraum</th><th>Raum</th><th>Titel</th><th>Gebucht von</th><th>Teiln.</th><th>Status</th></tr></thead>
+        <tbody>
+        <tr th:each="b : ${bookings}" th:classappend="${!b.active} ? 'cancelled'">
+            <td th:text="${@fmt.range(b.startTime, b.endTime)}">Zeit</td>
+            <td th:text="${b.room.name + ' (' + b.room.location.name + ')'}">Raum</td>
+            <td th:text="${b.anonymized} ? '(anonymisiert)' : ${b.title}">Titel</td>
+            <td th:text="${b.user != null} ? ${b.user.displayName + ' <' + b.user.email + '>'} : '(anonymisiert)'">Person</td>
+            <td th:text="${b.participants}">4</td>
+            <td th:text="${b.active} ? 'gebucht' : 'storniert – ' + ${b.cancelReason.label}">gebucht</td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</main>
+</body>
+</html>

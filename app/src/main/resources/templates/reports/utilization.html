@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Auslastung')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <h1>Auslastung der Räume</h1>
+    <form th:action="@{/reports/utilization}" method="get" class="card form grid">
+        <div><label for="from">Von</label><input type="date" id="from" name="from" th:value="${from}" required></div>
+        <div><label for="to">Bis</label><input type="date" id="to" name="to" th:value="${to}" required></div>
+        <div class="actions">
+            <button class="btn" type="submit">Auswerten</button>
+            <a class="btn btn-secondary" th:href="@{/reports/utilization.csv(from=${from},to=${to})}">CSV exportieren</a>
+        </div>
+    </form>
+    <section th:if="${report != null}">
+        <p>Bezugsgröße: buchbare Zeit Mo–Fr, 08:00–20:00 Uhr –
+            <span th:text="${report.bookableDays}">20</span> Werktage à 12 Stunden je Raum. Stornierte Buchungen zählen nicht.</p>
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>Standort</th><th>Raum</th><th>Kapazität</th><th>Status</th><th>Gebucht (h)</th><th>Buchbar (h)</th><th>Auslastung</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${report.rows}">
+                <td th:text="${r.location}">Ort</td>
+                <td th:text="${r.room}">Raum</td>
+                <td th:text="${r.capacity}">8</td>
+                <td th:text="${r.active} ? 'aktiv' : 'deaktiviert'">aktiv</td>
+                <td th:text="${#numbers.formatDecimal(r.bookedMinutes / 60.0, 1, 'POINT', 2, 'COMMA')}">1</td>
+                <td th:text="${r.bookableMinutes / 60}">240</td>
+                <td>
+                    <div class="bar"><span th:style="'width:' + ${r.percent} + '%'"></span></div>
+                    <span th:text="${#numbers.formatDecimal(r.percent, 1, 'POINT', 1, 'COMMA') + ' %'}">5 %</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

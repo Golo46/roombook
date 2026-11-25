@@ -6,7 +6,7 @@ Regeln (Abschnitt 5 der Aufgabenstellung):
 - Keine personenbezogenen Echtdaten, keine Zugangsdaten in das KI-Werkzeug.
 - Nur Konten nutzen, die mit den Hochschulvorgaben vereinbar sind.
 
-**KI-Werkzeug:** Claude Code (Freigabe Dozent: _offen_) · **Modell/Version:** _beim Start eintragen_
+**KI-Werkzeug:** Claude Code (Freigabe Dozent: _offen_, Generierung erfolgte am 25.11.2026 vor formeller Freigabe) · **Modell/Version:** Claude Opus 5.5
 
 ## Verfahren
 
@@ -26,7 +26,7 @@ Regeln (Abschnitt 5 der Aufgabenstellung):
 
 | Nr. | Datum | Person | Zweck | Ergebnis / Commit |
 |---|---|---|---|---|
-| P-001 | | | Initiale Generierung aus Spezifikation (startprompt.md) | |
+| P-001 | 25.11.2026 | Luca Bader | Initiale Generierung aus Spezifikation ([Prompt](prompts/P-001.txt), [Sitzung](sessions/2026-11-25_01.md)) | läuft, Commit „feat(baseline) … (P-001)“ |
 
 ## Vorlage je Sitzung
 

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${booking == null} ? 'Raum buchen' : 'Buchung ändern')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container narrow">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <h1 th:text="${booking == null} ? 'Raum buchen' : 'Buchung ändern'">Raum buchen</h1>
+    <p class="card">
+        <strong th:text="${room.name}">Raum</strong> · <span th:text="${room.location.name}">Ort</span> ·
+        bis <span th:text="${room.capacity}">8</span> Personen · <span th:text="${@fmt.equipment(room.equipment)}"></span>
+        <span th:if="${room.accessible}"> · barrierefrei</span>
+        <br><a th:href="@{/rooms/{id}/week(id=${room.id},date=${form.date})}">Wochenbelegung ansehen</a>
+    </p>
+    <form th:action="${booking == null} ? @{/bookings} : @{/bookings/{id}(id=${booking.id})}" method="post"
+          th:object="${form}" class="card form">
+        <input type="hidden" th:field="*{roomId}">
+        <label for="title">Titel (3–100 Zeichen)</label>
+        <input type="text" id="title" th:field="*{title}" required minlength="3" maxlength="100">
+        <label for="participants">Teilnehmerzahl</label>
+        <input type="number" id="participants" th:field="*{participants}" min="1" th:max="${room.capacity}" required>
+        <label for="date">Datum</label>
+        <input type="date" id="date" th:field="*{date}" required>
+        <div class="row">
+            <div><label for="start">Beginn</label>
+                <select id="start" th:field="*{start}">
+                    <option th:each="t : ${@fmt.timeSlots()}" th:value="${t}" th:text="${t}">08:00</option>
+                </select></div>
+            <div><label for="end">Ende</label>
+                <select id="end" th:field="*{end}">
+                    <option th:each="t : ${@fmt.timeSlots()}" th:value="${t}" th:text="${t}">09:00</option>
+                </select></div>
+        </div>
+        <p class="hint">Buchbar Mo–Fr, 08:00–20:00 Uhr im 15-Minuten-Raster; Dauer 15 Minuten bis 4 Stunden; höchstens 60 Tage im Voraus.</p>
+        <div class="actions">
+            <button type="submit" class="btn" th:text="${booking == null} ? 'Verbindlich buchen' : 'Änderung speichern'">Buchen</button>
+            <a th:href="${booking == null} ? @{/search} : @{/bookings}" class="btn btn-secondary">Abbrechen</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>
