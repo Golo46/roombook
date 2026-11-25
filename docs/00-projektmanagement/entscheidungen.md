@@ -1,0 +1,34 @@
+# Entscheidungslog
+
+Jede projektrelevante Entscheidung mit Datum, Begründung und Status. (Bewertungsrahmen, Priorisierung und Zielarchitektur sind laut Aufgabenstellung Entscheidungen der Gruppe → hier dokumentieren.)
+
+| Nr. | Datum | Entscheidung | Status |
+|---|---|---|---|
+| E-001 | 25.11.2026 | Gruppe: Robin Burkert, Ramona Sommerfeld, Luca Bader, Lucas Ringer, Fabian Groß | beschlossen |
+| E-002 | 25.11.2026 | Rollen: Robin Teamsprecher + Doku, Ramona Doku, Luca + Lucas Development, Fabian Finisher (QA) | beschlossen |
+| E-003 | 25.11.2026 | Tech-Stack Java 21 / Spring Boot 3 / PostgreSQL | **Vorschlag** – Bestätigung Team bis 29.11. |
+| E-004 | 25.11.2026 | KI-Werkzeug Phase 1: Claude Code | beschlossen im Team, **Abstimmung Dozent offen** |
+| E-005 | 25.11.2026 | PM-Methode: Scrum (angepasst), Sprint = Phase | beschlossen |
+
+## E-003 Tech-Stack (Vorschlag)
+
+| Bereich | Wahl |
+|---|---|
+| Sprache / Framework | Java 21 (LTS), Spring Boot 3 (Web, Security, Data JPA, Validation) |
+| Build | Maven |
+| Datenbank | PostgreSQL 16, Migrationen mit Flyway |
+| API-Doku | springdoc-openapi (OpenAPI 3 + Swagger UI) → NFA-02 |
+| Frontend | Thymeleaf (serverseitiges Rendering), responsive CSS → NFA-01 |
+| Tests | JUnit 5, Spring Boot Test, Testcontainers (echte PostgreSQL) |
+| Betrieb | Docker Compose (App + DB) |
+
+**Begründung**
+1. **Gängige Praxis:** Spring Boot + PostgreSQL ist der Standard für betriebliche Web-Anwendungen im Mittelstand/Enterprise-Umfeld – genau der Kontext der Spezifikation.
+2. **Messbarkeit (Phase 2, 50 % der Bewertung):** Für Java gibt es die ausgereiftesten, kostenlosen Werkzeuge für ISO-25023-Maße: SonarQube (Wartbarkeit, Komplexität, Duplikate), JaCoCo (Testabdeckung), SpotBugs/PMD, OWASP Dependency-Check, OWASP ZAP gegen die laufende App.
+3. **Design Patterns (Phase 3):** Literatur der Veranstaltung (Musch, Larman, Fowler) ist Java-basiert; Patterns wie Strategy, Factory, Observer/Events, Repository lassen sich in Spring sauber zeigen und begründen.
+4. **Anforderungen direkt abbildbar:** Spring Security (bcrypt, Session-Timeout, Login-Sperre), Bean Validation (NFA-03), PostgreSQL-Exclusion-Constraint für überschneidungsfreie Buchungen bei parallelen Anfragen (US-04).
+5. **SSR statt SPA:** weniger Code, kleinere Angriffsfläche, schneller generiert – die Zeit geht in Bewertung und Reengineering, wo die Punkte liegen.
+
+**Alternative:** Python 3.12 + FastAPI + SQLAlchemy + Jinja2 – schneller zu schreiben, OpenAPI eingebaut, aber schwächere Werkzeuglandschaft für Wartbarkeitsmetriken und weniger Nähe zur Pattern-Literatur.
+
+**Hinweis:** Ab Phase 2 arbeitet ihr mit der Baseline der anderen Gruppe – die kann einen anderen Stack haben. Bewertungsrahmen und Messaufbau deshalb so formulieren, dass sie für Java und Python funktionieren.

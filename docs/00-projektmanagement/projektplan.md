@@ -14,13 +14,17 @@ Anpassungen für ein Studienprojekt:
 
 ### Rollen
 
-| Rolle | Aufgabe |
-|---|---|
-| Product Owner | pflegt Backlog, priorisiert, Ansprechpartner Dozent, prüft Akzeptanzkriterien |
-| Scrum Master | moderiert Meetings, Protokolle, Termine, PM-Doku |
-| Development Team | Umsetzung; jede Person hat einen festen Verantwortungsbereich (muss in der Abschlusspräsentation erklärt werden) |
+| Person | Projektrolle | Scrum-Zuordnung |
+|---|---|---|
+| Robin Burkert | Teamsprecher, Doku | Scrum Master (moderiert, Protokolle, Kontakt Dozent) |
+| Ramona Sommerfeld | Doku | Development Team (Doku-Schwerpunkt) |
+| Luca Bader | Development | Development Team |
+| Lucas Ringer | Development | Development Team |
+| Fabian Groß | Finisher | Development Team (QA) – nimmt Akzeptanzkriterien ab, prüft Lieferobjekte vor Abgabe |
 
-Vorschlag Verantwortungsbereiche: (1) Auth & Benutzerverwaltung (US-01, US-07, US-09) · (2) Räume & Suche (US-02, US-03) · (3) Buchung & Belegung (US-04–06) · (4) Auswertung, Messaufbau, CI/Tooling (US-08, NFA).
+Product Owner: _offen_ – Vorschlag Fabian (prüft ohnehin gegen die Akzeptanzkriterien) oder Robin (Kontakt Dozent = „Kunde“).
+
+Verantwortungsbereiche (muss jede Person in der Abschlusspräsentation erklären können) siehe README.
 
 ## 2. Sprints
 
@@ -88,19 +92,9 @@ Vorschlag Verantwortungsbereiche: (1) Auth & Benutzerverwaltung (US-01, US-07, U
 
 Bewertung: Doku 10 % · **PM 20 %** · **Reengineering 50 %** · Präsentation 15 % · Gesamteindruck 5 %.
 
-## 4. Tech-Stack (Entscheidung bis 29.11.)
+## 4. Tech-Stack
 
-Vorschlag – final im Team entscheiden und begründen:
-
-| Bereich | Vorschlag | Begründung |
-|---|---|---|
-| Backend | Python 3.12 + FastAPI | OpenAPI (NFA-02) automatisch, schnell generierbar, gute Analysewerkzeuge |
-| Alternative | Java 21 + Spring Boot | Design Patterns / Literatur (Musch, Larman) sehr Java-nah, SonarQube-Regeln umfangreich |
-| DB | PostgreSQL 16 | Vorgabe; Exclusion Constraint (`tstzrange`) für überschneidungsfreie Buchungen auch bei Parallelität (US-04) |
-| Frontend | serverseitig (Jinja/Thymeleaf) oder React-SPA | SSR = weniger Angriffsfläche und schneller generiert |
-| Betrieb | Docker Compose | identischer Messaufbau vorher/nachher |
-
-Hinweis: Den Stack in der Spezifikation **nicht** verändern – er wird der KI als Rahmenbedingung im ersten Prompt mitgegeben und protokolliert.
+Vorschlag siehe [Entscheidungslog, E-003](entscheidungen.md) – Java 21 + Spring Boot 3 + PostgreSQL. Finale Bestätigung durch das Team bis 29.11.
 
 ## 5. Kandidaten Messwerkzeuge (Recherche Sprint 0/1)
 
