@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' – RoomBook'">RoomBook</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:fragment="nav" class="topbar">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/}">RoomBook</a>
+        <nav sec:authorize="isAuthenticated()" class="mainnav">
+            <a th:href="@{/search}">Raum suchen</a>
+            <a th:href="@{/bookings}">Meine Buchungen</a>
+            <a th:href="@{/rooms}">Belegung</a>
+            <a sec:authorize="hasRole('FACILITY')" th:href="@{/manage/rooms}">Räume verwalten</a>
+            <a sec:authorize="hasRole('FACILITY')" th:href="@{/manage/bookings}">Alle Buchungen</a>
+            <a sec:authorize="hasRole('FACILITY')" th:href="@{/reports/utilization}">Auslastung</a>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}">Benutzer</a>
+        </nav>
+        <div sec:authorize="isAuthenticated()" class="userbox">
+            <a th:href="@{/account}" sec:authentication="principal.displayName">Name</a>
+            <form th:action="@{/logout}" method="post" class="inline">
+                <button type="submit" class="btn-link">Abmelden</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<div th:fragment="messages">
+    <div class="alert alert-warning" th:if="${cancellationNotices != null}">
+        <strong>Hinweis: Folgende Buchungen wurden storniert:</strong>
+        <ul>
+            <li th:each="n : ${cancellationNotices}">
+                <span th:text="${n.title}">Titel</span> –
+                <span th:text="${n.room.name + ' (' + n.room.location.name + ')'}">Raum</span>,
+                <span th:text="${@fmt.range(n.startTime, n.endTime)}">Zeit</span>
+                (<span th:text="${n.cancelReason.label}">Grund</span>)
+            </li>
+        </ul>
+    </div>
+    <div class="alert alert-success" th:if="${success}" th:text="${success}">OK</div>
+    <div class="alert alert-error" th:if="${errors != null and !errors.isEmpty()}" role="alert">
+        <ul><li th:each="e : ${errors}" th:text="${e}">Fehler</li></ul>
+    </div>
+</div>
+</body>
+</html>

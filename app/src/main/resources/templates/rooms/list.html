@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Belegung')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <h1>Räume und Wochenbelegung</h1>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>Raum</th><th>Standort</th><th>Kapazität</th><th>Ausstattung</th><th>Barrierefrei</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rooms}">
+            <td th:text="${r.name}">Raum</td>
+            <td th:text="${r.location.name}">Ort</td>
+            <td th:text="${r.capacity}">8</td>
+            <td th:text="${@fmt.equipment(r.equipment)}">–</td>
+            <td th:text="${r.accessible} ? 'ja' : 'nein'">ja</td>
+            <td><a class="btn btn-small" th:href="@{/rooms/{id}/week(id=${r.id})}">Wochenansicht</a></td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</main>
+</body>
+</html>

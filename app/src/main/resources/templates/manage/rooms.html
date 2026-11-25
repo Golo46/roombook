@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Räume verwalten')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <h1>Räume verwalten</h1>
+    <p><a class="btn" th:href="@{/manage/rooms/new}">Neuen Raum anlegen</a></p>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>Raum</th><th>Standort</th><th>Kapazität</th><th>Ausstattung</th><th>Barrierefrei</th><th>Status</th><th>Aktionen</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rooms}" th:classappend="${!r.active} ? 'cancelled'">
+            <td th:text="${r.name}">Raum</td>
+            <td th:text="${r.location.name}">Ort</td>
+            <td th:text="${r.capacity}">8</td>
+            <td th:text="${@fmt.equipment(r.equipment)}">–</td>
+            <td th:text="${r.accessible} ? 'ja' : 'nein'">ja</td>
+            <td th:text="${r.active} ? 'aktiv' : 'deaktiviert'">aktiv</td>
+            <td>
+                <a class="btn btn-small" th:href="@{/manage/rooms/{id}/edit(id=${r.id})}">Bearbeiten</a>
+                <a class="btn btn-small btn-secondary" th:href="@{/rooms/{id}/week(id=${r.id})}">Belegung</a>
+                <form th:if="${r.active}" th:action="@{/manage/rooms/{id}/deactivate(id=${r.id})}" method="post" class="inline"
+                      onsubmit="return confirm('Raum deaktivieren? Alle künftigen Buchungen werden storniert.');">
+                    <button class="btn btn-small btn-danger" type="submit">Deaktivieren</button>
+                </form>
+                <form th:unless="${r.active}" th:action="@{/manage/rooms/{id}/activate(id=${r.id})}" method="post" class="inline">
+                    <button class="btn btn-small" type="submit">Aktivieren</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</main>
+</body>
+</html>

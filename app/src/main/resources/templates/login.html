@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Anmeldung')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container narrow">
+    <h1>Anmeldung</h1>
+    <div class="alert alert-error" th:if="${param.error}">E-Mail-Adresse oder Passwort ist falsch. Nach fünf Fehlversuchen wird das Konto für 15 Minuten gesperrt.</div>
+    <div class="alert alert-error" th:if="${param.locked}">Das Konto ist nach fünf Fehlversuchen vorübergehend gesperrt. Bitte versuchen Sie es in 15 Minuten erneut.</div>
+    <div class="alert alert-error" th:if="${param.disabled}">Dieses Konto ist gesperrt. Bitte wenden Sie sich an die Administration.</div>
+    <div class="alert alert-success" th:if="${param.logout}">Sie wurden abgemeldet.</div>
+    <div class="alert alert-warning" th:if="${param.timeout}">Ihre Sitzung ist nach 30 Minuten Inaktivität abgelaufen. Bitte melden Sie sich erneut an.</div>
+    <form th:action="@{/login}" method="post" class="card form">
+        <label for="email">E-Mail-Adresse</label>
+        <input type="email" id="email" name="email" required autofocus autocomplete="username">
+        <label for="password">Passwort</label>
+        <input type="password" id="password" name="password" required autocomplete="current-password">
+        <button type="submit" class="btn">Anmelden</button>
+    </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Wochenbelegung')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <h1>Wochenbelegung <span th:text="${week.room.name}">Raum</span>
+        <small th:text="${week.room.location.name + ', bis ' + week.room.capacity + ' Personen'}"></small></h1>
+    <p class="alert alert-warning" th:unless="${week.room.active}">Dieser Raum ist deaktiviert und nicht buchbar.</p>
+
+    <div class="toolbar">
+        <a class="btn btn-secondary btn-small" th:href="@{/rooms/{id}/week(id=${week.room.id},date=${week.monday.minusWeeks(1)})}">&larr; Vorwoche</a>
+        <strong th:text="${@fmt.date(week.monday) + ' – ' + @fmt.date(week.monday.plusDays(4))}">KW</strong>
+        <a class="btn btn-secondary btn-small" th:href="@{/rooms/{id}/week(id=${week.room.id},date=${week.monday.plusWeeks(1)})}">Folgewoche &rarr;</a>
+        <form th:action="@{/rooms/{id}/week(id=${week.room.id})}" method="get" class="inline">
+            <input type="date" name="date" th:value="${week.monday}" aria-label="Woche wählen">
+            <button class="btn btn-small" type="submit">Anzeigen</button>
+        </form>
+    </div>
+
+    <div class="week">
+        <section class="day" th:each="d : ${week.days}">
+            <h3><span th:text="${@fmt.weekday(d.date)}">Montag</span><br><small th:text="${@fmt.date(d.date)}"></small></h3>
+            <p th:if="${d.entries.isEmpty()}" class="hint">keine Buchungen</p>
+            <div th:each="e : ${d.entries}" class="slot" th:classappend="${e.own} ? 'own' : (${e.detailsVisible()} ? 'detail' : 'busy')">
+                <div class="slot-time" th:text="${@fmt.time(e.start) + '–' + @fmt.time(e.end)}">09:00–10:00</div>
+                <th:block th:if="${e.detailsVisible()}">
+                    <div class="slot-title" th:text="${e.title != null} ? ${e.title} : '(anonymisiert)'">Titel</div>
+                    <div sec:authorize="hasRole('FACILITY')" class="slot-meta"
+                         th:text="${(e.bookedBy != null ? e.bookedBy : 'anonymisiert') + ' · ' + e.participants + ' Pers.'}">Person</div>
+                    <div th:if="${e.own}" class="slot-meta">Ihre Buchung</div>
+                </th:block>
+                <th:block th:unless="${e.detailsVisible()}">
+                    <div class="slot-title">belegt</div>
+                </th:block>
+            </div>
+        </section>
+    </div>
+
+    <p th:if="${week.room.active}">
+        <a class="btn" th:href="@{/bookings/new(roomId=${week.room.id},date=${week.monday})}">Diesen Raum buchen</a>
+    </p>
+    <p>Anderer Raum:
+        <span th:each="r, st : ${rooms}"><a th:href="@{/rooms/{id}/week(id=${r.id},date=${week.monday})}" th:text="${r.name}">R</a><span th:unless="${st.last}">, </span></span>
+    </p>
+</main>
+</body>
+</html>

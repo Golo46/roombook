@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Raum suchen')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{fragments/layout :: messages}"></div>
+    <h1>Freien Raum suchen</h1>
+    <form th:action="@{/search}" method="get" th:object="${form}" class="card form grid">
+        <div><label for="date">Datum</label>
+            <input type="date" id="date" th:field="*{date}" required></div>
+        <div><label for="start">Beginn</label>
+            <select id="start" th:field="*{start}">
+                <option th:each="t : ${@fmt.timeSlots()}" th:value="${t}" th:text="${t}">08:00</option>
+            </select></div>
+        <div><label for="end">Ende</label>
+            <select id="end" th:field="*{end}">
+                <option th:each="t : ${@fmt.timeSlots()}" th:value="${t}" th:text="${t}">09:00</option>
+            </select></div>
+        <div><label for="locationId">Standort</label>
+            <select id="locationId" th:field="*{locationId}">
+                <option value="">alle Standorte</option>
+                <option th:each="l : ${locations}" th:value="${l.id}" th:text="${l.name}">Standort</option>
+            </select></div>
+        <div><label for="minCapacity">Mindestkapazität</label>
+            <input type="number" id="minCapacity" th:field="*{minCapacity}" min="1" max="200" placeholder="beliebig"></div>
+        <div><span class="label">Ausstattung</span>
+            <span class="checks">
+                <label th:each="item : ${@fmt.allEquipment()}" class="check">
+                    <input type="checkbox" th:field="*{equipment}" th:value="${item}"> <span th:text="${item.label}">Beamer</span>
+                </label>
+            </span></div>
+        <div><span class="label">Barrierefreiheit</span>
+            <label class="check"><input type="checkbox" th:field="*{accessible}"> nur barrierefreie Räume</label></div>
+        <div class="actions"><button type="submit" class="btn">Suchen</button></div>
+    </form>
+
+    <section th:if="${results != null}">
+        <h2>Freie Räume <small th:text="${@fmt.isoToDate(form.date)} + ', ' + ${form.start} + '–' + ${form.end} + ' Uhr'"></small></h2>
+        <p th:if="${results.isEmpty()}">Für diese Kriterien ist kein Raum im gesamten Zeitraum frei.</p>
+        <div class="table-wrap" th:unless="${results.isEmpty()}">
+        <table>
+            <thead><tr><th>Raum</th><th>Standort</th><th>Kapazität</th><th>Ausstattung</th><th>Barrierefrei</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${results}">
+                <td><a th:href="@{/rooms/{id}/week(id=${r.id},date=${form.date})}" th:text="${r.name}">Raum</a></td>
+                <td th:text="${r.location.name}">Ort</td>
+                <td th:text="${r.capacity}">8</td>
+                <td th:text="${@fmt.equipment(r.equipment)}">–</td>
+                <td th:text="${r.accessible} ? 'ja' : 'nein'">ja</td>
+                <td><a class="btn btn-small"
+                       th:href="@{/bookings/new(roomId=${r.id},date=${form.date},start=${form.start},end=${form.end},participants=${form.minCapacity})}">Buchen</a></td>
+            </tr>
+            </tbody>
+        </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

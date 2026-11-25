@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Fehler')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="container narrow">
+    <h1 th:switch="${status}">
+        <span th:case="404">Nicht gefunden</span>
+        <span th:case="403">Keine Berechtigung</span>
+        <span th:case="400">Ungültige Anfrage</span>
+        <span th:case="*">Es ist ein Fehler aufgetreten</span>
+    </h1>
+    <p th:if="${status == 403 and (message == null or message.isEmpty() or message == 'Forbidden')}">Für diese Seite fehlt Ihnen die Berechtigung.</p>
+    <p th:if="${status == 404 and (message == null or message.isEmpty() or message == 'No message available')}">Die angeforderte Seite existiert nicht.</p>
+    <p th:if="${message != null and !message.isEmpty() and message != 'No message available' and message != 'Forbidden'}" th:text="${message}">Meldung</p>
+    <p><a th:href="@{/}" class="btn">Zur Startseite</a></p>
+</main>
+</body>
+</html>
