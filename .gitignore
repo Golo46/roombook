@@ -1,0 +1,29 @@
+# Allgemein
+.DS_Store
+.env
+*.env
+.idea/
+.vscode/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Java
+target/
+build/
+*.class
+.gradle/
+
+# Node
+node_modules/
+dist/
+
+# Mess-Rohdaten (Berichte werden bewusst unter docs/ abgelegt)
+measurements/raw/
