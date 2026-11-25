@@ -7,6 +7,8 @@
 
 ## AK-Prüfung
 
+Testfälle für alle 31 Akzeptanzkriterien + NFA: [abnahme-testfaelle.md](abnahme-testfaelle.md)
+
 | US | AK | Ergebnis | Nachweis | Befund |
 |---|---|---|---|---|
 | US-01 | Passwort-Hash (bcrypt/Argon2) | | | |
