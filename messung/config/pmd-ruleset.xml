@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<!-- Regelsatz für die Wartbarkeitsmessung. Bewusst fest, damit Vorher- und Nachher-Messung identisch sind.
+     Schwellwerte sind PMD-Standardwerte, außer wo unten angegeben. Änderungen nur per Gruppenentscheidung (Entscheidungslog). -->
+<ruleset name="RoomBook-Messung"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+    <description>Komplexität, Kopplung, Größe und allgemeine Code-Probleme</description>
+
+    <!-- Komplexität: meldet jede Methode/Klasse; Schwellwert Methode = 1, damit ALLE Werte im Bericht stehen -->
+    <rule ref="category/java/design.xml/CyclomaticComplexity">
+        <properties>
+            <property name="methodReportLevel" value="1"/>
+            <property name="classReportLevel" value="1"/>
+        </properties>
+    </rule>
+    <rule ref="category/java/design.xml/CognitiveComplexity">
+        <properties>
+            <property name="reportLevel" value="1"/>
+        </properties>
+    </rule>
+
+    <!-- Kopplung / Größe -->
+    <rule ref="category/java/design.xml/CouplingBetweenObjects"/>
+    <rule ref="category/java/design.xml/GodClass"/>
+    <rule ref="category/java/design.xml/TooManyMethods"/>
+    <rule ref="category/java/design.xml/ExcessiveImports"/>
+    <rule ref="category/java/design.xml/NcssCount"/>
+
+    <!-- Allgemeine Probleme (Fehlerneigung, Sicherheit, Best Practices) -->
+    <rule ref="category/java/errorprone.xml">
+        <exclude name="AvoidLiteralsInIfCondition"/>
+        <exclude name="AvoidDuplicateLiterals"/>
+    </rule>
+    <rule ref="category/java/bestpractices.xml"/>
+    <rule ref="category/java/security.xml"/>
+</ruleset>
