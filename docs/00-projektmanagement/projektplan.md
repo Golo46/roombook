@@ -54,7 +54,9 @@ Verantwortungsbereiche (muss jede Person in der Abschlusspräsentation erklären
 
 ### Sprint 2 – Bewertung (15.12.2026 – 10.01.2027)
 **Ziel:** Bewertungsrahmen fertig, fremde Baseline vollständig vermessen.
-- [ ] Fremde Baseline importieren → Branch `baseline`, Tag `v0-baseline-extern`
+- [ ] Fremde Baseline (**ExpenseFlow**, E-007) importieren → Branch `baseline`, Tag `v0-baseline-extern`
+- [ ] Messaufbau-Adapter für ExpenseFlow bauen (Testdaten 300 Benutzer / 10.000 Abrechnungen, Lasttest für Übersichten + Statuswechsel)
+- [ ] Abnahme-Testfälle aus ExpenseFlow-Spezifikation (Abschnitt 4) ableiten
 - [ ] Bewertungsrahmen: Normen darstellen (Merkmal → Teilmerkmal → Qualitätsmaß), Auswahl begründen
 - [ ] ≥ 4 Merkmale: **funktionale Eignung, Wartbarkeit, Sicherheit** + 1 eigenes (Vorschlag: **Leistungseffizienz** – direkt über NFA-04 messbar)
 - [ ] ≥ 2 Maße je Merkmal aus ISO 25023, operationalisiert; ≥ 50 % werkzeuggestützt

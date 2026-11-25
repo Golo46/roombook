@@ -10,6 +10,7 @@ Jede projektrelevante Entscheidung mit Datum, Begründung und Status. (Bewertung
 | E-004 | 25.11.2026 | KI-Werkzeug Phase 1: Claude Code | beschlossen im Team, **Abstimmung Dozent offen** |
 | E-005 | 25.11.2026 | PM-Methode: Scrum (angepasst), Sprint = Phase | beschlossen |
 | E-006 | 25.11.2026 | Product Owner: Fabian Groß | beschlossen |
+| E-007 | 25.11.2026 | Tauschpartner: die andere Gruppe (ExpenseFlow). Ab 15.12. bewerten und reengineeren wir **ExpenseFlow**. Unser Projekt-Repo wird nicht weitergegeben, nur `app/` + Prompt-Protokoll. Vorarbeiten speziell für ExpenseFlow erst nach Erhalt der Baseline. | beschlossen |
 
 ## E-003 Tech-Stack (beschlossen 25.11.2026)
 

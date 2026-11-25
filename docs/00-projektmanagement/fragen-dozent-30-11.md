@@ -6,7 +6,8 @@ Verantwortlich: Robin Burkert (Teamsprecher)
 1. Ist **Claude Code** als KI-Werkzeug freigegeben? Welches Konto ist mit den Hochschulvorgaben vereinbar (privat / Hochschullizenz)?
 2. Unter welchem **GitHub-Account** dürfen wir Sie zum Repo einladen?
 3. Wie läuft die **Übergabe am 15.12.** ab: Repo-Zugriff für die andere Gruppe, ZIP, Fork? Bekommen wir das Prompt-Protokoll der anderen Gruppe?
-4. Mit welcher Gruppe tauschen wir, und hat sie dasselbe Thema (RoomBook) oder ExpenseFlow?
+4. ~~Mit welcher Gruppe tauschen wir?~~ **Geklärt (25.11.):** Es gibt nur zwei Gruppen, die andere hat ExpenseFlow. Wir bewerten und reengineeren ab 15.12. deren Baseline.
+   - Offen: Welchen Stack nutzt die ExpenseFlow-Gruppe (Java oder Python)? Das brauchen wir für den Messaufbau. Direkt bei der Gruppe erfragen.
 5. Abgabeform: alle Lieferobjekte als einzelne PDFs oder als Gesamtdokument? Wohin (Moodle)?
 6. Gibt es schon einen Termin für die Abschlusspräsentation?
 7. In den Unterlagen sind Phase 2/3 und der Termin 13.1. mit „26“ datiert. Gemeint ist 2027, richtig?
