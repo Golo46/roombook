@@ -16,3 +16,4 @@ Kennzeichnung im Repo:
 | 25.11.2026 | 0 | Claude | Entscheidungslog, Stack-Vorschlag mit Begründung | Stack Java/Spring Boot beschlossen (E-003) | #33 |
 | 25.11.2026 | 0 | Claude | Vorrecherche ISO 25010/25023, Fragenliste Dozent, Prompt-Protokoll-Verfahren, Phase-1-Startprompt (Entwurf) | Quellen am Normtext prüfen | #33 |
 | 25.11.2026 | 1 | Claude (frische Sitzung) | **Generierung der Baseline (P-001)**, vor formeller Freigabe durch Dozent | Gegenprüfung Build/Start, keine Codeänderung | phase1/baseline |
+| 25.11.2026 | 1 | Claude | Entwurf der Abgabe-PDFs (Baseline-Beschreibung, Prompt-Protokoll) aus Repo-Material | Inhalt vor Abgabe durch Team prüfen | docs/phase1-abgabe |
