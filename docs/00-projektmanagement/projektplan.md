@@ -30,15 +30,18 @@ Verantwortungsbereiche (muss jede Person in der Abschlusspräsentation erklären
 
 ### Sprint 0 – Setup (24.11. – 29.11.2026)
 **Ziel:** Team arbeitsfähig, Entscheidungen für Phase 1 getroffen.
-- [ ] Gruppeneinteilung in Moodle eintragen (**bis 26.11.**)
-- [ ] Rollen & Verantwortungsbereiche festlegen
+- [ ] Gruppeneinteilung in Moodle eintragen (**bis 26.11.**) – Gruppe steht (E-001)
+- [x] Rollen & Verantwortungsbereiche festlegen (E-002)
 - [ ] Kommunikationsplattform (z. B. Discord/Teams/WhatsApp) + feste Sync-Termine
-- [ ] GitHub-Repo, Board, Labels, Milestones; Dozent einladen
-- [ ] **KI-Werkzeug wählen und mit Dozent abstimmen** (Vorschlag: Claude Code) – Konto muss Hochschulvorgaben entsprechen
+- [x] GitHub-Repo, Labels, Milestones
+- [ ] Board anlegen, Team + Dozent einladen
+- [x] KI-Werkzeug gewählt: Claude Code (E-004)
+- [ ] Abstimmung mit Dozent
 - [ ] **Tech-Stack festlegen** (Pflicht vor Phase 1) – Vorschlag siehe Abschnitt 4
-- [ ] Prompt-Protokoll-Verfahren festlegen (Export des Verlaufs + Tabelle)
-- [ ] Recherche-Start: ISO/IEC 25010 und 25023 (Zugang über Hochschulbibliothek / Normenportal prüfen)
-- [ ] Fragenliste für Termin 30.11. vorbereiten
+- [x] Prompt-Protokoll-Verfahren festgelegt (docs/02-prompt-protokoll)
+- [x] Vorrecherche ISO/IEC 25010/25023 (recherche/iso-25010-25023.md)
+- [ ] Zugang zu Normtexten klären
+- [x] Fragenliste für Termin 30.11. (fragen-dozent-30-11.md)
 
 ### Sprint 1 – KI-Generierung (30.11. – 14.12.2026)
 **Ziel:** Lauffähige Baseline, ausschließlich KI-generiert, vollständig protokolliert.

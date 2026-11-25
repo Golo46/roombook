@@ -1,40 +1,49 @@
 # Prompt-Protokoll (Phase 1)
 
 Regeln (Abschnitt 5 der Aufgabenstellung):
-- Code entsteht **ausschließlich durch KI**. Keine manuellen Änderungen – Fehler nur per Prompt beheben.
+- Code entsteht **ausschließlich durch KI**. Keine manuellen Änderungen, Fehler nur per Prompt beheben.
 - **Alle** Prompts protokollieren, wesentliche Antworten ebenfalls (z. B. Verlaufsexport).
 - Keine personenbezogenen Echtdaten, keine Zugangsdaten in das KI-Werkzeug.
 - Nur Konten nutzen, die mit den Hochschulvorgaben vereinbar sind.
 
-**KI-Werkzeug:** _tbd (mit Dozent abgestimmt am …)_ · **Modell/Version:** _tbd_
+**KI-Werkzeug:** Claude Code (Freigabe Dozent: _offen_) · **Modell/Version:** _beim Start eintragen_
 
-## Ablage
+## Verfahren
 
-- `sessions/YYYY-MM-DD_<nr>_<kurz>.md` – je Sitzung eine Datei (Vorlage unten)
-- `exports/` – Rohexporte des Verlaufs (z. B. JSONL/Markdown-Export des Tools)
-- Übersichtstabelle unten fortlaufend pflegen
+1. **Branch:** `phase1/baseline`. Alle Baseline-Commits entstehen dort.
+2. **Eingabe:** Erster Prompt = [startprompt.md](startprompt.md) (Spezifikation + Stack, sonst nichts). Weitere Prompts nur zur Fehlerbehebung oder zum Weitermachen.
+3. **Wer promptet:** nur Luca oder Lucas, eine Sitzung zur Zeit. Wer promptet, protokolliert.
+4. **Pro Sitzung:**
+   - Modell/Version und Ausgangs-Commit notieren
+   - Jeden Prompt **wörtlich** in `sessions/YYYY-MM-DD_NN.md` (Vorlage unten)
+   - Am Ende den Verlauf exportieren (`/export` in Claude Code) nach `exports/YYYY-MM-DD_NN.txt`
+   - Übersichtstabelle unten ergänzen
+5. **Commits:** Claude Code committet selbst. Die Commit-Message enthält die Prompt-Nummer, z. B. `feat: Buchungslogik (P-007)`.
+6. **Keine Handarbeit:** Kein Editor auf `app/` in Phase 1. Auch Tippfehler, Konfiguration und Start-Probleme werden per Prompt gelöst.
+7. **Abschluss:** Tag `v0-baseline` und PR `phase1/baseline` → `main`. PDF-Export von Protokoll und App-Beschreibung für die Abgabe.
 
 ## Übersicht
 
 | Nr. | Datum | Person | Zweck | Ergebnis / Commit |
 |---|---|---|---|---|
-| P-001 | | | Initiale Generierung aus Spezifikation | |
+| P-001 | | | Initiale Generierung aus Spezifikation (startprompt.md) | |
 
 ## Vorlage je Sitzung
 
 ```markdown
-# Sitzung <nr> – <Datum> – <Person>
+# Sitzung <NN> – <Datum> – <Person>
 
 Werkzeug/Modell:
 Ausgangs-Commit:
 End-Commit:
+Export: exports/<datei>
 
 ## P-<nr>
-**Prompt:**
-<wörtlich>
+**Prompt (wörtlich):**
+<...>
 
 **Wesentliche Antwort / Aktion der KI:**
-<Zusammenfassung oder Auszug>
+<Zusammenfassung: welche Dateien, welche Entscheidungen>
 
 **Ergebnis:** läuft / Fehler: …
 ```

@@ -22,7 +22,7 @@ und anschließend messbar reengineert.
 **Dozententermine:** 30.11.2026 (Setup) · 15.12.2026 (Vorstellung KI-Anwendung + Übergabe) · 13.01.2027 (Bewertungsergebnisse)
 **Gruppeneinteilung** in Moodle bis **Do, 26.11.2026**.
 
-Details: [Projektplan](docs/00-projektmanagement/projektplan.md) · [Product Backlog](docs/00-projektmanagement/product-backlog.md)
+Details: [Projektplan](docs/00-projektmanagement/projektplan.md) · [Product Backlog](docs/00-projektmanagement/product-backlog.md) · [Entscheidungen](docs/00-projektmanagement/entscheidungen.md) · [Fragen an Dozent](docs/00-projektmanagement/fragen-dozent-30-11.md) · [KI-Nutzung](docs/ki-nutzung.md)
 
 ## Repo-Struktur
 
