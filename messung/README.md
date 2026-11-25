@@ -62,10 +62,10 @@ Allgemein und für jede Java/Maven-App nutzbar: `static`, `deps`, `zap`, `sonar`
 
 Für die fremde Baseline: `adapter/roombook-baseline` kopieren (z. B. `adapter/extern`), anpassen, in `config/messung.conf` `ADAPTER=extern` setzen. **Der Adapter wird dann für Vorher und Nachher identisch verwendet.** Nutzt die fremde Baseline Python statt Java, müssen `static` und `deps` ersetzt werden (z. B. radon, coverage.py, pip-audit). Das ist im Bewertungsrahmen zu begründen.
 
-## Probelauf (eigene Baseline, 25.11.2026)
+## Probelauf (25.11.2026)
 
-Der Probelauf an unserer eigenen Baseline zeigt nur, dass der Aufbau funktioniert. Die Ergebnisse sind **nicht** Teil der Bewertung, bewertet wird die fremde Baseline. Siehe `ergebnisse/probelauf-eigene-baseline/zusammenfassung.md`.
+Der Aufbau wurde an unserer eigenen Baseline getestet. Getestet sind `static`, `deps`, `app` (nur Testdaten), `perf`, `zap`, `summary` und `vergleich.py`. Die statische Messung lieferte bei Wiederholung identische Werte und lief auch aus einem frischen Klon.
 
-Getestet: `static`, `deps`, `app` (nur Testdaten), `perf`, `zap`, `summary`, `vergleich.py`. **Nicht getestet:** `sonar`. SonarQube startete in der Probelauf-Umgebung nicht, weil zu wenig freier Speicher da war (es braucht 25 GB frei). Das Skript überspringt die Stufe dann mit einer Meldung. Auf einem Rechner mit genug Platz erneut probieren.
+**Die Messwerte stehen bewusst nicht im Repo.** Unsere Baseline wird von der anderen Gruppe bewertet, und deren Messung soll unabhängig bleiben. Ergebnisse landen deshalb nur lokal unter `messung/ergebnisse/` (per `.gitignore` ausgeschlossen). Die Bewertungsergebnisse zur fremden Baseline kommen als Bericht nach `docs/04-bewertungsbericht`.
 
-Besonderheiten der Probelauf-Umgebung: Die App lief als JAR gegen den DB-Container (`SKIP_APP_START=1`), Maven lief über einen Proxy (`MVN_SETTINGS`). Auf euren Rechnern ist beides nicht nötig.
+**Nicht getestet:** `sonar`. SonarQube startete in der Probelauf-Umgebung nicht, weil zu wenig freier Speicher da war (es braucht 25 GB frei). Das Skript überspringt die Stufe dann mit einer Meldung. Auf einem Rechner mit genug Platz erneut probieren.

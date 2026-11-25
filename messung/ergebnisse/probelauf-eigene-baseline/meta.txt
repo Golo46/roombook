@@ -1,8 +1,0 @@
-label=probelauf-eigene-baseline
-datum=2026-11-25T15:20:26+01:00
-app_dir=/home/claude/mess-app/app
-app_commit=b11c3ea738f0d74aed142bfd06cc1f6e11bee925
-messung_commit=2da598933b6034ca98a1a6405b1e4efbf6d68681
-adapter=roombook-baseline
-java=openjdk version "21.0.13.1" 2026-11-17
-maven=Apache Maven 3.9.11 (3e54c93a704957b63ee3494413a2b544fd3d825b)
