@@ -1,0 +1,118 @@
+"""Small Supabase Data API and Storage client with an injectable HTTP transport."""
+
+import asyncio
+import json
+import os
+from dataclasses import dataclass
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlsplit
+from urllib.request import Request, urlopen
+
+
+class GatewayError(Exception):
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+        self.message = message
+
+
+@dataclass(frozen=True)
+class Settings:
+    url: str
+    secret: str
+    origin: str | None = None
+    secure_cookie: bool = True
+
+    @classmethod
+    def local(cls):
+        return cls(
+            os.environ.get("SUPABASE_URL", ""),
+            os.environ.get("SUPABASE_SECRET_KEY", ""),
+            os.environ.get("APP_ORIGIN"),
+            os.environ.get("COOKIE_SECURE", "true").lower() != "false",
+        )
+
+
+async def local_http(url, method, headers, body):
+    def send():
+        request = Request(url, data=body, headers=headers, method=method)
+        try:
+            with urlopen(request, timeout=15) as response:
+                return response.status, response.read()
+        except HTTPError as error:
+            return error.code, error.read()
+        except (URLError, TimeoutError) as error:
+            raise GatewayError(503, "Der Datendienst ist vorübergehend nicht erreichbar.") from error
+
+    return await asyncio.to_thread(send)
+
+
+class Supabase:
+    bucket = "expenseflow-receipts"
+
+    def __init__(self, settings: Settings, transport=local_http):
+        self.settings = settings
+        self.transport = transport
+
+    async def request(self, path, method, body=None, content_type=None, allowed=()):
+        parsed = urlsplit(self.settings.url)
+        local = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1"}
+        if not self.settings.secret or not parsed.hostname or (parsed.scheme != "https" and not local):
+            raise GatewayError(503, "Der Datendienst ist noch nicht konfiguriert.")
+
+        headers = {"apikey": self.settings.secret}
+        if self.settings.secret.startswith("eyJ"):
+            headers["Authorization"] = f"Bearer {self.settings.secret}"
+        if content_type:
+            headers["Content-Type"] = content_type
+
+        status, data = await self.transport(self.settings.url.rstrip("/") + path, method, headers, body)
+        if 200 <= status < 300 or status in allowed:
+            return data
+        try:
+            problem = json.loads(data)
+        except (ValueError, TypeError):
+            problem = {}
+        if not isinstance(problem, dict):
+            problem = {}
+        code = problem.get("code")
+        message = str(problem.get("message", ""))
+        prefix, _, explanation = message.partition("|")
+        if code == "P0001" and prefix in {"401", "403", "404", "409", "422"}:
+            raise GatewayError(int(prefix), explanation)
+        if code == "23P01":
+            raise GatewayError(409, "Der Zeitraum überschneidet sich mit einer vorhandenen Dienstreise.")
+        if code == "23505":
+            raise GatewayError(409, "Dieser Eintrag ist bereits vorhanden. Prüfe auch Personalnummer und E-Mail-Adresse.")
+        if code in {"23502", "23503", "23514", "22P02", "22008"}:
+            raise GatewayError(422, "Die Angaben verletzen eine Datenregel. Prüfe die Eingaben.")
+        if status == 404 and path.startswith("/storage/"):
+            raise GatewayError(404, "Die Belegdatei wurde nicht gefunden.")
+        raise GatewayError(502, "Der Datendienst konnte die Anfrage nicht verarbeiten.")
+
+    async def rpc(self, area: str, action: str, token: str | None = None, **payload):
+        arguments = {"p_action": action, "p_data": payload}
+        if area != "retention":
+            arguments["p_token"] = token
+        data = await self.request(
+            f"/rest/v1/rpc/ef_{area}", "POST", json.dumps(arguments).encode(), "application/json"
+        )
+        return json.loads(data) if data else None
+
+    async def upload(self, path: str, body: bytes, media_type: str):
+        await self.request(f"/storage/v1/object/{self.bucket}/{quote(path)}", "POST", body, media_type)
+
+    async def download(self, path: str) -> bytes:
+        return await self.request(f"/storage/v1/object/authenticated/{self.bucket}/{quote(path)}", "GET")
+
+    async def purge(self):
+        paths = await self.rpc("retention", "due")
+        if paths:
+            await self.request(
+                f"/storage/v1/object/{self.bucket}",
+                "DELETE",
+                json.dumps({"prefixes": paths}).encode(),
+                "application/json",
+            )
+            await self.rpc("retention", "ack_files", paths=paths)
+        return len(paths)

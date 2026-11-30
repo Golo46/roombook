@@ -1,0 +1,42 @@
+from js import Object, Uint8Array, fetch
+from pyodide.ffi import to_js
+from starlette.formparsers import MultiPartParser
+from workers import WorkerEntrypoint, asgi
+
+from src.api import MAX_MULTIPART_BYTES, app, scheduled_cleanup
+from src.gateway import GatewayError, Settings, Supabase
+
+# Pyodide cannot run the threadpool used when a parsed upload spills to disk.
+# The ASGI middleware bounds the total request before the parser can exceed this.
+MultiPartParser.spool_max_size = MAX_MULTIPART_BYTES
+
+
+async def worker_http(url, method, headers, body):
+    try:
+        options = {"method": method, "headers": headers, "redirect": "error"}
+        if body is not None:
+            options["body"] = Uint8Array.new(to_js(body))
+        response = await fetch(url, to_js(options, dict_converter=Object.fromEntries))
+        response_body = await response.arrayBuffer()
+        return response.status, Uint8Array.new(response_body).to_py().tobytes()
+    except Exception as error:
+        raise GatewayError(503, "Der Datendienst ist vorübergehend nicht erreichbar.") from error
+
+
+class Default(WorkerEntrypoint):
+    def service(self):
+        return Supabase(Settings(
+            getattr(self.env, "SUPABASE_URL", "") or "",
+            getattr(self.env, "SUPABASE_SECRET_KEY", "") or "",
+            getattr(self.env, "APP_ORIGIN", None),
+        ), worker_http)
+
+    async def fetch(self, request):
+        async def configured_app(scope, receive, send):
+            scope["ef_gateway"] = self.service()
+            await app(scope, receive, send)
+
+        return await asgi.fetch(configured_app, request, self.env)
+
+    async def scheduled(self, _controller):
+        await scheduled_cleanup(self.service())
