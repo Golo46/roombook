@@ -39,4 +39,4 @@ Die Browser-Sitzung verwendet ein HttpOnly-Cookie. Mutationen prüfen den Origin
 
 Die API-Gruppen stehen unter `/api/session`, `/api/claims`, `/api/accounts`, `/api/cost-centers`, `/api/allowance-rates`, `/api/reports`, `/api/privacy` und `/api/retention`. Die FastAPI-Schemata und Endpunkte definieren die OpenAPI-Dokumentation. Das GitHub-Ziel ist `develop` mit Übernahme nach `main`.
 
-Datenbank-, Browser-, Worker- und Lastprüfungen benötigen einen vollständigen lokalen Stack oder die freigegebene Entwicklungsumgebung. [Entscheidungen](DECISIONS.md), [Deployment](DEPLOYMENT.md) und [Testbericht](TEST_REPORT.md) enthalten die Konfiguration und den Prüfstand. Eine festgeschriebene Baseline-Revision und eine Live-Adresse sind noch nicht bestätigt.
+Die Datenbank wurde im vorgesehenen Entwicklungsprojekt mit transaktionalen synthetischen Tests geprüft. CI baut Weboberfläche und Worker und prüft den Anwendungsablauf gegen einen isolierten Supabase-Dienst. [Entscheidungen](DECISIONS.md), [Deployment](DEPLOYMENT.md) und [Testbericht](TEST_REPORT.md) enthalten Konfiguration und geprüften Stand. Eine Live-Adresse ist noch nicht bestätigt.

@@ -19,6 +19,6 @@ Stand 30.11.2026. Das Team hat den Stack, den Einsatz von Codex und den Entwickl
 
 ## Lokaler Stand
 
-Migrationen, API, React-Oberflächen, Worker-Konfiguration, Tests und Übergabedokumentation liegen im Projektordner. 12 Python- und 2 TypeScript-Komponententests sowie Python-Kompilierung und JSON-Konfigurationsprüfung sind erfolgreich durchgelaufen. GitHub Actions ist für den Build, den Worker-Trockenlauf sowie die DB- und Browserprüfung auf einer isolierten Runner-Instanz eingerichtet. Deployment und Antwortzeiten im Zielbetrieb sind separat zu verifizieren.
+Migrationen, API, React-Oberflächen, Worker-Konfiguration, Tests und Übergabedokumentation liegen auf `develop`. GitHub Actions meldet den Vite-Build, den Worker-Trockenlauf und lokalen Start, zwölf Python- und zwei TypeScript-Komponententests, den Datenbanktest, zwei Browserprüfungen und den HTTP-Lasttest als erfolgreich. Der [CI-Lauf](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/46448345690) prüfte `3b03661f3becf1f7ced1ecb5d575d9c0cfb7ac36`. Änderungen an diesen Nachweisen betreffen nur die Dokumentation.
 
-Build- und Integrationsbefunde beheben und den Pull Request `develop → main` öffnen. Die Baseline-Revision erst nach verifiziertem Stand festschreiben. Den freigegebenen Merge und Worker-Rollout am vorgesehenen Cloudflare-Projekt prüfen.
+Den Merge `develop → main` im Team freigeben. Worker-Konfiguration und Runtime-Secret im angemeldeten Cloudflare-Dashboard prüfen. Nach dem genehmigten Merge Live-URL, Aufruf, Storage, Cron und Zielbetriebszeiten verifizieren und den finalen Baseline-Commit festschreiben.
