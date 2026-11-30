@@ -1,0 +1,215 @@
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+
+from .domain import berlin_local_time, normalized_email, password_size
+
+CenterCode = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,23}$")]
+Role = Literal["employee", "supervisor", "accounting", "admin"]
+Password = Annotated[str, StringConstraints(min_length=1, max_length=72)]
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+
+
+class Login(Input):
+    email: str
+    password: Password
+
+    @field_validator("email")
+    @classmethod
+    def check_email(cls, value):
+        return normalized_email(value)
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, value):
+        return password_size(value)
+
+
+class PasswordChange(Input):
+    current_password: Password
+    password: Password
+
+    @field_validator("current_password", "password")
+    @classmethod
+    def check_password(cls, value, info):
+        return password_size(value, 12 if info.field_name == "password" else 1)
+
+
+class Account(Input):
+    email: str
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    personnel_no: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+    cost_center: CenterCode
+    role: Role
+    manager_id: UUID | None
+    active: bool = True
+
+    @field_validator("email")
+    @classmethod
+    def check_email(cls, value):
+        return normalized_email(value)
+
+
+class NewAccount(Account):
+    password: Password
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, value):
+        return password_size(value, 12)
+
+
+class Center(Input):
+    code: CenterCode
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    active: bool = True
+
+
+class Meal(Input):
+    breakfast: bool = False
+    lunch: bool = False
+    dinner: bool = False
+
+
+class Trip(Input):
+    start_at: datetime
+    end_at: datetime
+    destination: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    purpose: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
+    cost_center: CenterCode
+    overnight: bool = False
+    meals: dict[date, Meal] = Field(default_factory=dict, max_length=31)
+
+    @field_validator("start_at", "end_at")
+    @classmethod
+    def localize(cls, value):
+        return berlin_local_time(value)
+
+    @model_validator(mode="after")
+    def check_dates(self):
+        duration = self.end_at.astimezone(UTC) - self.start_at.astimezone(UTC)
+        if not timedelta(0) < duration <= timedelta(days=30):
+            raise ValueError("Das Reiseende muss nach dem Beginn liegen. Maximaldauer sind 30 Tage.")
+        if any(not self.start_at.date() <= day <= self.end_at.date() for day in self.meals):
+            raise ValueError("Gestellte Mahlzeiten müssen innerhalb der Reise liegen.")
+        if self.overnight and self.start_at.date() == self.end_at.date():
+            raise ValueError("Eine Reise mit Übernachtung muss mindestens zwei Kalendertage berühren.")
+        return self
+
+
+class Receipt(Input):
+    receipt_date: date
+    category: Literal["transport", "lodging", "other"]
+    gross_cents: int = Field(gt=0, le=9_999_999_999)
+    vat_rate: Literal[0, 7, 19]
+    is_ticket: bool = False
+
+    @model_validator(mode="after")
+    def check_ticket(self):
+        if self.is_ticket and self.category != "transport":
+            raise ValueError("Eine Fahrkarte muss als Fahrtkosten erfasst werden.")
+        return self
+
+
+class Transition(Input):
+    status: Literal["submitted", "approved", "released", "rejected"]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
+
+
+class Rate(Input):
+    valid_from: date
+    partial_cents: int = Field(ge=0, le=1_000_000)
+    full_cents: int = Field(ge=0, le=1_000_000)
+
+    @model_validator(mode="after")
+    def check_rates(self):
+        if self.partial_cents > self.full_cents:
+            raise ValueError("Der Teilsatz darf den vollen Satz nicht überschreiten.")
+        return self
+
+
+class Retention(Input):
+    years: int = Field(ge=1, le=99)
+
+
+class ExportRequest(Input):
+    id: UUID
+
+
+class AccountResponse(BaseModel):
+    id: UUID
+    name: str
+    email: str
+    personnel_no: str
+    cost_center: CenterCode
+    role: Role
+    manager_id: UUID | None
+    executive: bool
+    active: bool
+    must_change: bool | None = None
+
+
+class ClaimSummary(BaseModel):
+    id: UUID
+    employee_id: UUID
+    employee_name: str
+    destination: str
+    start_at: datetime
+    end_at: datetime
+    cost_center: CenterCode
+    status: Literal["draft", "submitted", "approved", "released", "rejected"]
+
+
+class ReceiptResponse(Receipt):
+    id: UUID
+    claim_id: UUID
+    net_cents: int
+    vat_cents: int
+    filename: str
+    media_type: str
+
+
+class AllowanceDay(BaseModel):
+    day: date
+    tier: Literal["partial", "full"]
+    rate_from: date | None
+    missing_rate: bool
+    cents: int | None
+
+
+class HistoryEntry(BaseModel):
+    id: int
+    changed_at: datetime
+    actor_name: str | None
+    to_status: Literal["draft", "submitted", "approved", "released", "rejected"]
+    reason: str | None
+
+
+class ClaimResponse(ClaimSummary):
+    purpose: str
+    overnight: bool
+    meals: dict[date, Meal]
+    receipts: list[ReceiptResponse]
+    allowances: list[AllowanceDay]
+    history: list[HistoryEntry]
+
+
+class RetentionResponse(BaseModel):
+    retention_years: int | None
+
+
+class CostTotal(BaseModel):
+    cost_center: str
+    category: Literal["transport", "lodging", "other", "allowance"]
+    total_cents: int
+
+
+class FinanceBatch(BaseModel):
+    id: UUID
+    created_at: datetime
+    entry_count: int

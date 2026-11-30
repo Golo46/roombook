@@ -1,0 +1,50 @@
+# Bereitstellung
+
+Der Code enthält die Build- und Worker-Konfiguration für den vorgesehenen Ziel-Worker. Das Dashboard benötigt eine angemeldete Cloudflare-Sitzung. Ein Live-Deployment steht noch aus.
+
+## GitHub
+
+1. Das private Repository `luzBluemlein/ExpenseFlow` ist über das Hochschulkonto angebunden. `develop` dient als Entwicklungsbranch und `main` als Zielbranch. Die GitHub-Actions-Konfiguration prüft `develop` mit einer isolierten Supabase-Instanz.
+2. Nach erfolgreicher Prüfung den Pull Request `develop → main` übernehmen und den freigegebenen Baseline-Commit taggen. Der Dozent benötigt den von der Hochschule geforderten Repository-Zugriff.
+
+## Supabase
+
+1. Das Projekt mit der Referenz `pagshqorbvymrcwnpibf` im Supabase-Dashboard öffnen. Die fünf im Repository enthaltenen Migrationen wurden bereits auf diesem Entwicklungsprojekt angewandt und in dessen Migrationshistorie bestätigt.
+2. Für künftige Migrationen im vollständigen Repository mit der authentifizierten Supabase CLI ausführen.
+
+   ~~~powershell
+   supabase login
+   supabase projects list
+   supabase link --project-ref pagshqorbvymrcwnpibf
+   supabase migration list --linked
+   supabase db push --dry-run
+   supabase db push
+   ~~~
+
+3. Die Migrationen legen das Anwendungsschema, explizit erlaubte RPCs sowie den privaten Bucket `expenseflow-receipts` an. Unter **Settings → API Keys** den für diesen Worker vorgesehenen Secret-Key auswählen. `SUPABASE_SECRET_KEY` gehört in eine lokale, ignorierte Konfiguration beziehungsweise in die Workersecrets. Der veröffentlichbare Schlüssel ist für diese serverseitige Architektur nicht erforderlich.
+4. In einer sicheren lokalen Umgebung einmal `uv run --env-file .env python -m scripts.bootstrap --remote` ausführen. Das Skript akzeptiert für den Remote-Bootstrap ausschließlich die bestätigte Instanz. Konto und Startpasswort synthetisch anlegen. In der Weboberfläche das Startpasswort ändern, Kostenstellen und weitere Konten anlegen und eine Aufbewahrungsfrist konfigurieren.
+
+## Cloudflare Workers
+
+1. **Workers & Pages → expenseflow → Settings → Build** öffnen. Den Worker mit `luzBluemlein/ExpenseFlow` verbinden und die folgenden Werte prüfen.
+
+   | Feld | Wert |
+   | --- | --- |
+   | Root directory | `/` |
+   | Production branch | `main` |
+   | Build command | `npm run build` |
+   | Deploy command | `uv run pywrangler deploy` |
+   | Preview builds | Deaktiviert, solange keine separate Testkonfiguration für Vorschauen definiert ist |
+
+2. Unter den **Runtime-Variablen und Secrets** `SUPABASE_SECRET_KEY` als Secret eintragen. `SUPABASE_URL` steht in `wrangler.jsonc`. `APP_ORIGIN` ist bei einer abweichenden Proxy-Konfiguration optional und enthält den kanonischen HTTPS-Origin ohne Pfad. Runtime-Secrets gehören in die Worker-Einstellungen und stehen dem Build nicht zur Verfügung.
+3. Nach dem freigegebenen Merge in `main` das Build-Protokoll prüfen und die im Dashboard angezeigte Worker-URL öffnen. Erwartet sind die deutsche Anmeldung auf `/`, `{"status":"ok"}` auf `/api/health` und OpenAPI-JSON auf `/api/openapi.json`. Ein anschließender Login und eine Testreise verifizieren den Supabase-Zugriff.
+4. Unter **Triggers** den Cron aus `wrangler.jsonc` um 02:17 UTC prüfen. Er bearbeitet bis zu 200 abgelaufene Abrechnungen und bis zu 100 fällige Dateipfade je Lauf. Abgelaufene oder nicht übernommene Dateipfade verbleiben bei einem Fehler in der Warteschlange. Für große Rückstände kann der gleiche Lauf in einer autorisierten Betriebsumgebung manuell über `python -m scripts.retention` wiederholt werden.
+
+Für einen lokalen Worker-Test zuerst `npm run build` ausführen. Die lokalen Variablen in `.dev.vars` ablegen, dann `uv run pywrangler dev --port 8787` ausführen. Die lokale Supabase-URL angeben. Der Worker setzt ein sicheres Cookie. Für den Entwicklungsstart auf HTTP mit umschaltbarem Cookie die Uvicorn-Anleitung aus dem README verwenden.
+
+Für eine separate Instanz Migrationen und Bootstrap in deren leerer Umgebung wiederholen, Workername, URL und Secrets der Instanz anpassen und nur dafür vorgesehene Daten verwenden.
+
+- [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+- [Cloudflare Python-Pakete](https://developers.cloudflare.com/workers/languages/python/packages/)
+- [GitHub Apps verwalten](https://docs.github.com/de/apps/using-github-apps/reviewing-and-modifying-installed-github-apps)
+- [Supabase Zugriffsverwaltung](https://supabase.com/docs/guides/platform/access-control)

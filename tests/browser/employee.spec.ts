@@ -1,0 +1,68 @@
+import { expect, test } from '@playwright/test';
+
+const email = process.env.EXPENSEFLOW_E2E_EMAIL;
+const password = process.env.EXPENSEFLOW_E2E_PASSWORD;
+
+function largePdf() {
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>',
+  ];
+  const content = ('% Synthetischer PDF-Testbeleg ohne Echtdaten\n').repeat(32_000);
+  objects.push('<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream');
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length;
+    pdf += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
+    return offset;
+  });
+  const crossReference = pdf.length;
+  pdf += 'xref\n0 5\n0000000000 65535 f \n';
+  for (const offset of offsets) pdf += String(offset).padStart(10, '0') + ' 00000 n \n';
+  pdf += 'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n' + crossReference + '\n%%EOF\n';
+  return Buffer.from(pdf, 'ascii');
+}
+
+test('Login, Reiseerfassung und Belegdateien bis 5 MB', async ({ page }) => {
+  test.skip(!email || !password, 'Benötigt ein synthetisches Konto mit geändertem Initialpasswort auf dem lokalen Testserver.');
+  await page.goto('/');
+  await page.getByLabel('E-Mail-Adresse').fill(email!);
+  await page.getByLabel('Passwort', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Anmelden' }).click();
+  await expect(page.getByRole('heading', { name: 'Meine Abrechnungen' })).toBeVisible();
+  await page.getByRole('button', { name: 'Neue Dienstreise' }).click();
+  const start = new Date(Date.UTC(2030, 0, 1) + Math.floor(Math.random() * 1000) * 86_400_000)
+    .toISOString().slice(0, 10);
+  await page.getByLabel('Reiseziel').fill('Synthetisches Testziel');
+  await page.getByLabel('Beginn (deutsche Zeit)').fill(start + 'T08:00');
+  await page.getByLabel('Ende (deutsche Zeit)').fill(start + 'T10:00');
+  await page.getByLabel('Anlass').fill('Lokal erzeugter Testfall');
+  await page.getByRole('button', { name: 'Reise anlegen' }).click();
+  await expect(page.getByRole('heading', { name: 'Synthetisches Testziel' })).toBeVisible();
+  await expect(page.getByText('Entwurf', { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Beleg hinzufügen' }).click();
+  await page.getByLabel('Bruttobetrag in Euro').fill('12,34');
+  await page.getByLabel('Belegdatei', { exact: false }).setInputFiles({
+    name: 'unecht.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('kein PDF'),
+  });
+  await page.getByRole('button', { name: 'Beleg speichern' }).click();
+  await expect(page.getByRole('alert')).toContainText('Dateiinhalt');
+  const validReceipt = largePdf();
+  expect(validReceipt.length).toBeGreaterThan(1024 * 1024);
+  await page.getByLabel('Belegdatei', { exact: false }).setInputFiles({
+    name: 'synthetischer-beleg.pdf',
+    mimeType: 'application/pdf',
+    buffer: validReceipt,
+  });
+  await page.getByRole('button', { name: 'Beleg speichern' }).click();
+  const receiptLink = page.getByRole('link', { name: 'synthetischer-beleg.pdf' });
+  await expect(receiptLink).toBeVisible();
+  const download = await page.request.get((await receiptLink.getAttribute('href'))!);
+  expect(download.ok()).toBeTruthy();
+  expect(await download.body()).toEqual(validReceipt);
+  await page.getByRole('button', { name: 'Abmelden' }).click();
+  await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
+});
