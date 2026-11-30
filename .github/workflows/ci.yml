@@ -27,6 +27,24 @@ jobs:
       - run: node --experimental-transform-types --test tests/frontend.test.mjs
       - run: uv run python -m unittest discover -s tests -p 'test_*.py'
       - run: uv run pywrangler deploy --dry-run --outdir /tmp/expenseflow-worker
+      - name: Start the Python Worker locally and check its routes
+        run: |
+          uv run pywrangler dev --port 8787 > "$RUNNER_TEMP/expenseflow-worker.log" 2>&1 &
+          if ! curl --fail --silent --retry 30 --retry-connrefused --retry-delay 1 http://localhost:8787/api/health; then
+            tail -n 100 "$RUNNER_TEMP/expenseflow-worker.log"
+            exit 1
+          fi
+          curl --fail --silent http://localhost:8787/api/openapi.json \
+            | python -c 'import json, sys; assert "/api/claims" in json.load(sys.stdin)["paths"]'
+          curl --fail --silent http://localhost:8787/ | grep -q '<title>ExpenseFlow</title>'
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: dependency-locks
+          path: |
+            package-lock.json
+            uv.lock
+          if-no-files-found: ignore
 
   integration:
     runs-on: ubuntu-latest
@@ -37,34 +55,39 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: astral-sh/setup-uv@v7
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: ^3
       - name: Start local Supabase and run transactional database checks
         run: |
           supabase start > "$RUNNER_TEMP/expenseflow-supabase-start.log"
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/db.sql
-      - name: Exercise login and receipt upload on desktop and tablet
+      - name: Measure HTTP requests and exercise uploads on desktop and tablet
         env:
           SUPABASE_URL: http://127.0.0.1:54321
           APP_ORIGIN: http://localhost:5173
           COOKIE_SECURE: 'false'
-          EXPENSEFLOW_E2E_EMAIL: e2e@example.test
+          EXPENSEFLOW_E2E_EMAIL: bench-299@example.test
         run: |
-          ef_service_key="$(supabase status -o env | sed -nE 's/^(SERVICE_ROLE_KEY|SECRET_KEY)="?([^"]*)"?$/\2/p' | head -n 1)"
-          test -n "$ef_service_key"
+          if ! ef_status="$(supabase status --env --output-format text 2>/dev/null)"; then
+            ef_status="$(supabase status -o env)"
+          fi
+          ef_service_key="$(printf '%s\n' "$ef_status" | sed -nE 's/^[[:space:]]*(export[[:space:]]+)?SERVICE_ROLE_KEY="?([^"]+)"?$/\2/p' | head -n 1)"
+          if [ -z "$ef_service_key" ]; then
+            ef_service_key="$(printf '%s\n' "$ef_status" | sed -nE 's/^[[:space:]]*(export[[:space:]]+)?SECRET_KEY="?([^"]+)"?$/\2/p' | head -n 1)"
+          fi
+          if [ -z "$ef_service_key" ]; then
+            echo "The local Supabase CLI exported no server API key."
+            exit 1
+          fi
+          echo "::add-mask::$ef_service_key"
           export SUPABASE_SECRET_KEY="$ef_service_key"
-          export EXPENSEFLOW_E2E_PASSWORD="$(openssl rand -hex 16)"
-          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -q \
-            -v fixture_email="$EXPENSEFLOW_E2E_EMAIL" -v fixture_password="$EXPENSEFLOW_E2E_PASSWORD" <<'SQL' >/dev/null
-          select public.ef_identity('bootstrap', null, jsonb_build_object(
-            'email', :'fixture_email', 'name', 'Synthetisches Browserkonto', 'personnel_no', 'E2E',
-            'password', :'fixture_password', 'cost_center', 'E2E', 'cost_center_name', 'Synthetischer Test'));
-          update expenseflow.passwords set must_change=false;
-          SQL
+          export EXPENSEFLOW_E2E_PASSWORD="$(python -c 'from scripts.benchmark import BENCH_PASSWORD; print(BENCH_PASSWORD)')"
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/benchmark_seed.sql
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
           uv run uvicorn src.api:app --host 127.0.0.1 > "$RUNNER_TEMP/expenseflow-api.log" 2>&1 &
           npm run dev > "$RUNNER_TEMP/expenseflow-vite.log" 2>&1 &
           curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 http://localhost:5173/api/health
+          uv run python -m scripts.benchmark
           npm run test:e2e

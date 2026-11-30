@@ -24,7 +24,7 @@ function largePdf() {
   return Buffer.from(pdf, 'ascii');
 }
 
-test('Login, Reiseerfassung und Belegdateien bis 5 MB', async ({ page }) => {
+test('Login, Reiseerfassung und Belegdateien bis 5 MB', async ({ page }, testInfo) => {
   test.skip(!email || !password, 'Benötigt ein synthetisches Konto mit geändertem Initialpasswort auf dem lokalen Testserver.');
   await page.goto('/');
   await page.getByLabel('E-Mail-Adresse').fill(email!);
@@ -32,7 +32,8 @@ test('Login, Reiseerfassung und Belegdateien bis 5 MB', async ({ page }) => {
   await page.getByRole('button', { name: 'Anmelden' }).click();
   await expect(page.getByRole('heading', { name: 'Meine Abrechnungen' })).toBeVisible();
   await page.getByRole('button', { name: 'Neue Dienstreise' }).click();
-  const start = new Date(Date.UTC(2030, 0, 1) + Math.floor(Math.random() * 1000) * 86_400_000)
+  const dayOffset = (testInfo.project.name === 'Tablet' ? 1000 : 0) + Math.floor(Math.random() * 1000);
+  const start = new Date(Date.UTC(2030, 0, 1) + dayOffset * 86_400_000)
     .toISOString().slice(0, 10);
   await page.getByLabel('Reiseziel').fill('Synthetisches Testziel');
   await page.getByLabel('Beginn (deutsche Zeit)').fill(start + 'T08:00');
