@@ -21,4 +21,4 @@ Stand 30.11.2026. Das Team hat den Stack, den Einsatz von Codex und den Entwickl
 
 Migrationen, API, React-Oberflächen, Worker-Konfiguration, Tests und Übergabedokumentation liegen auf `develop`. GitHub Actions meldet den Vite-Build, den Worker-Trockenlauf und lokalen Start, zwölf Python- und zwei TypeScript-Komponententests, den Datenbanktest, zwei Browserprüfungen und den HTTP-Lasttest als erfolgreich. Der [CI-Lauf](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/46448345690) prüfte `3b03661f3becf1f7ced1ecb5d575d9c0cfb7ac36`. Änderungen an diesen Nachweisen betreffen nur die Dokumentation.
 
-Den Merge `develop → main` im Team freigeben. Worker-Konfiguration und Runtime-Secret im angemeldeten Cloudflare-Dashboard prüfen. Nach dem genehmigten Merge Live-URL, Aufruf, Storage, Cron und Zielbetriebszeiten verifizieren und den finalen Baseline-Commit festschreiben.
+Der Baseline-Merge ist erfolgt. Der erste Cloudflare-Lauf scheiterte beim Standard-Deploy an fehlendem `dist/`. Der Hotfix erzeugt Frontend und Python-Worker-Pakete während der automatischen Installation. Der nachfolgende Build und die Live-URL sind zu verifizieren.

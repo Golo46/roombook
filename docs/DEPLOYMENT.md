@@ -1,11 +1,11 @@
 # Bereitstellung
 
-Der Code enthält die Build- und Worker-Konfiguration für den vorgesehenen Ziel-Worker. Das Dashboard benötigt eine angemeldete Cloudflare-Sitzung. Ein Live-Deployment steht noch aus.
+Der Code enthält die Build- und Worker-Konfiguration für den Ziel-Worker.
 
 ## GitHub
 
 1. Das private Repository `luzBluemlein/ExpenseFlow` ist über das Hochschulkonto angebunden. `develop` dient als Entwicklungsbranch und `main` als Zielbranch. Die GitHub-Actions-Konfiguration prüft `develop` mit einer isolierten Supabase-Instanz.
-2. Nach erfolgreicher Prüfung den Pull Request `develop → main` übernehmen und den freigegebenen Baseline-Commit taggen. Der Dozent benötigt den von der Hochschule geforderten Repository-Zugriff.
+2. Der Baseline-Pull-Request wurde nach `main` übernommen. Pushes auf `main` starten den Cloudflare-Build. Der Dozent benötigt den von der Hochschule geforderten Repository-Zugriff.
 
 ## Supabase
 
@@ -32,12 +32,15 @@ Der Code enthält die Build- und Worker-Konfiguration für den vorgesehenen Ziel
    | --- | --- |
    | Root directory | `/` |
    | Production branch | `main` |
-   | Build command | `npm run build` |
-   | Deploy command | `uv run pywrangler deploy` |
+   | Automatische Installation der Abhängigkeiten | Aktiviert |
+   | Build command | Leer |
+   | Deploy command | `npx wrangler deploy` |
    | Preview builds | Deaktiviert, solange keine separate Testkonfiguration für Vorschauen definiert ist |
 
+   Während `bun install` führt das Projekt in Workers Builds seinen `postinstall`-Schritt aus. Er erzeugt `dist/` mit Vite und stellt mit `uv run pywrangler sync` die Python-Pakete in `python_modules/` bereit. Wrangler übernimmt anschließend beide Verzeichnisse. Für lokale Paketinstallationen bleibt der Schritt inaktiv.
+
 2. Unter den **Runtime-Variablen und Secrets** `SUPABASE_SECRET_KEY` als Secret eintragen. `SUPABASE_URL` steht in `wrangler.jsonc`. `APP_ORIGIN` ist bei einer abweichenden Proxy-Konfiguration optional und enthält den kanonischen HTTPS-Origin ohne Pfad. Runtime-Secrets gehören in die Worker-Einstellungen und stehen dem Build nicht zur Verfügung.
-3. Nach dem freigegebenen Merge in `main` das Build-Protokoll prüfen und die im Dashboard angezeigte Worker-URL öffnen. Erwartet sind die deutsche Anmeldung auf `/`, `{"status":"ok"}` auf `/api/health` und OpenAPI-JSON auf `/api/openapi.json`. Ein anschließender Login und eine Testreise verifizieren den Supabase-Zugriff.
+3. Nach einem Push auf `main` das Build-Protokoll prüfen und die im Dashboard angezeigte Worker-URL öffnen. Erwartet sind die deutsche Anmeldung auf `/`, `{"status":"ok"}` auf `/api/health` und OpenAPI-JSON auf `/api/openapi.json`. Ein anschließender Login und eine Testreise verifizieren den Supabase-Zugriff.
 4. Unter **Triggers** den Cron aus `wrangler.jsonc` um 02:17 UTC prüfen. Er bearbeitet bis zu 200 abgelaufene Abrechnungen und bis zu 100 fällige Dateipfade je Lauf. Abgelaufene oder nicht übernommene Dateipfade verbleiben bei einem Fehler in der Warteschlange. Für große Rückstände kann der gleiche Lauf in einer autorisierten Betriebsumgebung manuell über `python -m scripts.retention` wiederholt werden.
 
 Für einen lokalen Worker-Test zuerst `npm run build` ausführen. Die lokalen Variablen in `.dev.vars` ablegen, dann `uv run pywrangler dev --port 8787` ausführen. Die lokale Supabase-URL angeben. Der Worker setzt ein sicheres Cookie. Für den Entwicklungsstart auf HTTP mit umschaltbarem Cookie die Uvicorn-Anleitung aus dem README verwenden.

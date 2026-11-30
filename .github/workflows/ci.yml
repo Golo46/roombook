@@ -2,7 +2,7 @@ name: ExpenseFlow checks
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, main]
   workflow_dispatch:
 
 permissions:
@@ -21,15 +21,27 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: .node-version
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
       - uses: astral-sh/setup-uv@v7
-      - run: npm install --no-audit --no-fund
-      - run: npm run build
+      - name: Reproduce the Cloudflare dependency and deployment commands
+        env:
+          WORKERS_CI: '1'
+        run: |
+          bun install
+          python -m pip install .
+          test -s dist/index.html
+          test -e python_modules/fastapi/__init__.py
+          npx wrangler deploy --dry-run --outdir /tmp/expenseflow-worker
       - run: node --experimental-transform-types --test tests/frontend.test.mjs
       - run: uv run python -m unittest discover -s tests -p 'test_*.py'
-      - run: uv run pywrangler deploy --dry-run --outdir /tmp/expenseflow-worker
       - name: Start the Python Worker locally and check its routes
         run: |
-          uv run pywrangler dev --port 8787 > "$RUNNER_TEMP/expenseflow-worker.log" 2>&1 &
+          npx wrangler dev --port 8787 > "$RUNNER_TEMP/expenseflow-worker.log" 2>&1 &
           if ! curl --fail --silent --retry 30 --retry-connrefused --retry-delay 1 http://localhost:8787/api/health; then
             tail -n 100 "$RUNNER_TEMP/expenseflow-worker.log"
             exit 1
@@ -42,11 +54,12 @@ jobs:
         with:
           name: dependency-locks
           path: |
-            package-lock.json
+            bun.lock
             uv.lock
           if-no-files-found: ignore
 
   integration:
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
