@@ -21,6 +21,8 @@ Die Supabase-Sicherheitsprüfung meldete zwölf informative Hinweise zu RLS ohne
 
 Die Messwerte oben gehören zur früheren Baseline. Der aktualisierte Prüfstand ergänzt in `tests/db.sql` ein Reiseende um Mitternacht und den Erhalt des protokollierten Namens nach Kontolöschung. Die Python-Prüfung gleicht die HTTP-Validierungsantwort mit der OpenAPI-Spezifikation ab. Der erweiterte Lasttest misst zusätzlich das Buchhaltungspostfach, die Reisekostenauswertung und die Freigabe bei derselben Datenmenge. Die Abnahmebedingungen und übrigen Nachweise stehen in der [Definition of Done](NFA_DEFINITION_OF_DONE.md).
 
+Die Python-Syntaxprüfung und beide TypeScript-Komponententests liefen lokal erfolgreich. Eine lesende PostgreSQL-Abfrage mit synthetischen Daten prüfte vier Fälle der geänderten Pauschalenberechnung. Bestanden wurden die Acht-Stunden-Grenze, die Zuordnung einer Reise ohne Übernachtung, das Reiseende um Mitternacht und der volle Kalendertag bei Zeitumstellung. Die Anmeldeseite des veröffentlichten Workers war erreichbar. Die Anmeldung meldete einen noch nicht konfigurierten Datendienst. Der vollständige Lauf auf dem aktualisierten Stand steht aus.
+
 ## Wiederholung im vollständigen lokalen Stack
 
 1. Anwendung nach dem README starten. Für den SQL-Test die leere lokale Testdatenbank mit allen Migrationen verwenden.
