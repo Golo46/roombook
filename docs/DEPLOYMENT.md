@@ -43,6 +43,8 @@ Der Code enthält die Build- und Worker-Konfiguration für den Ziel-Worker.
 3. Nach einem Push auf `main` das Build-Protokoll prüfen und die im Dashboard angezeigte Worker-URL öffnen. Erwartet sind die deutsche Anmeldung auf `/`, `{"status":"ok"}` auf `/api/health` und OpenAPI-JSON auf `/api/openapi.json`. Ein anschließender Login und eine Testreise verifizieren den Supabase-Zugriff.
 4. Unter **Triggers** den Cron aus `wrangler.jsonc` um 02:17 UTC prüfen. Er bearbeitet bis zu 200 abgelaufene Abrechnungen und bis zu 100 fällige Dateipfade je Lauf. Abgelaufene oder nicht übernommene Dateipfade verbleiben bei einem Fehler in der Warteschlange. Für große Rückstände kann der gleiche Lauf in einer autorisierten Betriebsumgebung manuell über `python -m scripts.retention` wiederholt werden.
 
+Der Worker sendet Supabase-Anfragen mit `redirect: manual`. So bleiben Weiterleitungen gesperrt. Cloudflare unterstützt `redirect: error` beim konfigurierten Kompatibilitätsdatum nur mit einem zusätzlichen Flag. Zur Prüfung nach dem Deployment mit einem ExpenseFlow-Testkonto anmelden. Der Bildschirm für den Wechsel des Initialpassworts bestätigt den Zugriff auf die Datenbank.
+
 Für einen lokalen Worker-Test zuerst `npm run build` ausführen. Die lokalen Variablen in `.dev.vars` ablegen, dann `uv run pywrangler dev --port 8787` ausführen. Die lokale Supabase-URL angeben. Der Worker setzt ein sicheres Cookie. Für den Entwicklungsstart auf HTTP mit umschaltbarem Cookie die Uvicorn-Anleitung aus dem README verwenden.
 
 Für eine separate Instanz Migrationen und Bootstrap in deren leerer Umgebung wiederholen, Workername, URL und Secrets der Instanz anpassen und nur dafür vorgesehene Daten verwenden.
