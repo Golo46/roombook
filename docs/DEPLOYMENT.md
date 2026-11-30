@@ -9,7 +9,7 @@ Der Code enthält die Build- und Worker-Konfiguration für den Ziel-Worker.
 
 ## Supabase
 
-1. Das Projekt mit der Referenz `pagshqorbvymrcwnpibf` im Supabase-Dashboard öffnen. Die fünf im Repository enthaltenen Migrationen wurden bereits auf diesem Entwicklungsprojekt angewandt und in dessen Migrationshistorie bestätigt.
+1. Das Projekt mit der Referenz `pagshqorbvymrcwnpibf` im Supabase-Dashboard öffnen. Die ersten fünf Migrationen wurden auf diesem Entwicklungsprojekt angewandt und in dessen Migrationshistorie bestätigt. Die Migration für Pauschalentage und das Statusprotokoll mit dem nächsten Release einplanen.
 2. Für künftige Migrationen im vollständigen Repository mit der authentifizierten Supabase CLI ausführen.
 
    ~~~powershell

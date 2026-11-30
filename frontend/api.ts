@@ -51,6 +51,15 @@ export type CostTotal = { cost_center: string; category: Category; total_cents: 
 export type FinanceBatch = { id: string; created_at: string; entry_count: number };
 
 const root = '/api';
+const fieldLabels: Record<string, string> = {
+  email: 'E-Mail-Adresse', password: 'Passwort', current_password: 'Bisheriges Passwort',
+  start_at: 'Reisebeginn', end_at: 'Reiseende', destination: 'Reiseziel', purpose: 'Anlass',
+  cost_center: 'Kostenstelle', receipt_date: 'Belegdatum', gross_cents: 'Bruttobetrag',
+  vat_rate: 'Mehrwertsteuer', category: 'Kategorie', file: 'Belegdatei', reason: 'Begründung',
+  personnel_no: 'Personalnummer', name: 'Name', manager_id: 'Vorgesetzte Person', role: 'Rolle',
+  code: 'Kostenstellennummer', years: 'Aufbewahrungsfrist', valid_from: 'Gültig ab',
+  full_cents: 'Voller Satz', partial_cents: 'Teilsatz', since: 'Auswertung von', until: 'Auswertung bis',
+};
 
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) {
@@ -70,7 +79,10 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
     const error = await response.json().catch(() => null);
     const detail = error?.detail;
     const fields: { field: string; message: string }[] = error?.fields ?? detail?.fields ?? [];
-    const message = fields.length ? fields.map((field) => field.message).join(' ')
+    const message = fields.length ? fields.map(({ field, message }) => {
+      const label = Object.hasOwn(fieldLabels, field) ? fieldLabels[field] : undefined;
+      return label ? `${label}: ${message}` : message;
+    }).join(' ')
       : (typeof detail === 'string' ? detail : detail?.message) ?? 'Die Anfrage konnte nicht verarbeitet werden.';
     throw new ApiError(response.status, message);
   }

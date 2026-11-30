@@ -17,6 +17,10 @@ In der Windows-Ausführungsumgebung waren die Paketregistries nicht erreichbar. 
 
 Die Supabase-Sicherheitsprüfung meldete zwölf informative Hinweise zu RLS ohne Policies im privaten Schema. Der Zugriff auf diese Tabellen bleibt auf die serverseitigen Datenbankfunktionen beschränkt. Überprüft wurden zwölf RLS-geschützte Tabellen, der private Storage-Bucket und der fehlende Ausführungszugriff für `anon` auf die Abrechnungs-RPC.
 
+## Abgleich mit dem korrigierten Backlog
+
+Die Messwerte oben gehören zur früheren Baseline. Der aktualisierte Prüfstand ergänzt in `tests/db.sql` ein Reiseende um Mitternacht und den Erhalt des protokollierten Namens nach Kontolöschung. Die Python-Prüfung gleicht die HTTP-Validierungsantwort mit der OpenAPI-Spezifikation ab. Der erweiterte Lasttest misst zusätzlich das Buchhaltungspostfach, die Reisekostenauswertung und die Freigabe bei derselben Datenmenge. Die Abnahmebedingungen und übrigen Nachweise stehen in der [Definition of Done](NFA_DEFINITION_OF_DONE.md).
+
 ## Wiederholung im vollständigen lokalen Stack
 
 1. Anwendung nach dem README starten. Für den SQL-Test die leere lokale Testdatenbank mit allen Migrationen verwenden.
@@ -26,7 +30,7 @@ Die Supabase-Sicherheitsprüfung meldete zwölf informative Hinweise zu RLS ohne
    ~~~
 
 2. Für den Browsertest ein synthetisches Konto mit bereits geändertem Initialpasswort verwenden. Die Testwerte als `EXPENSEFLOW_E2E_EMAIL` und `EXPENSEFLOW_E2E_PASSWORD` in die lokale Prozessumgebung laden, dann `npx playwright install chromium` und `npm run test:e2e` ausführen. Für eine vollständige Abnahme zusätzlich genehmigen, freigeben, CSV- und JSON-Dateien öffnen und einen abgelaufenen Beleg tatsächlich aus Storage entfernen.
-3. Lasttests auf einer separaten leeren lokalen Datenbank mit angewandten Migrationen ausführen. `tests/benchmark_seed.sql` erzeugt die Lasttestdaten. `uv run python -m scripts.benchmark` misst parallel Übersichten einer Führungskraft und vier Mitarbeitenden und anschließend 30 Statuswechsel. Die freigegebene Zielumgebung nach dem Deployment separat auf Kaltstarts und Hosting-Latenz prüfen.
+3. Lasttests auf einer separaten leeren lokalen Datenbank mit angewandten Migrationen ausführen. `tests/benchmark_seed.sql` erzeugt 300 Konten und 10.000 Abrechnungen. `uv run python -m scripts.benchmark` misst parallel die Übersichten von Vorgesetzten, Buchhaltung und Mitarbeitenden. Im Anschluss folgen je 30 Genehmigungen und Freigaben. Die Zielbereitstellung nach dem Deployment separat auf Kaltstarts und Hosting-Latenz prüfen.
 
    ~~~powershell
    psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f tests/benchmark_seed.sql

@@ -11,12 +11,14 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 from starlette.datastructures import Headers
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .domain import MAX_RECEIPT_BYTES, STATUS_LABELS, make_csv, money, receipt_type, spreadsheet_text
 from .gateway import GatewayError, Settings, Supabase
 from .models import (
-    Account, AccountResponse, Center, ClaimResponse, ClaimSummary, CostTotal, ExportRequest, FinanceBatch,
-    Login, NewAccount, PasswordChange, Rate, Receipt, Retention, RetentionResponse, Transition, Trip,
+    Account, AccountResponse, Center, ClaimResponse, ClaimSummary, CostTotal, ErrorResponse, ExportRequest,
+    FinanceBatch, Login, NewAccount, PasswordChange, Rate, Receipt, Retention, RetentionResponse, Transition,
+    Trip, ValidationResponse,
 )
 
 app = FastAPI(
@@ -26,6 +28,17 @@ app = FastAPI(
     docs_url="/api/docs",
     redoc_url=None,
     openapi_url="/api/openapi.json",
+    responses={
+        400: {"model": ErrorResponse, "description": "Ungültiges Anfrageformat"},
+        401: {"model": ErrorResponse, "description": "Anmeldung erforderlich oder fehlgeschlagen"},
+        403: {"model": ErrorResponse, "description": "Fehlende Berechtigung oder unzulässiger Origin"},
+        404: {"model": ErrorResponse, "description": "Eintrag nicht gefunden"},
+        409: {"model": ErrorResponse, "description": "Konflikt mit dem aktuellen Datenstand"},
+        413: {"model": ErrorResponse, "description": "Anfrage zu groß"},
+        422: {"model": ValidationResponse, "description": "Ungültige Eingaben"},
+        502: {"model": ErrorResponse, "description": "Fehler im Datendienst"},
+        503: {"model": ErrorResponse, "description": "Datendienst vorübergehend nicht verfügbar"},
+    },
 )
 COOKIE = "expenseflow_session"
 MUTATIONS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -89,6 +102,12 @@ def human_validation(errors):
         "string_too_long": "Die Eingabe ist zu lang.",
         "literal_error": "Wähle einen der angebotenen Werte.",
         "string_pattern_mismatch": "Die Eingabe hat ein ungültiges Format.",
+        "json_invalid": "Die Anfrage enthält ungültige JSON-Daten.",
+        "bool_type": "Wähle Ja oder Nein.",
+        "int_type": "Gib eine ganze Zahl ein.",
+        "date_from_datetime_parsing": "Gib ein gültiges Datum ein.",
+        "datetime_from_date_parsing": "Gib ein gültiges Datum mit Uhrzeit ein.",
+        "uuid_parsing": "Die Kennung ist ungültig.",
     }
     return [
         {
@@ -108,6 +127,21 @@ async def validate_request(_request, error):
 @app.exception_handler(GatewayError)
 async def handle_gateway(_request, error):
     return JSONResponse({"detail": error.message}, error.status)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def handle_http(_request, error):
+    standard_details = {
+        "There was an error parsing the body": "Das Format der Anfrage ist ungültig.",
+        "Not Found": "Dieser Endpunkt wurde nicht gefunden.",
+        "Method Not Allowed": "Diese Anfragemethode ist hier nicht zulässig.",
+    }
+    detail = error.detail
+    if isinstance(detail, dict):
+        return JSONResponse(detail, error.status_code, headers=error.headers)
+    if error.status_code == 400:
+        detail = "Das Format der Anfrage ist ungültig."
+    return JSONResponse({"detail": standard_details.get(detail, detail)}, error.status_code, headers=error.headers)
 
 
 @app.middleware("http")
@@ -195,7 +229,7 @@ def read_receipt_metadata(metadata: str):
         return json_data(Receipt.model_validate_json(metadata))
     except ValidationError as error:
         details = human_validation(error.errors())
-        raise HTTPException(422, {"message": "Die Belegangaben sind ungültig.", "fields": details}) from error
+        raise HTTPException(422, {"detail": "Die Belegangaben sind ungültig.", "fields": details}) from error
 
 
 async def save_receipt(claim_id, request, metadata, upload, receipt_id=None):
@@ -245,7 +279,12 @@ def attachment(content, name, media_type):
     })
 
 
-@app.get("/api/claims/{claim_id}/receipts/{receipt_id}/file")
+@app.get("/api/claims/{claim_id}/receipts/{receipt_id}/file", response_class=Response, responses={
+    200: {"description": "Belegdatei", "content": {
+        media_type: {"schema": {"type": "string", "format": "binary"}}
+        for media_type in ("application/pdf", "image/jpeg", "image/png")
+    }},
+})
 async def receipt_file(claim_id: UUID, receipt_id: UUID, request: Request):
     metadata = await action(request, "claims", "download", id=str(claim_id), receipt_id=str(receipt_id))
     content = await gateway(request).download(metadata["object_path"])
@@ -339,7 +378,10 @@ async def finance_csv(export_id: UUID, request: Request):
     return attachment(csv, f"finanzbuchhaltung-{export_id}.csv", "text/csv")
 
 
-@app.get("/api/privacy")
+@app.get("/api/privacy", response_class=Response, responses={
+    200: {"description": "JSON-Datei mit Kontodaten, Abrechnungen und Workflow-Aktivitäten",
+          "content": {"application/json": {"schema": {"type": "object"}}}},
+})
 async def privacy(request: Request):
     data = await action(request, "reports", "privacy")
     return attachment(JSONResponse(data).body, "expenseflow-meine-daten.json", "application/json")

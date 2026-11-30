@@ -88,6 +88,11 @@ begin
     assert (v_result->0->>'cents')::int = 0;
     assert (v_result->1->>'cents')::int = 3000;
     assert (v_result->2->>'cents')::int = 1500;
+    v_allowance_claim.end_at := (v_day+2)::timestamp at time zone 'Europe/Berlin';
+    v_result := allowances(v_allowance_claim);
+    assert jsonb_array_length(v_result) = 2, 'No allowance on a day with zero absence';
+    assert v_result->1->>'tier' = 'full';
+    assert (v_result->1->>'cents')::int = 3000;
     v_payload := jsonb_build_object(
         'start_at',(v_day+time '08:00') at time zone 'Europe/Berlin',
         'end_at',(v_day+time '17:00') at time zone 'Europe/Berlin',
@@ -135,6 +140,11 @@ begin
     assert (select approver_id from claims where id=v_claim) = v_root;
     perform public.ef_claims('transition','root',jsonb_build_object('id',v_claim,'status','approved'));
     perform public.ef_claims('transition','accountant',jsonb_build_object('id',v_claim,'status','released'));
+    perform public.ef_admin('delete_account','root',jsonb_build_object('id',v_manager));
+    assert exists (
+        select from jsonb_array_elements(public.ef_claims('detail','employee',jsonb_build_object('id',v_claim))
+            ->'history') h where h->>'actor_name' = 'Synthetic' and h->>'reason' = 'Beleg prüfen'
+    ), 'The recorded actor name must survive account deletion';
     perform public.ef_reports('create_export','accountant',jsonb_build_object('id',v_export));
     perform public.ef_reports('create_export','accountant',jsonb_build_object('id',v_export));
     assert (select count(*) from export_entries where claim_id=v_claim) = 1;

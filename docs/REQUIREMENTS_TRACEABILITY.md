@@ -1,6 +1,14 @@
 # Anforderungsnachverfolgbarkeit
 
-Maßgeblich ist die Hochschulaufgabe „Thema Reengineering KI-generierter Software“, Fassung V10, Abschnitt 4. Das PDF-Backlog wurde mit den neun User Stories abgeglichen. Rollen und nicht-funktionale Anforderungen stammen ergänzend aus der Hochschulspezifikation. Die Zeilen entsprechen den 33 Akzeptanzkriterien in ihrer jeweiligen Listenreihenfolge.
+Maßgeblich ist die Hochschulaufgabe „Thema Reengineering KI-generierter Software“, Fassung V10, Abschnitt 4. Das korrigierte Backlog aus den Screenshots umfasst neun User Stories mit 33 Akzeptanzkriterien und vier nicht-funktionale Anforderungen. Alle User Stories sind Must-Have. Die Abnahmebedingungen der NFAs stehen in der [Definition of Done](NFA_DEFINITION_OF_DONE.md).
+
+| Iteration | User Stories laut Backlog |
+| --- | --- |
+| 1 | US-01 Anmeldung, US-07 Benutzer und Organisation verwalten |
+| 2 | US-02 Dienstreise anlegen, US-04 Verpflegungspauschalen berechnen |
+| 3 | US-03 Belege erfassen, US-05 Abrechnung einreichen und genehmigen |
+| 4 | US-06 Prüfen und freigeben, US-08 Reisekosten auswerten |
+| 5 | US-09 Datenschutz und Aufbewahrung |
 
 Der transaktionale Datenbanktest lief im vorgesehenen Supabase-Projekt und in GitHub Actions erfolgreich. Grenzfälle, die `tests/db.sql` nicht explizit prüft, bleiben separat offen.
 
@@ -17,14 +25,14 @@ Der transaktionale Datenbanktest lief im vorgesehenen Supabase-Projekt und in Gi
 | US-03.2 | Reisedatum oder Fahrkarte bis zu 90 Tage vorher | Migration 2, `assert_receipt_date` | Annahme einer Fahrkarte an der 90-Tage-Grenze geprüft |
 | US-03.3 | PDF/JPG/PNG bis 5 MB, Prüfung des Inhalts | `receipt_type`, `save_receipt`, privater Bucket in Migration 2 | Komponententests zu Dateityp und Größe sowie PDF-Rundlauf über 1 MiB gegen isolierten Supabase Storage bestanden |
 | US-03.4 | Centgenaue Netto- und MwSt-Rundung | Generierte Cent-Spalten, Migration 2 | Netto- und Steuerwert für den 19-%-Fall in der DB geprüft |
-| US-04.1 | Sätze für mehr als 8 Stunden, An-/Abreise und volle Tage | Migration 2, `allowances` | Acht-Stunden-Grenze, An-/Abreise und voller Zwischentag geprüft |
+| US-04.1 | Sätze für mehr als 8 Stunden, An-/Abreise und volle Tage | `allowances`, korrigiert in Migration 6 | Reiseende um 00:00 erzeugt keine zusätzliche Pauschale. Ein vollständig abwesender Kalendertag erhält den Vollsatz. |
 | US-04.2 | Taggenaue Gültigkeit der durch Buchhaltung gepflegten Sätze | Migrationen 2 und 3, `AllowanceRates` | Wechsel des Satzes zwischen Reisetagen in der DB geprüft |
 | US-04.3 | Kürzungen 20/40/40 % vom Vollsatz, kein negativer Betrag | Migration 2, `allowances` | Frühstück und Kürzung auf mindestens null in der DB geprüft |
 | US-04.4 | Mitternacht ohne Übernachtung, überwiegende Abwesenheit | Migration 2, Zeitanteile und Rang bei `allowances` | Zuordnung einer Mitternachtsreise zum längeren Teil geprüft |
 | US-05.1 | Einreichfenster Reiseende bis sechs Monate danach | Migration 2, `ef_claims(transition)` | Laufzeitprüfung der Grenzen offen |
 | US-05.2 | Genau die vorgegebenen Statusübergänge | Migration 2, `ef_claims(transition)` | Normalablauf und erneutes Einreichen in der DB geprüft |
 | US-05.3 | Zuständige Genehmigung und Verbot von Selbstgenehmigung/-freigabe | Migration 2, `may_approve` und `transition`, FastAPI-Aufruf | Ablehnung der Selbstgenehmigung und Zuständigkeit in der DB geprüft |
-| US-05.4 | Zurückweisungsgrund und Protokoll aller Wechsel | `claim_history` und `transition`, Migration 2 | Ablehnung einer unbegründeten Zurückweisung in der DB geprüft |
+| US-05.4 | Zurückweisungsgrund und Protokoll aller Wechsel | `claim_history` und `transition`, Migrationen 2 und 6 | Bei neuen Wechseln und vorhandenen zuordenbaren Einträgen bleibt der Anzeigename im Verlauf erhalten. Historische Einträge bereits gelöschter Konten lassen sich nicht nachträglich zuordnen. |
 | US-05.5 | Änderungen nur bei Entwurf oder Zurückweisung | Migration 2, `assert_editable` und API | Negativprüfung gegen laufende API offen |
 | US-06.1 | Buchhaltung sieht Genehmigungen und Belegdateien | Migration 2, `may_read`, `receipt_file` | Ende-zu-Ende offen |
 | US-06.2 | Freigabe oder begründete Zurückweisung durch Buchhaltung | Migration 2, `transition` und `ClaimDetail` | Freigabe durch die Buchhaltung in der DB geprüft |

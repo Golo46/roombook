@@ -27,6 +27,7 @@ function datesBetween(start: string, end: string) {
   if (!start || !end) return [];
   const current = new Date(start.slice(0, 10) + 'T00:00:00Z');
   const last = new Date(end.slice(0, 10) + 'T00:00:00Z');
+  if (end.slice(11) === '00:00') last.setUTCDate(last.getUTCDate() - 1);
   const days: string[] = [];
   while (current <= last && days.length < 31) {
     days.push(current.toISOString().slice(0, 10));
