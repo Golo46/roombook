@@ -115,3 +115,38 @@ test('Administration legt Kostenstelle und Konto mit Initialpasswort an', async 
     await isolated.close();
   }
 });
+
+test('Genehmigung, Freigabe und Auswertungs-CSV im Browser mit echtem Backend', async ({ page, browser }, testInfo) => {
+  test.skip(!email || !password, 'Benötigt den synthetischen Integrationsdienst.');
+  if (testInfo.project.name === 'Tablet') await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/postfach');
+  await page.getByLabel('E-Mail-Adresse').fill('bench-manager@example.test');
+  await page.getByLabel('Passwort', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+  await page.locator('.table-wrap tbody a').first().click();
+  const approval = page.getByRole('button', { name: 'Genehmigen', exact: true });
+  const claimPath = new URL(page.url()).pathname;
+  await approval.click();
+  await expect(page.getByText('Genehmigt', { exact: true }).first()).toBeVisible();
+
+  const secondSession = await browser.newContext();
+  try {
+    const accounts = await secondSession.newPage();
+    if (testInfo.project.name === 'Tablet') await accounts.setViewportSize({ width: 1024, height: 768 });
+    await accounts.goto(new URL(claimPath, page.url()).href);
+    await accounts.getByLabel('E-Mail-Adresse').fill('bench-accounting@example.test');
+    await accounts.getByLabel('Passwort', { exact: true }).fill(password!);
+    await accounts.getByRole('button', { name: 'Anmelden', exact: true }).click();
+    await accounts.getByRole('button', { name: 'Zur Auszahlung freigeben' }).click();
+    await expect(accounts.getByText('Freigegeben', { exact: true }).first()).toBeVisible();
+    await accounts.getByRole('link', { name: 'Auswertung und Export', exact: true }).click();
+    await accounts.getByRole('button', { name: 'Auswerten', exact: true }).click();
+    const link = accounts.getByRole('link', { name: 'Auswertung als CSV herunterladen' });
+    await expect(link).toBeVisible();
+    const download = await accounts.request.get(new URL((await link.getAttribute('href'))!, accounts.url()).href);
+    expect(download.status()).toBe(200);
+    expect(download.headers()['content-type']).toContain('text/csv');
+  } finally {
+    await secondSession.close();
+  }
+});

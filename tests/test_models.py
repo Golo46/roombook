@@ -19,6 +19,17 @@ TRIP = {
 
 
 class TestInputValidation(unittest.TestCase):
+    def test_trip_purpose_and_duration_boundaries(self):
+        fixed = {**TRIP, "start_at": "2026-01-01T10:00:00+01:00", "end_at": "2026-01-31T10:00:00+01:00"}
+        self.assertEqual(Trip.model_validate(fixed | {"purpose": "abc"}).purpose, "abc")
+        self.assertEqual(len(Trip.model_validate(fixed | {"purpose": "a" * 200}).purpose), 200)
+        for invalid in (
+            {"purpose": "ab"}, {"purpose": "a" * 201},
+            {"end_at": "2026-01-31T10:00:01+01:00"}, {"end_at": fixed["start_at"]},
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(ValidationError):
+                Trip.model_validate(fixed | invalid)
+
     def test_valid_travel_uses_calendar_dates_for_meals(self):
         trip = Trip.model_validate(TRIP | {"meals": {"2026-03-29": {"breakfast": True}}})
         self.assertTrue(trip.meals[date(2026, 3, 29)].breakfast)
@@ -39,6 +50,8 @@ class TestInputValidation(unittest.TestCase):
     def test_receipt_uses_cent_amounts_and_allowed_vat_rates(self):
         valid = {"receipt_date": "2026-03-29", "category": "transport", "gross_cents": 1234, "vat_rate": 19}
         self.assertEqual(Receipt.model_validate(valid).gross_cents, 1234)
+        for rate in (0, 7, 19):
+            self.assertEqual(Receipt.model_validate(valid | {"vat_rate": rate}).vat_rate, rate)
         for extra in [
             {"vat_rate": 12}, {"vat_rate": False}, {"gross_cents": 0}, {"gross_cents": "1200"},
             {"gross_cents": 1200.0}, {"category": "other", "is_ticket": True},

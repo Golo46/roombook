@@ -90,8 +90,32 @@ def check_workflow_and_roles(stack):
     peer, _ = signed_in(stack, "bench-298@example.test")
     manager, _ = signed_in(stack, "bench-manager@example.test")
     accounting, _ = signed_in(stack, "bench-accounting@example.test")
-    admin, _ = signed_in(stack, "bench-admin@example.test")
+    admin, executive = signed_in(stack, "bench-admin@example.test")
     anonymous = stack.enter_context(httpx.Client(base_url=API, headers={"Origin": API}, trust_env=False))
+    docs = checked(anonymous, "GET", "/api/docs")
+    assert "Swagger UI" in docs.text
+    schema = checked(anonymous, "GET", "/api/openapi.json").json()
+    assert schema["components"]["securitySchemes"]["ExpenseFlowSession"]["in"] == "cookie"
+    paths = schema["paths"]
+    for route, media in (("/api/claims/{claim_id}/receipts/{receipt_id}/file", "application/pdf"),
+                         ("/api/reports/costs", "text/csv"), ("/api/reports/exports/{export_id}/file", "text/csv"),
+                         ("/api/privacy", "application/json")):
+        assert media in paths[route]["get"]["responses"]["200"]["content"]
+    checked(employee, "GET", "/api/claims/ungueltige-kennung", 422)
+    checked(accounting, "GET", "/api/reports/costs?since=ungueltig&until=2026-12-03", 422)
+    checked(admin, "PUT", "/api/retention", 422, json={"years": "2"})
+
+    lead = checked(admin, "POST", "/api/accounts", 201, json={
+        "email": "other-supervisor@example.test", "name": "Zweite synthetische Führungskraft",
+        "personnel_no": "QA-FK", "cost_center": "TEST", "role": "supervisor", "manager_id": executive["id"],
+        "password": BENCH_PASSWORD,
+    }).json()
+    other_manager, initial = signed_in(stack, lead["email"])
+    assert initial["must_change"]
+    checked(other_manager, "GET", "/api/claims", 401)
+    checked(other_manager, "PUT", "/api/session/password", json={
+        "current_password": BENCH_PASSWORD, "password": "Synthetisches Folgepasswort 7",
+    })
 
     trip = receipt_claim(employee, 3)
     path = f"/api/claims/{trip['id']}"
@@ -100,12 +124,14 @@ def check_workflow_and_roles(stack):
     trip = checked(employee, "POST", path + "/receipts", 201, params={"revision": trip["revision"]},
                    data={"metadata": metadata}, files={"file": ("test.pdf", PDF, "application/pdf")}).json()
     receipt_id = trip["receipts"][0]["id"]
+    assert trip["receipts"][0]["net_cents"] == 1092
+    assert trip["receipts"][0]["vat_cents"] == 207
     file_path = f"{path}/receipts/{receipt_id}/file"
     storage_path = sql("select object_path from expenseflow.receipts where id = :'receipt'::uuid;",
                        receipt=str(UUID(receipt_id)))
     assert storage_path.startswith(trip["id"] + "/")
     assert checked(employee, "GET", file_path).content == PDF
-    for viewer in (peer, manager, accounting, admin):
+    for viewer in (peer, manager, other_manager, accounting, admin):
         checked(viewer, "GET", path, 404)
         checked(viewer, "GET", file_path, 404)
     checked(anonymous, "GET", file_path, 401)
@@ -122,6 +148,7 @@ def check_workflow_and_roles(stack):
     transition(employee, submitted, "approved", http_status=403)
     transition(accounting, submitted, "approved", http_status=404)
     transition(admin, submitted, "approved", http_status=404)
+    transition(other_manager, submitted, "approved", http_status=404)
     assert checked(manager, "GET", file_path).content == PDF
     checked(employee, "DELETE", f"{path}/receipts/{receipt_id}", 409)
     transition(manager, submitted, "rejected", http_status=422)
@@ -132,6 +159,9 @@ def check_workflow_and_roles(stack):
     approved = transition(manager, transition(employee, rejected_by_accounting, "submitted"), "approved")
     released = transition(accounting, approved, "released")
     assert released["status"] == "released"
+    assert [entry["to_status"] for entry in released["history"]] == [
+        "draft", "submitted", "rejected", "submitted", "approved", "rejected", "submitted", "approved", "released",
+    ]
     transition(accounting, released, "approved", http_status=409)
 
     own_accounting_trip = transition(accounting, receipt_claim(accounting, 5), "submitted")

@@ -16,6 +16,11 @@ class GatewayError(Exception):
         self.message = message
 
 
+class MissingStorageObject(GatewayError):
+    def __init__(self):
+        super().__init__(404, "Die Belegdatei wurde nicht gefunden.")
+
+
 @dataclass(frozen=True)
 class Settings:
     url: str
@@ -95,8 +100,13 @@ class Supabase:
             raise GatewayError(409, "Dieser Eintrag ist bereits vorhanden. Prüfe auch Personalnummer und E-Mail-Adresse.")
         if code in {"23502", "23503", "23514", "22P02", "22008"}:
             raise GatewayError(422, "Die Angaben verletzen eine Datenregel. Prüfe die Eingaben.")
-        if status == 404 and path.startswith("/storage/"):
-            raise GatewayError(404, "Die Belegdatei wurde nicht gefunden.")
+        if path.startswith("/storage/"):
+            legacy_not_found = (str(problem.get("statusCode")) == "404"
+                                and "object" in message.lower() and "not found" in message.lower())
+            if code == "NoSuchKey" or legacy_not_found:
+                raise MissingStorageObject()
+            if status == 404:
+                raise GatewayError(404, "Die Belegdatei wurde nicht gefunden.")
         raise GatewayError(502, "Der Datendienst konnte die Anfrage nicht verarbeiten.")
 
     async def rpc(self, area: str, action: str, token: str | None = None, **payload):
@@ -130,10 +140,8 @@ class Supabase:
         removed = []
         for path in paths:
             try:
-                await self.request(f"/storage/v1/object/authenticated/{self.bucket}/{quote(path)}", "HEAD")
-            except GatewayError as error:
-                if error.status != 404:
-                    raise
+                await self.request(f"/storage/v1/object/info/authenticated/{self.bucket}/{quote(path)}", "GET")
+            except MissingStorageObject:
                 removed.append(path)
         if removed:
             await self.rpc("retention", "ack_files", paths=removed)

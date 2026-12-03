@@ -100,6 +100,37 @@ class TestGateway(unittest.TestCase):
             run_without_io(service.purge())
         self.assertEqual(len(requests), 2)
 
+    def test_cleanup_only_acknowledges_an_explicitly_missing_object(self):
+        for storage_status, problem, expected_count in (
+            (400, {"statusCode": "404", "error": "not_found", "message": "Object not found"}, 1),
+            (404, {"code": "NoSuchKey", "message": "Object not found"}, 1),
+            (404, {"code": "NoSuchBucket", "message": "Bucket not found"}, 0),
+            (400, {"message": "Invalid request"}, 0),
+            (200, {"name": "file"}, 0),
+        ):
+            acknowledged = []
+
+            async def transport(url, method, _headers, payload):
+                if method == "DELETE":
+                    return 200, b"[]"
+                if method == "GET":
+                    self.assertIn("/object/info/authenticated/", url)
+                    return storage_status, json.dumps(problem).encode()
+                if json.loads(payload)["p_action"] == "due":
+                    return 200, b'["claim/file"]'
+                acknowledged.extend(json.loads(payload)["p_data"]["paths"])
+                return 200, b"null"
+
+            service = Supabase(Settings("https://example.test", "sb_secret_fixture"), transport)
+            with self.subTest(problem=problem):
+                if expected_count:
+                    self.assertEqual(run_without_io(service.purge()), expected_count)
+                    self.assertEqual(acknowledged, ["claim/file"])
+                else:
+                    with self.assertRaises(GatewayError):
+                        run_without_io(service.purge())
+                    self.assertEqual(acknowledged, [])
+
 
 if __name__ == "__main__":
     unittest.main()
