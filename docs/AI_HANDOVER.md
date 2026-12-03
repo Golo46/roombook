@@ -29,4 +29,10 @@ Der separate [Echtzeittest aus Abschnitt 4](https://github.com/luzBluemlein/Expe
 
 Die normale CI führt die isolierte Releaseprüfung mit `uv run python -m scripts.acceptance_checks` und das erweiterte Lastprofil mit `uv run python -m scripts.benchmark` aus. Die Releaseprüfung verbindet eine Rollen- und Objektmatrix mit echten Storage-Downloads, Exporten und einer wiederholbaren Löschprüfung. Sie enthält eine simulierte HTTP-Fehlermeldung und einen Storage-Dienst, der vorübergehend einen Erfolg meldet, obwohl die Datei noch abrufbar ist. Diese Prüfungen gehören zum neuen Stand und benötigen ein erfolgreiches CI-Ergebnis.
 
-Der lokale Worker-Test in CI-Lauf 22 hat einen konkreten Aufbewahrungsfehler gezeigt. Die Python-Laufzeit ruft `scheduled(controller, env, ctx)` auf, während der bisherige Handler nur den Controller annahm. Der Handler ist korrigiert. Der anschließende Lauf muss sowohl den tatsächlichen Trigger als auch das Login-Limit bestätigen.
+Der lokale Worker-Test in CI-Lauf 22 hat einen konkreten Aufbewahrungsfehler gezeigt. Die Python-Laufzeit ruft `scheduled(controller, env, ctx)` auf, während der bisherige Handler nur den Controller annahm. Nach der Korrektur bestätigte CI-Lauf 23 Trigger und Login-Limit im lokalen Worker.
+
+### Aktueller Abnahmestand
+
+[CI-Lauf 23](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47123226909) bestätigte den technischen Stand `4a1f7a30ac64d4dc1d92099e4d508d933763ca7f`. Der Cron-Trigger, das lokale Cloudflare-Limit, der Upgrade-Test mit Altbestand, die Rollenmatrix und die tatsächliche Beleglöschung sind überprüft. Die [Anforderungsmatrix](REQUIREMENTS_TRACEABILITY.md) erfasst 33 bestandene Hochschulkriterien sowie drei vollständig und eine teilweise nachgewiesene NFA.
+
+Offen sind die physische Geräteabnahme durch die Gruppe, der Ziel-Worker-Smoke-Test, die NFA-04-Messung mit Kaltstart am Ziel und die Bestätigung von Backup und Wiederherstellung vor dem Release. Die beiden produktiven Supabase-Migrationen, der Merge nach `main` und das damit ausgelöste Cloudflare-Deployment benötigen weiterhin die gemeinsame Freigabe.

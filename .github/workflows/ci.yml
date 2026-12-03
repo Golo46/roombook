@@ -96,6 +96,7 @@ jobs:
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/upgrade.sql
           supabase migration up --local
           supabase db lint --local --schema expenseflow,public --fail-on error
+          supabase db advisors --local --level info --fail-on error
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/db.sql
       - name: Measure HTTP requests and exercise uploads on desktop and tablet
         env:

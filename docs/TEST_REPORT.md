@@ -64,6 +64,34 @@ Die Freigabe des Teams dokumentiert Gerätetests und Bedienbarkeit. Tests mit do
 
 Der [separate Workflow](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47119093864) prüfte die unveränderte serverseitige Kontosperrlogik im isolierten Supabase-Stack über real verstrichene Zeit. Die ersten vier Fehlversuche erzeugten keine Sperrfrist. Der fünfte Fehlversuch setzte die Frist und die Administration zeigte denselben Ablaufzeitpunkt. Weitere Fehlversuche und das richtige Passwort während der Sperre änderten die Frist nicht. Das richtige Passwort wurde 11,7 Sekunden vor Ablauf abgewiesen. Nach 900,7 Sekunden war der Login erfolgreich. Zähler und Sperrstatus wurden zurückgesetzt. Eine nachfolgende administrative Deaktivierung sperrte die bestehende Sitzung und die erneute Anmeldung. Die öffentliche Antwort blieb für nicht registrierte, temporär gesperrte und administrativ deaktivierte Konten gleich.
 
+## Technischer Freigabe-Nachtest
+
+[CI-Lauf 23](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47123226909) prüfte die Anwendungs- und Testversion `4a1f7a30ac64d4dc1d92099e4d508d933763ca7f`. Bestanden wurden 19 Python-Tests, vier Frontend-Komponententests und 38 Browserprüfungen in Chromium, Firefox und WebKit. Vier doppelte Tablet-Prüfungen der Layoutmatrix wurden planmäßig übersprungen. Die Browserläufe mit realem Backend decken Organisation, Reiseanlage, Belege, Genehmigung, Freigabe und Auswertungs-CSV ab.
+
+Der isolierte Upgrade-Test führte die beiden ausstehenden Migrationen auf synthetischem Altbestand aus und bestätigte den bestehenden RPC-Vertrag ohne Revisionsparameter. Anschließend wurden die Migrationen im sauberen Stack in Reihenfolge eingetragen und die SQL-, Data-API- und Rollenprüfungen ausgeführt. Der tatsächliche lokale Cloudflare-Cron rief den Aufbewahrungs-RPC auf. Im lokalen Worker griff das Anfragelimit beim 41. Aufruf. Der echte Storage-Test bestätigte den Download vor der Bereinigung, die Löschung nach Fristablauf, die Ablehnung eines erneuten Downloads und den wiederholbaren Lauf nach zwei simulierten Gateway-Störungen.
+
+### NFA-04 Messprofil und Ergebnisse
+
+Der CI-Runner verwendete einen isolierten Uvicorn-/Vite- und Supabase-Stack mit 300 gespeicherten Konten und 10.000 Ausgangsabrechnungen. Bei den Übersichten arbeiteten sechs Clients parallel mit höchstens sechs laufenden Anfragen. Die Statuswechsel wurden je Rolle seriell gemessen. Die Messung reicht vom Senden der Anfrage bis zum Empfang der vollständigen Antwort. Die Hochschulspezifikation legt keine konkrete Zahl gleichzeitiger Nutzer fest. Der Paralleltest desselben Vorgangs ist separat bestanden und gehört nicht zur Zeitstichprobe.
+
+| HTTP-Geschäftsvorgang | n | Mittel ms | Median ms | P95 ms | P99 ms | Maximum ms | Fehler |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Postfach Vorgesetzte | 30 | 40 | 37 | 57 | 98 | 114 | 0 |
+| Postfach Buchhaltung | 30 | 31 | 19 | 61 | 96 | 110 | 0 |
+| Reisekostenauswertung | 30 | 36 | 24 | 70 | 72 | 72 | 0 |
+| Eigene Abrechnungen Team 3 | 30 | 40 | 38 | 56 | 91 | 105 | 0 |
+| Eigene Abrechnungen Team 4 | 30 | 41 | 38 | 53 | 103 | 123 | 0 |
+| Eigene Abrechnungen Team 5 | 30 | 41 | 37 | 56 | 113 | 135 | 0 |
+| Eigene Abrechnungen Team 6 | 30 | 39 | 40 | 54 | 61 | 64 | 0 |
+| Genehmigungen | 30 | 10 | 9 | 13 | 14 | 15 | 0 |
+| Freigaben | 30 | 10 | 9 | 12 | 14 | 14 | 0 |
+| Einreichungen | 30 | 10 | 8 | 15 | 21 | 22 | 0 |
+| Zurückweisungen Vorgesetzte | 30 | 9 | 9 | 13 | 21 | 24 | 0 |
+| Erneute Einreichungen | 30 | 10 | 9 | 15 | 21 | 23 | 0 |
+| Zurückweisungen Buchhaltung | 30 | 9 | 8 | 15 | 19 | 20 | 0 |
+
+Alle 390 Messungen lagen unter einer Sekunde. Das Maximum betrug 135 ms. Eine Messung auf der vorgesehenen Cloudflare-Zielumgebung einschließlich Kaltstart steht aus.
+
 ## Wiederholung im vollständigen lokalen Stack
 
 1. Anwendung nach dem README starten. Für den SQL-Test die leere lokale Testdatenbank mit allen Migrationen verwenden.
