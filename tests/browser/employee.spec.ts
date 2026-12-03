@@ -93,8 +93,8 @@ test('Administration legt Kostenstelle und Konto mit Initialpasswort an', async 
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByLabel('E-Mail-Adresse').fill(newEmail);
   await page.getByLabel('Personalnummer').fill(code);
-  await page.getByLabel('Kostenstelle', { exact: true }).selectOption(code);
-  await page.getByLabel('Vorgesetzte Person').selectOption({ label: 'Testvorgesetzte Person' });
+  await page.locator('select[name="cost_center"]').selectOption(code);
+  await page.locator('select[name="manager_id"]').selectOption({ label: 'Testvorgesetzte Person' });
   await page.getByLabel('Initialpasswort').fill(initialPassword);
   const accountSaved = page.waitForResponse((response) =>
     new URL(response.url()).pathname === '/api/accounts' && response.request().method() === 'POST');

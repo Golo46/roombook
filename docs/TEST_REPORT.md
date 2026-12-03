@@ -40,6 +40,8 @@ Die Python-Syntaxprüfung und beide TypeScript-Komponententests liefen lokal erf
 
 [CI-Lauf 14](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47082040745) bestätigte den Versionskonflikt bei zwei parallelen Anfragen. Die 270 HTTP-Zeitmessungen lagen bei höchstens 107 ms. In Chromium, Firefox und WebKit bestanden 30 Browserprüfungen einschließlich der Layoutmatrix und der Feldfehlerprüfung. Zwei isolierte Organisationsprüfungen dokumentierten HTTP 500 beim Anlegen einer Kostenstelle. Der API-Helfer erlaubte keinen gleichzeitigen fachlichen Parameter `name`. Die Korrektur und die ergänzte HTTP-Regression werden auf dem darauf folgenden Stand nachgetestet.
 
+[CI-Lauf 16](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47083544370) bestätigte den Organisationsfix per HTTP-Regression. Die Kostenstellenanlage lieferte auf Desktop und Tablet HTTP 201 und die Oberfläche zeigte den neuen Datensatz an. Die beiden Browserläufe blieben anschließend am zu engen Testselektor für das Kostenstellenfeld hängen. Die übrigen 30 Browserprüfungen sowie die SQL-, Build- und Audit-Prüfungen liefen durch. Die 270 HTTP-Messungen lagen bei höchstens 122 ms. Der parallele Versionskonflikt wurde erneut bestätigt.
+
 Der lokale Windows-Projektordner enthält keine Git-Metadaten. Für den lokalen Python-Test fehlen die Projektpakete, für den lokalen Frontend-Build fehlt npm und für den isolierten Datenbanklauf fehlen Supabase CLI und Docker. Die neuen Integrations- und Browserprüfungen werden über den bestehenden GitHub-Actions-Lauf ausgeführt.
 
 ## Wiederholung im vollständigen lokalen Stack
