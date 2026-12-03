@@ -47,5 +47,5 @@ class Default(WorkerEntrypoint):
 
         return await asgi.fetch(configured_app, request, self.env)
 
-    async def scheduled(self, _controller):
+    async def scheduled(self, _controller, _env, _ctx):
         await scheduled_cleanup(self.service())

@@ -60,6 +60,10 @@ Die Geräteprüfungen stehen bis zur Durchführung offen. Verwendet die vereinba
 
 Die Freigabe des Teams dokumentiert Gerätetests und Bedienbarkeit. Tests mit dokumentierter Restlücke bleiben offen und werden mit Aufgaben-ID vermerkt.
 
+## A-04 Echtzeittest und Sitzungswiderruf
+
+Der [separate Workflow](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47119093864) prüfte die unveränderte serverseitige Kontosperrlogik im isolierten Supabase-Stack über real verstrichene Zeit. Die ersten vier Fehlversuche erzeugten keine Sperrfrist. Der fünfte Fehlversuch setzte die Frist und die Administration zeigte denselben Ablaufzeitpunkt. Weitere Fehlversuche und das richtige Passwort während der Sperre änderten die Frist nicht. Das richtige Passwort wurde 11,7 Sekunden vor Ablauf abgewiesen. Nach 900,7 Sekunden war der Login erfolgreich. Zähler und Sperrstatus wurden zurückgesetzt. Eine nachfolgende administrative Deaktivierung sperrte die bestehende Sitzung und die erneute Anmeldung. Die öffentliche Antwort blieb für nicht registrierte, temporär gesperrte und administrativ deaktivierte Konten gleich.
+
 ## Wiederholung im vollständigen lokalen Stack
 
 1. Anwendung nach dem README starten. Für den SQL-Test die leere lokale Testdatenbank mit allen Migrationen verwenden.

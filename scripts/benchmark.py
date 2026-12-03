@@ -72,8 +72,9 @@ def check_parallel_change(base):
     print("Parallele Bearbeitung und Einreichung: ein Erfolg und ein konsistenter Versionskonflikt")
 
 
-def measure_submission_transitions(base, manager, samples):
-    results = {"Einreichungen": [], "Zurückweisungen": [], "Erneute Einreichungen": []}
+def measure_submission_transitions(base, manager, accounting, samples):
+    results = {"Einreichungen": [], "Zurückweisungen Vorgesetzte": [],
+               "Erneute Einreichungen": [], "Zurückweisungen Buchhaltung": []}
     for number in range(3, 3 + samples):
         employee = session(base, f"bench-{number}@example.test")
         drafts, _ = employee("/claims?status=draft&limit=1")
@@ -83,13 +84,20 @@ def measure_submission_transitions(base, manager, samples):
         path = f"/claims/{detail['id']}/transitions"
         for label, client, status, extra in (
             ("Einreichungen", employee, "submitted", {}),
-            ("Zurückweisungen", manager, "rejected", {"reason": "Synthetische Messung"}),
+            ("Zurückweisungen Vorgesetzte", manager, "rejected", {"reason": "Synthetische Messung"}),
             ("Erneute Einreichungen", employee, "submitted", {}),
         ):
             detail, elapsed = client(f"{path}?revision={detail['revision']}", "POST", {"status": status, **extra})
             if detail["status"] != status:
                 raise SystemExit(f"Statusprüfung fehlgeschlagen: {label}.")
             results[label].append(elapsed)
+        approved, _ = manager(f"{path}?revision={detail['revision']}", "POST", {"status": "approved"})
+        rejected, elapsed = accounting(f"{path}?revision={approved['revision']}", "POST", {
+            "status": "rejected", "reason": "Synthetische Buchhaltungsprüfung",
+        })
+        if rejected["status"] != "rejected":
+            raise SystemExit("Die Zurückweisung durch die Buchhaltung wurde nicht gespeichert.")
+        results["Zurückweisungen Buchhaltung"].append(elapsed)
     return list(results.items())
 
 
@@ -114,7 +122,7 @@ def main():
         parser.error("Der Lasttest benötigt freigegebene Testabrechnungen für die Auswertung.")
     views = [
         ("Postfach Vorgesetzte", manager, "/claims?inbox=true"),
-        ("Postfach Buchhaltung und Reisekostenauswertung", accounting, "/claims?inbox=true"),
+        ("Postfach Buchhaltung", accounting, "/claims?inbox=true"),
         *((f"Eigene Abrechnungen Team {i}", session(base, f"bench-{i}@example.test"), "/claims")
           for i in range(3, 7)),
     ]
@@ -122,12 +130,13 @@ def main():
     def measure_overviews(view):
         label, client, path = view
         if client is accounting:
-            return label, [client(endpoint)[1] for _ in range(arguments.samples)
-                           for endpoint in (path, report_path)]
-        return label, [client(path)[1] for _ in range(arguments.samples)]
+            paired = [(client(path)[1], client(report_path)[1]) for _ in range(arguments.samples)]
+            return [(label, [pair[0] for pair in paired]),
+                    ("Reisekostenauswertung", [pair[1] for pair in paired])]
+        return [(label, [client(path)[1] for _ in range(arguments.samples)])]
 
     with ThreadPoolExecutor(max_workers=len(views)) as pool:
-        results = list(pool.map(measure_overviews, views))
+        results = [measurement for view in pool.map(measure_overviews, views) for measurement in view]
     approvals = []
     releases = []
     for row in submitted:
@@ -141,7 +150,7 @@ def main():
             raise SystemExit("Die erwartete Freigabe wurde nicht gespeichert.")
         releases.append(elapsed)
     results.extend([("Genehmigungen", approvals), ("Freigaben", releases)])
-    results.extend(measure_submission_transitions(base, manager, arguments.samples))
+    results.extend(measure_submission_transitions(base, manager, accounting, arguments.samples))
     failed = False
     for label, samples in results:
         maximum = max(samples)

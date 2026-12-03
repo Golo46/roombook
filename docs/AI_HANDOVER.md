@@ -25,6 +25,8 @@ Die früheren Baseline-Nachweise, der neue Prüfstand und die übrigen offenen N
 
 ## Laufende Freigabeprüfung
 
-Der Echtzeittest aus Abschnitt 4 läuft unabhängig von der normalen CI in `acceptance-lockout.yml`. Er verwendet ein synthetisches Konto im lokalen Supabase-Stack des Runners und beeinflusst die laufende Anwendung nicht. Das Ergebnis des Workflows prüfen, bevor A-04 als vollständig nachgetestet markiert wird.
+Der separate [Echtzeittest aus Abschnitt 4](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47119093864) ist bestanden. Das isolierte Konto wurde nach genau fünf Fehlversuchen gesperrt. Das richtige Passwort wurde 11,7 Sekunden vor Ablauf abgelehnt und nach 900,7 Sekunden angenommen. Sperrende, Zählerrücksetzung, administrative Deaktivierung und Sitzungswiderruf sind nachgewiesen. Dieselbe serverseitige Sperrlogik gilt für den aktuell vorbereiteten Release. Die öffentliche Oberfläche zählt ausschließlich die im Formular beobachteten Fehlantworten.
 
 Die normale CI führt die isolierte Releaseprüfung mit `uv run python -m scripts.acceptance_checks` und das erweiterte Lastprofil mit `uv run python -m scripts.benchmark` aus. Die Releaseprüfung verbindet eine Rollen- und Objektmatrix mit echten Storage-Downloads, Exporten und einer wiederholbaren Löschprüfung. Sie enthält eine simulierte HTTP-Fehlermeldung und einen Storage-Dienst, der vorübergehend einen Erfolg meldet, obwohl die Datei noch abrufbar ist. Diese Prüfungen gehören zum neuen Stand und benötigen ein erfolgreiches CI-Ergebnis.
+
+Der lokale Worker-Test in CI-Lauf 22 hat einen konkreten Aufbewahrungsfehler gezeigt. Die Python-Laufzeit ruft `scheduled(controller, env, ctx)` auf, während der bisherige Handler nur den Controller annahm. Der Handler ist korrigiert. Der anschließende Lauf muss sowohl den tatsächlichen Trigger als auch das Login-Limit bestätigen.

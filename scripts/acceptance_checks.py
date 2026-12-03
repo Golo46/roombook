@@ -5,6 +5,7 @@ import csv
 import io
 import os
 import subprocess
+from base64 import b64decode
 from datetime import date, timedelta
 from uuid import UUID, uuid4
 
@@ -18,6 +19,25 @@ API = "http://localhost:5173"
 STORAGE = "http://127.0.0.1:54321"
 POSTGRES = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 PDF = b"%PDF-1.4\n% Synthetischer Beleg\n%%EOF\n"
+PNG = b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAAXNSR0IArs4c6QAAAARnQU1BAACx"
+    "jwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAANSURBVBhXY/j///9/AAn7A/0FQ0XKAAAAAElF"
+    "TkSuQmCC"
+)
+JPEG = b64decode(
+    "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsK"
+    "CwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQU"
+    "FBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAABAAEDASIA"
+    "AhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQA"
+    "AAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3"
+    "ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWm"
+    "p6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEA"
+    "AwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSEx"
+    "BhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElK"
+    "U1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3"
+    "uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD9U6KK"
+    "KAP/2Q=="
+)
 
 
 def sql(query, **variables):
@@ -131,6 +151,18 @@ def check_workflow_and_roles(stack):
                        receipt=str(UUID(receipt_id)))
     assert storage_path.startswith(trip["id"] + "/")
     assert checked(employee, "GET", file_path).content == PDF
+    for extension, content_type, file_content, category, rate in (
+        ("png", "image/png", PNG, "lodging", 7), ("jpg", "image/jpeg", JPEG, "transport", 0),
+    ):
+        name = f"test.{extension}"
+        form = f'{{"receipt_date":"{receipt_day}","category":"{category}","gross_cents":1070,"vat_rate":{rate}}}'
+        trip = checked(employee, "POST", path + "/receipts", 201, params={"revision": trip["revision"]},
+                       data={"metadata": form}, files={"file": (name, file_content, content_type)}).json()
+        receipt = next(row for row in trip["receipts"] if row["filename"] == name)
+        assert receipt["vat_cents"] == (70 if rate == 7 else 0)
+        downloaded = checked(employee, "GET", f"{path}/receipts/{receipt['id']}/file")
+        assert downloaded.headers["content-type"] == content_type
+        assert downloaded.content == file_content
     for viewer in (peer, manager, other_manager, accounting, admin):
         checked(viewer, "GET", path, 404)
         checked(viewer, "GET", file_path, 404)
