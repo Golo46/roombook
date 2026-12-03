@@ -80,7 +80,15 @@ jobs:
           version: ^3
       - name: Start local Supabase and run transactional database checks
         run: |
+          pending="$(mktemp -d)"
+          mv supabase/migrations/20261130175700_allowance_days_and_history.sql \
+            supabase/migrations/20261203094500_claim_revision_and_organization_status.sql "$pending/"
+          trap 'mv "$pending"/*.sql supabase/migrations/' EXIT
           supabase start > "$RUNNER_TEMP/expenseflow-supabase-start.log"
+          mv "$pending"/*.sql supabase/migrations/
+          trap - EXIT
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/upgrade.sql
+          supabase migration up --local
           supabase db lint --local --schema expenseflow,public --fail-on error
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/db.sql
       - name: Measure HTTP requests and exercise uploads on desktop and tablet

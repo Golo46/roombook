@@ -35,7 +35,6 @@ declare
     v_actor accounts;
     v_claim claims;
     v_receipt receipts;
-    v_file receipt_files;
     v_id uuid := (p_data->>'id')::uuid;
     v_receipt_id uuid := (p_data->>'receipt_id')::uuid;
     v_inbox boolean := coalesce((p_data->>'inbox')::boolean, false);
@@ -169,11 +168,11 @@ begin
         perform assert_receipt_date(v_claim,r.receipt_date,r.is_ticket) from receipts r where r.claim_id=v_claim.id;
     elsif p_action = 'reserve_file' then
         insert into receipt_files(object_path,owner_id,claim_id) values (v_path,v_actor.id,v_claim.id);
-        return 'null';
+        return 'null'::jsonb;
     elsif p_action in ('add_receipt','edit_receipt') then
         perform assert_receipt_date(v_claim,v_receipt_date,v_ticket);
         if v_path is not null then
-            select * into v_file from receipt_files where object_path=v_path and owner_id=v_actor.id
+            perform 1 from receipt_files where object_path=v_path and owner_id=v_actor.id
                 and claim_id=v_claim.id and available_after > clock_timestamp() for update;
             if not found then perform fail(409, 'Der Dateiupload ist abgelaufen.'); end if;
         end if;
@@ -244,14 +243,14 @@ begin
         insert into cost_centers(code,name,active) values (p_data->>'code',p_data->>'name',v_active)
         on conflict (code) do nothing;
         if not found then perform fail(409, 'Diese Kostenstellennummer ist bereits vergeben.'); end if;
-        return 'null';
+        return 'null'::jsonb;
     elsif p_action = 'save_center' then
         insert into cost_centers(code,name,active) values (p_data->>'code',p_data->>'name',v_active)
         on conflict (code) do update set name=excluded.name,active=excluded.active;
-        return 'null';
+        return 'null'::jsonb;
     elsif p_action = 'retention' then
         if p_data ? 'years' then
-            update settings set retention_years=(p_data->>'years')::int;
+            update settings set retention_years=(p_data->>'years')::int where singleton;
         end if;
         return (select to_jsonb(s) - 'singleton' from settings s);
     end if;
@@ -272,7 +271,7 @@ begin
          where status='submitted' and approver_id=v_target.id;
         delete from accounts where id=v_target.id;
         perform check_organization();
-        return 'null';
+        return 'null'::jsonb;
     end if;
     if p_action not in ('create_account','edit_account') then
         perform fail(404, 'Unbekannte Aktion.');

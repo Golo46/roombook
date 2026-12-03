@@ -47,8 +47,8 @@ def transition(client, trip, status, reason=None, http_status=200):
                    params={"revision": trip["revision"]}, json=payload).json()
 
 
-def receipt_claim(client, start_hour):
-    day = date.today() - timedelta(days=2)
+def receipt_claim(client, start_hour, days_ago=2):
+    day = date.today() - timedelta(days=days_ago)
     payload = {
         "start_at": f"{day}T{start_hour:02}:00:00+00:00",
         "end_at": f"{day}T{start_hour + 1:02}:00:00+00:00",
@@ -109,6 +109,8 @@ def check_workflow_and_roles(stack):
         checked(viewer, "GET", path, 404)
         checked(viewer, "GET", file_path, 404)
     checked(anonymous, "GET", file_path, 401)
+    transition(employee, receipt_claim(employee, 3, days_ago=-1), "submitted", http_status=422)
+    transition(employee, receipt_claim(employee, 3, days_ago=200), "submitted", http_status=422)
     for viewer in (employee, peer, manager, accounting):
         checked(viewer, "GET", "/api/accounts", 403)
         checked(viewer, "GET", "/api/retention", 403)
@@ -126,6 +128,8 @@ def check_workflow_and_roles(stack):
     rejected = transition(manager, submitted, "rejected", "Beleg erneut geprüft")
     approved = transition(manager, transition(employee, rejected, "submitted"), "approved")
     assert checked(accounting, "GET", file_path).content == PDF
+    rejected_by_accounting = transition(accounting, approved, "rejected", "Buchhaltung hat Rückfrage")
+    approved = transition(manager, transition(employee, rejected_by_accounting, "submitted"), "approved")
     released = transition(accounting, approved, "released")
     assert released["status"] == "released"
     transition(accounting, released, "approved", http_status=409)
@@ -164,7 +168,7 @@ async def check_cleanup(accounting, admin, path, file_path, claim_id, storage_pa
     assert settings.url == STORAGE
     service = Supabase(settings)
     assert await service.download(storage_path) == PDF
-    checked(admin, "PUT", "/api/retention", json={"years": 2})
+    assert checked(admin, "PUT", "/api/retention", json={"years": 2}).json()["retention_years"] == 2
     sql(
         "update expenseflow.claims set released_at = now() - interval '4 years' where id = :'claim'::uuid;",
         claim=str(UUID(claim_id)),

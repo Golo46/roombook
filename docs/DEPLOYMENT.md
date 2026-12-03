@@ -2,6 +2,29 @@
 
 Der Code enthält die Build- und Worker-Konfiguration für den Ziel-Worker.
 
+## Release aus PR #2
+
+Die lesende Abfrage der Zielhistorie am 03.12.2026 bestätigte zuletzt `20261130150340`. Die folgende Reihenfolge lässt die bisherigen RPC-Signaturen bestehen. Die neue Anwendung benötigt vor dem Start beide Migrationen, da sie die neue Kostenstellenaktion, Abrechnungsrevisionen und zusätzliche Filter verwendet.
+
+| Reihenfolge | Migration | Schema und Bestand | Kompatibilität |
+| --- | --- | --- | --- |
+| 1 | `20261130175700_allowance_days_and_history.sql` | Ersetzt die Berechnung der Pauschalentage und `claim_json`. Ergänzt `claim_history.actor_name`, trägt den verfügbaren Kontonamen für bestehende Verlaufseinträge nach und speichert ihn bei neuen Wechseln per Trigger. Bereits gespeicherte Pauschalensnapshots bleiben erhalten. | Rückgabe und Signaturen bleiben kompatibel. Historische Verlaufseinträge ohne zuordenbares Konto behalten einen leeren Namen. |
+| 2 | `20261203094500_claim_revision_and_organization_status.sql` | Ergänzt `claims.revision` mit Standardwert 0 und einem Check. Ein Trigger erhöht die Revision bei Änderungen. Die RPCs erhalten optionale Revisionen, Suchfilter, separate Kostenstellenanlage und den administrativen Sperrstatus. Das Aktualisieren der Aufbewahrungsfrist adressiert den einzelnen Konfigurationsdatensatz per WHERE-Bedingung. Die bestehenden Ausführungsrechte bleiben erhalten. | Der alte API-Vertrag kann weiterhin ohne Revision aufrufen. Verwaltungsdetails und neue UI-Aktionen sind erst zusammen mit dem neuen Worker verfügbar. |
+
+### Ablauf nach gemeinsamer Freigabe
+
+1. Zielprojekt, Migrationshistorie, geprüften Commit, Cloudflare-Produktionsbranch und aktuell aktive Worker-Versions-ID bestätigen. Das Releasefenster so legen, dass der tägliche Aufbewahrungs-Cron nicht in das Wartungsfenster fällt. Neue Schreibvorgänge für das Fenster mit der Projektgruppe koordinieren.
+2. Einen wiederherstellbaren PostgreSQL-Sicherungspunkt mit UTC-Zeit und Umfang dokumentieren. Gehostete Backups oder einen kontrollierten logischen Dump entsprechend dem Projekttarif verwenden. Wiederherstellung an einer isolierten Datenbank nachweisen. Die Belegobjekte bei Bedarf separat sichern, da eine PostgreSQL-Sicherung nur Daten und Storage-Metadaten umfasst. Sicherungen mit Passwort-Hashes und personenbezogenen Daten verbleiben im autorisierten Speicher. [Supabase-Sicherungen](https://supabase.com/docs/guides/platform/backups)
+3. Die beiden Migrationen per Dry Run auf exakte Reihenfolge prüfen und dann anwenden. DDL und die Nachpflege vorhandener Verlaufszeilen können kurzzeitig Schreibzugriffe sperren. Versionen und ausschlaggebenden Basis-Smoke-Test nach jeder Migration prüfen. Bei einem Fehler den Merge zurückhalten und zuerst die protokollierte Migrationsversion und den transaktionalen Zustand klären.
+4. Nach erfolgreicher Migration PR #2 nach `main` mergen. Build und Bereitstellung im Cloudflare-Dashboard dem Merge-Commit zuordnen. Der bestehende Worker bleibt während des Builds aktiv.
+5. In der Live-Instanz mit freigegebenen synthetischen Testkonten Startseite, Gesundheitsroute, OpenAPI, Anmeldung, Direktlink, Organisationsanzeige, Testreise und Abrechnungsrevision prüfen. Auswertung und Belegdownload nur mit vorhandenen synthetischen Belegen nachtesten. Den Cron-Eintrag, UTC-Zeit, letzte Ausführung und freigegebene Logs prüfen. Den erfolgreichen Smoke-Test mit Commit, Worker-ID und Migrationsversionen protokollieren.
+
+### Gemeinsamer Rückfallplan
+
+- Bei einem Worker-Fehler zuerst die vor dem Release dokumentierte Worker-Version im Dashboard oder per Wrangler wieder aktivieren. Die additiven Datenbankmigrationen können bestehen bleiben, sofern der geprüfte alte RPC-Vertrag und die Geschäftsabläufe funktionieren. Betroffene offene Browser-Tabs sind nach einem Rollback neu zu laden. [Cloudflare-Rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
+- Bei einem Datenbankproblem weitere Änderungen anhalten und zuerst prüfen, ob eine versionierte Vorwärtskorrektur der betroffenen Funktionsdefinition ausreicht. Verlaufsnamen und Revisionsdaten dabei erhalten. Eine Wiederherstellung des Sicherungspunkts setzt die Abstimmung über zwischenzeitliche Schreibvorgänge, den dazugehörigen Stand der Belegobjekte und eine erneute Freigabe voraus.
+- Einen fehlgeschlagenen produktiven Migrationslauf erst nach Abgleich der vom Server eingetragenen Versionen fortsetzen. Die Migrationshistorie nur anhand des nachgewiesenen Schema- und Datenzustands korrigieren.
+
 ## GitHub
 
 1. Das private Repository `luzBluemlein/ExpenseFlow` ist über das Hochschulkonto angebunden. `develop` dient als Entwicklungsbranch und `main` als Zielbranch. Die GitHub-Actions-Konfiguration prüft `develop` mit einer isolierten Supabase-Instanz.
@@ -47,7 +70,7 @@ Wrangler bindet `LOGIN_LIMIT` für die Cloudflare-Client-IP ein. Die Regel begre
 
 2. Unter den **Runtime-Variablen und Secrets** `SUPABASE_SECRET_KEY` als Secret eintragen. `SUPABASE_URL` steht in `wrangler.jsonc`. `APP_ORIGIN` ist bei einer abweichenden Proxy-Konfiguration optional und enthält den kanonischen HTTPS-Origin ohne Pfad. Runtime-Secrets gehören in die Worker-Einstellungen und stehen dem Build nicht zur Verfügung.
 3. Nach einem Push auf `main` das Build-Protokoll prüfen und die im Dashboard angezeigte Worker-URL öffnen. Erwartet sind die deutsche Anmeldung auf `/`, `{"status":"ok"}` auf `/api/health` und OpenAPI-JSON auf `/api/openapi.json`. Ein anschließender Login und eine Testreise verifizieren den Supabase-Zugriff.
-4. Unter **Triggers** den Cron aus `wrangler.jsonc` um 02:17 UTC prüfen. Er bearbeitet bis zu 200 abgelaufene Abrechnungen und bis zu 100 fällige Dateipfade je Lauf. Abgelaufene oder nicht übernommene Dateipfade verbleiben bei einem Fehler in der Warteschlange. Für große Rückstände kann der gleiche Lauf in einer autorisierten Betriebsumgebung manuell über `python -m scripts.retention` wiederholt werden.
+4. Unter **Triggers** den Cron aus `wrangler.jsonc` um 02:17 UTC prüfen. Er bearbeitet bis zu 200 abgelaufene Abrechnungen und bestätigt höchstens 40 Dateipfade je Aufruf. Der Worker prüft die tatsächliche Abwesenheit jedes Dateipfads über die Storage-API. Unbestätigte Dateipfade bleiben für einen erneuten Aufruf in der Warteschlange. Bei größeren Rückständen kann der gleiche Lauf in einer autorisierten Betriebsumgebung über `python -m scripts.retention` wiederholt werden.
 
 Für einen lokalen Worker-Test zuerst `npm run build` ausführen. Die lokalen Variablen in `.dev.vars` ablegen, dann `uv run pywrangler dev --port 8787` ausführen. Die lokale Supabase-URL angeben. Der Worker setzt ein sicheres Cookie. Für den Entwicklungsstart auf HTTP mit umschaltbarem Cookie die Uvicorn-Anleitung aus dem README verwenden.
 

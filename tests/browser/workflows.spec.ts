@@ -107,6 +107,29 @@ const commonPages = [
   ['/abrechnungen', 'Meine Abrechnungen'], ['/postfach', 'Postfach'], ['/konto', 'Mein Konto'],
   ['/abrechnungen/neu', 'Dienstreise anlegen'], ['/abrechnungen/' + claimId, claim.destination],
 ];
+
+test('Fünf beobachtete Fehlversuche zeigen einen Hinweis ohne konkreten Kontostatus', async ({ page }) => {
+  await page.route('**/api/session', (route) => route.fulfill({
+    status: 401, json: { detail: 'Anmeldung fehlgeschlagen.' },
+  }));
+  await page.goto('/');
+  await page.getByLabel('E-Mail-Adresse').fill('nicht-registriert@example.test');
+  await page.getByLabel('Passwort', { exact: true }).fill('Synthetische Falscheingabe');
+  const notice = page.getByText('Fünf Anmeldeversuche sind in diesem Formular fehlgeschlagen.');
+  const login = page.getByRole('button', { name: 'Anmelden', exact: true });
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    const failed = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/api/session' && response.request().method() === 'POST');
+    await login.click();
+    expect((await failed).status()).toBe(401);
+    await expect(login).toBeEnabled();
+    if (attempt < 5) await expect(notice).toHaveCount(0);
+  }
+  await expect(notice).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Falls eine Sperre ausgelöst wurde');
+  await page.getByLabel('E-Mail-Adresse').fill('andere-adresse@example.test');
+  await expect(notice).toHaveCount(0);
+});
 const rolePages = {
   employee: [],
   supervisor: [],

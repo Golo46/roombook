@@ -46,6 +46,20 @@ Die Python-Syntaxprüfung und beide TypeScript-Komponententests liefen lokal erf
 
 Der lokale Windows-Projektordner enthält keine Git-Metadaten. Für den lokalen Python-Test fehlen die Projektpakete, für den lokalen Frontend-Build fehlt npm und für den isolierten Datenbanklauf fehlen Supabase CLI und Docker. Die neuen Integrations- und Browserprüfungen werden über den bestehenden GitHub-Actions-Lauf ausgeführt.
 
+## Manuelle Abnahme für fünf Teammitglieder
+
+Die Geräteprüfungen stehen bis zur Durchführung offen. Verwendet die vereinbarten synthetischen Testkonten und einen eindeutig benannten Testvorgang in der freigegebenen Testumgebung. Je Prüffall genügen Gerät, Browser, Version oder Commit, Datum, Ergebnis und gegebenenfalls ein Screenshot ohne persönliche Daten.
+
+| Person | Rolle und Gerät | Prüfschritte |
+| --- | --- | --- |
+| 1 | Mitarbeitende, Smartphone | Anmeldung, Reiseanlage mit Erfolgsmeldung, Belegwahl, Pflichtfeldfehler, geöffnete Bearbeitung und Einreichschutz. Danach zulässig einreichen und den Direktlink öffnen. |
+| 2 | Zweite Mitarbeitendenidentität, Laptop | Eigene Abrechnungen filtern, Direktlink und Browser-Zurück testen, Zugriff auf den fremden Testvorgang ohne Datenanzeige prüfen, eigenen JSON-Export abrufen. |
+| 3 | Vorgesetzte, Tablet in Hoch- und Querformat | Zuständigen Vorgang und Beleg öffnen, mit Begründung zurückweisen und nach erneuter Einreichung genehmigen. Fokus und Tastaturbedienung prüfen, wenn eine Tastatur verfügbar ist. |
+| 4 | Buchhaltung, Laptop und Tablet | Genehmigten Beleg öffnen, Vorgang zur Auszahlung freigeben, Zeitraum der Auswertung ändern und beide CSV-Downloadarten unterscheiden. Ein bereits ausgelieferter Finanzexport bleibt beim erneuten Download gleich. |
+| 5 | Administration, Laptop und Smartphone | Synthetische Kostenstelle und Konto anlegen, Initialpasswortwechsel mit Person 2 bestätigen, administrative Deaktivierung und getrennte Anzeige einer temporären Sperre prüfen. |
+
+Die Freigabe des Teams dokumentiert Gerätetests und Bedienbarkeit. Tests mit dokumentierter Restlücke bleiben offen und werden mit Aufgaben-ID vermerkt.
+
 ## Wiederholung im vollständigen lokalen Stack
 
 1. Anwendung nach dem README starten. Für den SQL-Test die leere lokale Testdatenbank mit allen Migrationen verwenden.
