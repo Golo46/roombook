@@ -19,8 +19,8 @@ values ('cbccaa00-871c-42d2-8e92-a7b1f4215c66', '2ad71a56-d5e8-4547-84a4-e634083
 insert into claim_history(claim_id, actor_id, to_status)
 values ('cbccaa00-871c-42d2-8e92-a7b1f4215c66', '2ad71a56-d5e8-4547-84a4-e63408340700', 'draft');
 
-\ir ../supabase/migrations/20261130175700_allowance_days_and_history.sql
-\ir ../supabase/migrations/20261203094500_claim_revision_and_organization_status.sql
+\ir ../supabase/migrations/20261203150632_allowance_days_and_history.sql
+\ir ../supabase/migrations/20261203150727_claim_revision_and_organization_status.sql
 
 do $$
 declare
