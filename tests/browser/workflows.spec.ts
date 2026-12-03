@@ -81,3 +81,37 @@ test('Organisationsformulare erhalten den Fokus und passen auf schmale Anzeigen'
   await expect(create).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+const viewports = [
+  [320, 568], [360, 800], [375, 812], [390, 844], [430, 932], [844, 390],
+  [768, 1024], [820, 1180], [1024, 768], [1280, 720], [1366, 768], [1440, 900],
+] as const;
+const commonPages = [
+  ['/abrechnungen', 'Meine Abrechnungen'], ['/postfach', 'Postfach'], ['/konto', 'Mein Konto'],
+  ['/abrechnungen/neu', 'Dienstreise anlegen'], ['/abrechnungen/' + claimId, claim.destination],
+];
+const rolePages = {
+  employee: [],
+  supervisor: [],
+  accounting: [['/auswertung', 'Auswertung und Export'], ['/pauschalen', 'Verpflegungspauschalen']],
+  admin: [['/organisation', 'Organisation']],
+};
+
+for (const [role, pages] of Object.entries(rolePages)) {
+  test('Kein seitenweiter Überlauf für ' + role, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'Tablet', 'Die Viewport-Matrix enthält bereits Tabletgrößen.');
+    test.setTimeout(120_000);
+    await workspace(page, role);
+    for (const [path, title] of [...commonPages, ...pages]) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+      for (const [width, height] of viewports) {
+        await page.setViewportSize({ width, height });
+        const sizes = await page.evaluate(() => ({
+          actual: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth,
+        }));
+        expect(sizes.actual, path + ' bei ' + width + ' × ' + height).toBeLessThanOrEqual(sizes.viewport);
+      }
+    }
+  });
+}

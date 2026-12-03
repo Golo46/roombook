@@ -6,5 +6,7 @@ export default defineConfig({
   projects: [
     { name: 'Desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'Tablet', use: { ...devices['iPad (gen 7)'], browserName: 'chromium' } },
+    { name: 'Firefox', testMatch: '**/workflows.spec.ts', use: { ...devices['Desktop Firefox'] } },
+    { name: 'WebKit', testMatch: '**/workflows.spec.ts', use: { ...devices['Desktop Safari'] } },
   ],
 });

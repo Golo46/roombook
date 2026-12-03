@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api, ApiError, roleText, showError, statusText, type Account, type Center, type Claim, type Summary } from './api';
+import { api, ApiError, roleText, sessionExpired, showError, statusText, type Account, type Center, type Claim, type Summary } from './api';
 import { ClaimDetail, ClaimsTable, TripForm } from './claims';
 import { confirmDiscard, hasUnsavedChanges, useTrackedForm } from './forms';
 import { readRoute, routePath, type Page, type Route } from './navigation';
@@ -338,6 +338,13 @@ function App() {
   }, []);
 
   const endSession = useCallback((notice: string) => { setAccount(null); setMessage(notice); }, []);
+  useEffect(() => {
+    function expireSession() {
+      endSession('Die Sitzung ist abgelaufen. Bitte melde dich erneut an.');
+    }
+    window.addEventListener(sessionExpired, expireSession);
+    return () => window.removeEventListener(sessionExpired, expireSession);
+  }, [endSession]);
   if (loading) return <main className="login-shell"><p role="status">ExpenseFlow wird geladen …</p></main>;
   if (!account) return <LoginPage message={message} onSession={setAccount} />;
   return <Workspace account={account} onSession={setAccount} onEnd={endSession} />;

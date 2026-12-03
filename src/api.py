@@ -44,6 +44,12 @@ COOKIE = "expenseflow_session"
 MUTATIONS = {"POST", "PUT", "PATCH", "DELETE"}
 MAX_MULTIPART_BYTES = MAX_RECEIPT_BYTES + 24_576
 Revision = Annotated[int | None, Query(ge=0, le=9_007_199_254_740_991)]
+API_HEADERS = {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+}
 
 
 class RequestSizeLimit:
@@ -60,7 +66,7 @@ class RequestSizeLimit:
         length = headers.get("content-length")
         detail = "Die Anfrage ist zu groß."
         if length is not None and (len(length) > 10 or not length.isascii() or not length.isdecimal() or int(length) > limit):
-            await JSONResponse({"detail": detail}, 413)(scope, receive, send)
+            await JSONResponse({"detail": detail}, 413, headers=API_HEADERS)(scope, receive, send)
             return
         received = 0
 
@@ -157,12 +163,9 @@ async def protect_request(request: Request, call_next):
         origin = request.headers.get("origin")
         expected = gateway(request).settings.origin or f"{request.url.scheme}://{request.url.netloc}"
         if origin != expected.rstrip("/"):
-            return JSONResponse({"detail": "Die Anfrage stammt von einer fremden Website."}, 403)
+            return JSONResponse({"detail": "Die Anfrage stammt von einer fremden Website."}, 403, headers=API_HEADERS)
     result = await call_next(request)
-    result.headers["Cache-Control"] = "no-store"
-    result.headers["X-Content-Type-Options"] = "nosniff"
-    result.headers["X-Frame-Options"] = "DENY"
-    result.headers["Referrer-Policy"] = "no-referrer"
+    result.headers.update(API_HEADERS)
     return result
 
 

@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from http.cookiejar import CookieJar
 from statistics import median, quantiles
 from time import perf_counter
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 
@@ -29,6 +30,46 @@ def session(base, email):
 
     call("/session", "POST", {"email": email, "password": BENCH_PASSWORD})
     return call
+
+
+def check_parallel_change(base):
+    employee = session(base, "bench-299@example.test")
+    other_session = session(base, "bench-299@example.test")
+    day = date.today() - timedelta(days=2)
+    trip = {
+        "start_at": f"{day}T01:00:00+00:00", "end_at": f"{day}T02:00:00+00:00",
+        "destination": "Paralleler Arbeitsablauf", "purpose": "Synthetische Bearbeitung",
+        "cost_center": "TEST", "overnight": False, "meals": {},
+    }
+    claim, _ = employee("/claims", "POST", trip)
+    path = f"/claims/{claim['id']}"
+    revision = f"?revision={claim['revision']}"
+
+    def request_status(client, target, method, data):
+        try:
+            client(target, method, data)
+            return 200
+        except HTTPError as error:
+            if error.code == 409:
+                error.close()
+                return 409
+            raise
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        edit = pool.submit(request_status, employee, path + revision, "PUT",
+                           trip | {"purpose": "Änderung aus der zweiten Ansicht"})
+        submit = pool.submit(request_status, other_session, path + "/transitions" + revision, "POST",
+                             {"status": "submitted"})
+        edit_status, submit_status = edit.result(), submit.result()
+
+    saved, _ = employee(path)
+    if sorted((edit_status, submit_status)) != [200, 409] or saved["revision"] != claim["revision"] + 1:
+        raise SystemExit("Das parallele Bearbeiten und Einreichen ergab keinen konsistenten Stand.")
+    if edit_status == 200 and saved["purpose"] != "Änderung aus der zweiten Ansicht":
+        raise SystemExit("Die erfolgreiche Änderung fehlt in der gespeicherten Abrechnung.")
+    if submit_status == 200 and (saved["status"] != "submitted" or saved["purpose"] != trip["purpose"]):
+        raise SystemExit("Die Einreichung hat nicht den erwarteten Abrechnungsstand.")
+    print("Parallele Bearbeitung und Einreichung: ein Erfolg und ein konsistenter Versionskonflikt")
 
 
 def main():
@@ -87,6 +128,7 @@ def main():
         failed |= maximum >= 1000
     if failed:
         raise SystemExit("Mindestens eine gemessene Antwort erreichte die Sekundengrenze.")
+    check_parallel_change(base)
 
 
 if __name__ == "__main__":

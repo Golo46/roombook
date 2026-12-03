@@ -104,7 +104,10 @@ class Supabase:
         data = await self.request(
             f"/rest/v1/rpc/ef_{area}", "POST", json.dumps(arguments).encode(), "application/json"
         )
-        return json.loads(data) if data else None
+        try:
+            return json.loads(data) if data else None
+        except ValueError as error:
+            raise GatewayError(502, "Der Datendienst lieferte eine ungültige Antwort.") from error
 
     async def upload(self, path: str, body: bytes, media_type: str):
         await self.request(f"/storage/v1/object/{self.bucket}/{quote(path)}", "POST", body, media_type)

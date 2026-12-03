@@ -54,6 +54,7 @@ export type CostTotal = { cost_center: string; category: Category; total_cents: 
 export type FinanceBatch = { id: string; created_at: string; entry_count: number };
 
 const root = '/api';
+export const sessionExpired = 'expenseflow:session-expired';
 const fieldLabels: Record<string, string> = {
   email: 'E-Mail-Adresse', password: 'Passwort', current_password: 'Bisheriges Passwort',
   start_at: 'Reisebeginn', end_at: 'Reiseende', destination: 'Reiseziel', purpose: 'Anlass',
@@ -79,6 +80,7 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
   }
   const response = await fetch(root + path, options);
   if (!response.ok) {
+    if (response.status === 401 && path !== '/session') window.dispatchEvent(new Event(sessionExpired));
     const error = await response.json().catch(() => null);
     const detail = error?.detail;
     const fields: { field: string; message: string }[] = error?.fields ?? detail?.fields ?? [];

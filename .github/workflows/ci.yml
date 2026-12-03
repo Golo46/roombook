@@ -105,5 +105,36 @@ jobs:
           npm run dev > "$RUNNER_TEMP/expenseflow-vite.log" 2>&1 &
           curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 http://localhost:5173/api/health
           uv run python -m scripts.benchmark
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox webkit
           npm run test:e2e
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - uses: astral-sh/setup-uv@v7
+      - name: Audit frontend dependencies
+        run: |
+          bun install --ignore-scripts
+          bun audit --audit-level=high
+      - name: Audit Python dependencies
+        if: success() || failure()
+        run: |
+          uv export --no-hashes --no-emit-project --format requirements-txt --output-file "$RUNNER_TEMP/expenseflow-requirements.txt"
+          uvx --from pip-audit==2.10.0 pip-audit --strict -r "$RUNNER_TEMP/expenseflow-requirements.txt"
+      - name: Scan tracked files and Git history for secrets
+        if: success() || failure()
+        run: |
+          archive="$RUNNER_TEMP/gitleaks_8.30.0_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --output "$archive" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz
+          printf '%s  %s\n' '79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e' "$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --log-opts='--all' .

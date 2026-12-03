@@ -38,10 +38,14 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
 
   useEffect(() => {
     let active = true;
-    Promise.all([api<AdminAccount[]>('/accounts'), api<{ retention_years: number | null }>('/retention')])
+    Promise.allSettled([api<AdminAccount[]>('/accounts'), api<{ retention_years: number | null }>('/retention')])
       .then(([users, retention]) => {
-        if (active) { setAccounts(users); setYears(retention.retention_years); }
-      }).catch((failure) => { if (active) setError(showError(failure)); })
+        if (!active) return;
+        if (users.status === 'fulfilled') setAccounts(users.value);
+        if (retention.status === 'fulfilled') setYears(retention.value.retention_years);
+        const failures = [users, retention].filter((result) => result.status === 'rejected');
+        if (failures.length) setError(failures.map((result) => showError(result.reason)).join(' '));
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -118,7 +122,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
     {error && <p role="alert" className="error">{error}</p>}
     {notice && <p role="status" className="notice">{notice}</p>}
     <section className="card">
-      <div className="card-head"><h2>Benutzerkonten</h2><button className="secondary" disabled={busy || loading}
+      <div className="card-head"><h2>Benutzerkonten</h2><button className="secondary" disabled={busy || loading || !accounts.length}
         onClick={(event) => openAccount(event, 'new')}>Konto anlegen</button></div>
       {loading ? <p>Lade Benutzerkonten …</p> : <div className="table-wrap"><table>
         <thead><tr><th>Name</th><th>Personalnummer</th><th>Rolle</th><th>Vorgesetzte Person</th><th>Status</th></tr></thead>
@@ -128,7 +132,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
           <td>{account.personnel_no}</td><td>{roleText[account.role]}</td>
           <td>{account.executive ? 'Geschäftsführung' : accounts.find((item) => item.id === account.manager_id)?.name ?? '–'}</td>
           <td>{account.active ? 'Aktiv' : 'Administrativ deaktiviert'}
-            {account.locked_until && Date.parse(account.locked_until) > Date.now() &&
+            {account.locked_until &&
               <div className="muted">Anmeldung vorübergehend gesperrt bis {timeLabel(account.locked_until)} Uhr</div>}</td>
         </tr>)}</tbody>
       </table></div>}

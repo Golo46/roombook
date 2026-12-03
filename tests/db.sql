@@ -53,6 +53,24 @@ begin
         'email','employee@example.test','personnel_no','T002','manager_id',v_manager,'role','employee'))->>'id')::uuid;
     v_accounting := (public.ef_admin('create_account','root',v_setup || jsonb_build_object(
         'email','accounting@example.test','personnel_no','T003','manager_id',v_root,'role','accounting'))->>'id')::uuid;
+    for v_payload in select j from (values (
+        '{"email":"employee@example.test","personnel_no":"T010"}'::jsonb
+    ),('{"email":"new@example.test","personnel_no":"T002"}')) t(j)
+    loop
+        begin
+            perform public.ef_admin('create_account','root',v_setup || v_payload ||
+                jsonb_build_object('manager_id',v_manager,'role','employee'));
+            raise exception 'Duplicate account accepted';
+        exception when unique_violation then null;
+        end;
+    end loop;
+    begin
+        perform public.ef_admin('edit_account','root',v_setup || jsonb_build_object(
+            'id',v_root,'email','root@example.test','personnel_no','T000','role','admin','active',false));
+        raise exception 'Last active admin disabled';
+    exception when raise_exception then
+        if sqlerrm not like '409|%' then raise; end if;
+    end;
     begin
         perform public.ef_admin('edit_account','root',v_setup || jsonb_build_object(
           'id',v_manager,'email','manager@example.test','personnel_no','T001','manager_id',v_employee,'role','supervisor'));
