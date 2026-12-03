@@ -202,7 +202,7 @@ begin
         update claims set revision = revision + 1 where id = v_claim.id returning * into v_claim;
     end if;
     return claim_json(v_claim);
-end $;
+end $$;
 
 create or replace function public.ef_admin(p_action text, p_token text default null, p_data jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path = expenseflow, extensions, pg_catalog as $$
