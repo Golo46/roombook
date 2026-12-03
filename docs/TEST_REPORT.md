@@ -38,6 +38,8 @@ Die Python-Syntaxprüfung und beide TypeScript-Komponententests liefen lokal erf
 
 [CI-Lauf 10](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47079441002) prüfte Commit `c4a3f2a683b89d72b50f00edea362e39559468f7` erfolgreich. Vite-Build, Worker-Trockenlauf, Worker-Routen, Python- und Frontendtests, alle sieben Migrationen, die transaktionale SQL-Suite und acht Chromium-Browserprüfungen liefen durch. Die 270 ausgewerteten HTTP-Messungen mit 300 Konten und 10.000 Abrechnungen lagen mit maximal 105 ms unter der Sekundengrenze. Der Lauf umfasst Übersichten, Genehmigungen und Freigaben. Die vollständige NFA-04-Abnahme umfasst zusätzlich weitere Statuswechsel und die Zielbereitstellung.
 
+[CI-Lauf 14](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47082040745) bestätigte den Versionskonflikt bei zwei parallelen Anfragen. Die 270 HTTP-Zeitmessungen lagen bei höchstens 107 ms. In Chromium, Firefox und WebKit bestanden 30 Browserprüfungen einschließlich der Layoutmatrix und der Feldfehlerprüfung. Zwei isolierte Organisationsprüfungen dokumentierten HTTP 500 beim Anlegen einer Kostenstelle. Der API-Helfer erlaubte keinen gleichzeitigen fachlichen Parameter `name`. Die Korrektur und die ergänzte HTTP-Regression werden auf dem darauf folgenden Stand nachgetestet.
+
 Der lokale Windows-Projektordner enthält keine Git-Metadaten. Für den lokalen Python-Test fehlen die Projektpakete, für den lokalen Frontend-Build fehlt npm und für den isolierten Datenbanklauf fehlen Supabase CLI und Docker. Die neuen Integrations- und Browserprüfungen werden über den bestehenden GitHub-Actions-Lauf ausgeführt.
 
 ## Wiederholung im vollständigen lokalen Stack

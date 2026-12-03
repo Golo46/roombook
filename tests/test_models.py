@@ -76,6 +76,39 @@ class TestValidationContract(unittest.TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.headers["Cache-Control"], "no-store")
 
+    def test_organization_passes_the_business_name_to_the_rpc(self):
+        requests = []
+        account_id = "7a581ed1-703f-49fd-bded-6ad92e9e2d68"
+
+        async def rpc(area, command, _token, **payload):
+            requests.append((area, command, payload["name"]))
+            if command in {"create_account", "edit_account"}:
+                return {**payload, "id": account_id, "executive": False}
+            return None
+
+        async def configured(scope, receive, send):
+            scope["ef_gateway"] = SimpleNamespace(
+                settings=SimpleNamespace(origin="http://testserver"), rpc=rpc,
+            )
+            await app(scope, receive, send)
+
+        center = {"code": "TEST", "name": "Synthetische Kostenstelle"}
+        account = {
+            "email": "new@example.test", "name": "Synthetisches Testkonto", "personnel_no": "T100",
+            "cost_center": "TEST", "role": "employee", "manager_id": account_id,
+        }
+        with TestClient(configured, headers={"Origin": "http://testserver"},
+                        cookies={"expenseflow_session": "s" * 43}) as client:
+            self.assertEqual(client.post("/api/cost-centers", json=center).status_code, 201)
+            self.assertEqual(client.put("/api/cost-centers/TEST", json=center).status_code, 200)
+            self.assertEqual(client.post("/api/accounts", json={**account, "password": "Synthetic test password"})
+                             .status_code, 201)
+            self.assertEqual(client.put("/api/accounts/" + account_id, json=account).status_code, 200)
+        self.assertEqual(requests, [
+            ("admin", "create_center", center["name"]), ("admin", "save_center", center["name"]),
+            ("admin", "create_account", account["name"]), ("admin", "edit_account", account["name"]),
+        ])
+
     def test_public_login_messages_and_rate_limit(self):
         async def authenticate(*_args, **_kwargs):
             return {"signed_in": False}

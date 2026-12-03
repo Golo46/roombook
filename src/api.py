@@ -93,8 +93,8 @@ def token(request: Request) -> str:
     return session
 
 
-async def action(request, area, name, **payload):
-    return await gateway(request).rpc(area, name, token(request), **payload)
+async def action(request, area, rpc_action, /, **payload):
+    return await gateway(request).rpc(area, rpc_action, token(request), **payload)
 
 
 def json_data(model):
