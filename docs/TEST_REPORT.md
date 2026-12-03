@@ -42,6 +42,8 @@ Die Python-Syntaxprüfung und beide TypeScript-Komponententests liefen lokal erf
 
 [CI-Lauf 16](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47083544370) bestätigte den Organisationsfix per HTTP-Regression. Die Kostenstellenanlage lieferte auf Desktop und Tablet HTTP 201 und die Oberfläche zeigte den neuen Datensatz an. Die beiden Browserläufe blieben anschließend am zu engen Testselektor für das Kostenstellenfeld hängen. Die übrigen 30 Browserprüfungen sowie die SQL-, Build- und Audit-Prüfungen liefen durch. Die 270 HTTP-Messungen lagen bei höchstens 122 ms. Der parallele Versionskonflikt wurde erneut bestätigt.
 
+[CI-Lauf 17](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47085005613) prüfte Commit `c0c0ef1e03e7d424ab6145b54afbd6163c9cc3d6` erfolgreich. Bestanden wurden der Frontend-Build, der Cloudflare-Trockenlauf, 17 Python-Tests, vier Frontend-Komponententests, sieben Migrationen und die transaktionale SQL-Suite. In Chromium, Firefox und WebKit bestanden 32 Browserprüfungen. Vier Tablet-Doppelprüfungen der Layoutmatrix wurden planmäßig übersprungen. Die Organisationsanlage mit Initialpasswortwechsel bestand auf Desktop und Tablet. Die 270 HTTP-Messungen mit 300 Konten und 10.000 Abrechnungen erreichten maximal 277 ms. Der Paralleltest und die Sicherheitsprüfungen bestanden ebenfalls.
+
 Der lokale Windows-Projektordner enthält keine Git-Metadaten. Für den lokalen Python-Test fehlen die Projektpakete, für den lokalen Frontend-Build fehlt npm und für den isolierten Datenbanklauf fehlen Supabase CLI und Docker. Die neuen Integrations- und Browserprüfungen werden über den bestehenden GitHub-Actions-Lauf ausgeführt.
 
 ## Wiederholung im vollständigen lokalen Stack

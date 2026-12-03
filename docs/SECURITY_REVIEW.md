@@ -13,4 +13,6 @@
 
 Herstellerhinweis zum bereinigten Abhängigkeitsbefund [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
 
+Nach Einbindung der korrigierten `ws`-Version meldete [CI-Lauf 17](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47085005613) für 222 geprüfte JavaScript-Pakete keinen Befund der Stufe High oder Critical. Der Python-Audit meldete keine bekannten Abhängigkeitslücken. Der Git-Historienscan erkannte keine Secrets. Die isolierte SQL-Prüfung mit Linter und die Prüfung des parallelen Versionskonflikts liefen erfolgreich.
+
 Grundlagen für den Abgleich sind [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/), [OWASP Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [OWASP File Upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html), [Supabase Data API](https://supabase.com/docs/guides/api/securing-your-api) und [Cloudflare Rate Limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
