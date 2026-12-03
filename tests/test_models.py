@@ -1,5 +1,6 @@
 import unittest
 from datetime import date
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -59,3 +60,40 @@ class TestValidationContract(unittest.TestCase):
             responses = specification["paths"]["/api/session"]["post"]["responses"]
             schema = responses["422"]["content"]["application/json"]["schema"]
             self.assertEqual(schema["$ref"], "#/components/schemas/ValidationResponse")
+            self.assertIn("401", responses)
+            self.assertIn("429", responses)
+            self.assertIn("409", specification["paths"]["/api/claims"]["post"]["responses"])
+            self.assertIn("403", specification["paths"]["/api/claims/{claim_id}/transitions"]["post"]["responses"])
+
+    def test_domain_validation_error_has_the_same_shape(self):
+        response = TestClient(app).get("/api/claims?since=2026-12-03&until=2026-12-02")
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(set(response.json()), {"detail", "fields"})
+
+    def test_public_login_messages_and_rate_limit(self):
+        async def authenticate(*_args, **_kwargs):
+            return {"signed_in": False}
+
+        calls = 0
+
+        async def allow_login():
+            nonlocal calls
+            calls += 1
+            return calls <= 2
+
+        async def configured(scope, receive, send):
+            scope["ef_gateway"] = SimpleNamespace(
+                settings=SimpleNamespace(origin="http://testserver"), rpc=authenticate,
+            )
+            scope["ef_login_rate_limit"] = allow_login
+            await app(scope, receive, send)
+
+        with TestClient(configured) as client:
+            responses = [client.post("/api/session", json={"email": name, "password": "Test"},
+                                     headers={"Origin": "http://testserver"})
+                         for name in ("known@example.test", "unknown@example.test", "third@example.test")]
+        first, second, limited = responses
+        self.assertEqual((first.status_code, second.status_code, limited.status_code), (401, 401, 429))
+        self.assertEqual(first.json(), second.json())
+        self.assertIn("15 Minuten", first.json()["detail"])
+        self.assertEqual(limited.headers["Retry-After"], "60")

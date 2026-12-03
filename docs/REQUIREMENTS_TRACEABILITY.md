@@ -12,6 +12,8 @@ Maßgeblich ist die Hochschulaufgabe „Thema Reengineering KI-generierter Softw
 
 Der transaktionale Datenbanktest lief im vorgesehenen Supabase-Projekt und in GitHub Actions erfolgreich. Grenzfälle, die `tests/db.sql` nicht explizit prüft, bleiben separat offen.
 
+Die Baseline-Ergebnisse unten beziehen sich auf den jeweiligen früheren Stand. Die Änderungen aus dem Gruppenfeedback betreffen insbesondere US-01.2, US-05.1, US-05.5, US-07.2, US-07.3, US-08.3 und NFA-01 bis NFA-03. Die neuen Prüfungen und der aktuelle Abnahmestand stehen im [Testbericht](TEST_REPORT.md) und im [Sicherheitsreview](SECURITY_REVIEW.md).
+
 | ID | Prüfgegenstand | Umsetzung | Nachweisstand |
 | --- | --- | --- | --- |
 | US-01.1 | Passwort nur als geeigneter Hash | Migration 1, `hash_password` und `passwords` | Anmeldung mit bcrypt-Hash in der DB geprüft |

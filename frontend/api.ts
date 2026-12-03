@@ -16,6 +16,7 @@ export type Account = {
 };
 
 export type Center = { code: string; name: string; active: boolean };
+export type AdminAccount = Account & { locked_until?: string | null };
 export type Summary = {
   id: string;
   employee_id: string;
@@ -39,6 +40,8 @@ export type Receipt = {
   filename: string;
 };
 export type Claim = Summary & {
+  revision?: number | null;
+  submission_deadline_local?: string | null;
   purpose: string;
   overnight: boolean;
   meals: Record<string, Meal>;
@@ -108,17 +111,26 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin',
 const dateTimeFormat = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium', timeStyle: 'short' });
 const inputFormat = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit',
-  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, hourCycle: 'h23',
 });
 
 export const money = (cents: number) => moneyFormat.format(cents / 100);
 export const dateLabel = (value: string) => dateFormat.format(new Date(value));
 export const timeLabel = (value: string) => dateTimeFormat.format(new Date(value));
 
-export function timeInput(value: string | Date) {
+export function berlinWallTime(value: string | Date) {
   const parts = Object.fromEntries(inputFormat.formatToParts(typeof value === 'string' ? new Date(value) : value)
     .map(({ type, value }) => [type, value]));
-  return parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute;
+  return parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute + ':' +
+    parts.second + '.' + parts.fractionalSecond + '000';
+}
+
+export function timeInput(value: string | Date) {
+  return berlinWallTime(value).slice(0, 16);
+}
+
+export function claimMutation(path: string, revision: Claim['revision']) {
+  return revision == null ? path : path + '?revision=' + revision;
 }
 
 export function berlinIso(localValue: string) {

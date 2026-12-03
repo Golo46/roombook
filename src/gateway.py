@@ -6,7 +6,7 @@ import os
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 class GatewayError(Exception):
@@ -33,11 +33,16 @@ class Settings:
         )
 
 
+class NoRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 async def local_http(url, method, headers, body):
     def send():
         request = Request(url, data=body, headers=headers, method=method)
         try:
-            with urlopen(request, timeout=15) as response:
+            with build_opener(NoRedirects()).open(request, timeout=15) as response:
                 return response.status, response.read()
         except HTTPError as error:
             return error.code, error.read()
@@ -57,7 +62,9 @@ class Supabase:
     async def request(self, path, method, body=None, content_type=None, allowed=()):
         parsed = urlsplit(self.settings.url)
         local = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1"}
-        if not self.settings.secret or not parsed.hostname or (parsed.scheme != "https" and not local):
+        if (not self.settings.secret or not parsed.hostname or parsed.username is not None or
+                parsed.password is not None or parsed.query or parsed.fragment or parsed.path not in ("", "/") or
+                (parsed.scheme != "https" and not local)):
             raise GatewayError(503, "Der Datendienst ist noch nicht konfiguriert.")
 
         headers = {"apikey": self.settings.secret}

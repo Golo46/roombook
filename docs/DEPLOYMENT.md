@@ -26,6 +26,12 @@ Der Code enthält die Build- und Worker-Konfiguration für den Ziel-Worker.
 
 ## Cloudflare Workers
 
+Der Worker sendet Supabase-Anfragen mit `redirect: manual`. So bleiben Weiterleitungen gesperrt. Cloudflare unterstützt `redirect: error` beim konfigurierten Kompatibilitätsdatum nur mit einem zusätzlichen Flag. Zur Prüfung nach dem Deployment mit einem ExpenseFlow-Testkonto anmelden. Der Bildschirm für den Wechsel des Initialpassworts bestätigt den Zugriff auf die Datenbank.
+
+Die Migration `20261203094500_claim_revision_and_organization_status.sql` zuerst in einer isolierten Datenbank prüfen und für die freigegebene Zielumgebung vor dem Worker-Build einplanen. Vor der Anwendung ein überprüftes Backup der Zielumgebung und die bisherige Migrationsliste sichern. Die Migration ergänzt eine Spalte mit Standardwert und ersetzt zwei RPC-Funktionen. Der bestehende Worker kann weiterhin Requests ohne Revision senden. Bei einem Rückfall kann zuerst der vorherige Worker-Stand wieder veröffentlicht werden. Falls eine Datenbankkorrektur nötig ist, die bisherigen Funktionsdefinitionen per Vorwärtsmigration wiederherstellen und die additive Revisionsspalte erhalten.
+
+Wrangler bindet `LOGIN_LIMIT` für die Cloudflare-Client-IP ein. Die Regel begrenzt Login-Anfragen pro Standort. Der Kontoschutz wird unabhängig davon in PostgreSQL erzwungen. Beim Smoke-Test den normalen Login, eine öffentliche Fehlermeldung und einen direkten Abrechnungslink im dafür vorgesehenen Testkonto prüfen.
+
 1. **Workers & Pages → expenseflow → Settings → Build** öffnen. Den Worker mit `luzBluemlein/ExpenseFlow` verbinden und die folgenden Werte prüfen.
 
    | Feld | Wert |

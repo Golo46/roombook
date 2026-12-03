@@ -13,7 +13,8 @@ MultiPartParser.spool_max_size = MAX_MULTIPART_BYTES
 
 async def worker_http(url, method, headers, body):
     try:
-        options = {"method": method, "headers": headers, "redirect": "error"}
+        # Older compatibility dates support manual redirects. The gateway rejects 3xx responses.
+        options = {"method": method, "headers": headers, "redirect": "manual"}
         if body is not None:
             options["body"] = Uint8Array.new(to_js(body))
         response = await fetch(url, to_js(options, dict_converter=Object.fromEntries))
@@ -32,8 +33,16 @@ class Default(WorkerEntrypoint):
         ), worker_http)
 
     async def fetch(self, request):
+        async def allow_login():
+            ip = request.headers.get("CF-Connecting-IP")
+            if not ip:
+                return True
+            result = await self.env.LOGIN_LIMIT.limit(to_js({"key": ip}, dict_converter=Object.fromEntries))
+            return bool(result.success)
+
         async def configured_app(scope, receive, send):
             scope["ef_gateway"] = self.service()
+            scope["ef_login_rate_limit"] = allow_login
             await app(scope, receive, send)
 
         return await asgi.fetch(configured_app, request, self.env)

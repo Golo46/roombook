@@ -8,6 +8,7 @@ from .domain import berlin_local_time, normalized_email, password_size
 
 CenterCode = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,23}$")]
 Role = Literal["employee", "supervisor", "accounting", "admin"]
+ClaimStatus = Literal["draft", "submitted", "approved", "released", "rejected"]
 Password = Annotated[str, StringConstraints(min_length=1, max_length=72)]
 
 
@@ -166,7 +167,7 @@ class InvalidField(BaseModel):
 
 
 class ValidationResponse(ErrorResponse):
-    fields: list[InvalidField] = Field(default_factory=list)
+    fields: list[InvalidField]
 
 
 class AccountResponse(BaseModel):
@@ -182,6 +183,10 @@ class AccountResponse(BaseModel):
     must_change: bool | None = None
 
 
+class AdminAccountResponse(AccountResponse):
+    locked_until: datetime | None = None
+
+
 class ClaimSummary(BaseModel):
     id: UUID
     employee_id: UUID
@@ -190,7 +195,7 @@ class ClaimSummary(BaseModel):
     start_at: datetime
     end_at: datetime
     cost_center: CenterCode
-    status: Literal["draft", "submitted", "approved", "released", "rejected"]
+    status: ClaimStatus
 
 
 class ReceiptResponse(Receipt):
@@ -219,6 +224,8 @@ class HistoryEntry(BaseModel):
 
 
 class ClaimResponse(ClaimSummary):
+    revision: int | None = None
+    submission_deadline_local: str | None = None
     purpose: str
     overnight: bool
     meals: dict[date, Meal]

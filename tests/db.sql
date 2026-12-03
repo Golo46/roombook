@@ -14,6 +14,8 @@ declare
     v_export uuid := gen_random_uuid();
     v_payload jsonb;
     v_result jsonb;
+    v_lock timestamptz;
+    v_revision bigint;
     v_allowance_claim claims;
     v_day date := berlin_date(now())-5;
     v_setup jsonb := '{"name":"Synthetic","cost_center":"TEST","active":true,"password":"Synthetic account password 0"}';
@@ -23,6 +25,16 @@ begin
        has_function_privilege('authenticated','public.ef_identity(text,text,jsonb)','execute') then
         raise exception 'Unexpected client-side RPC permission';
     end if;
+    assert not has_schema_privilege('anon', 'expenseflow', 'USAGE');
+    assert not has_schema_privilege('authenticated', 'expenseflow', 'USAGE');
+    assert not (select public from storage.buckets where id = 'expenseflow-receipts');
+    assert not exists (
+        select from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname in ('ef_claims','ef_identity','ef_admin','ef_reports','ef_retention')
+          and (has_function_privilege('anon', p.oid, 'execute')
+            or has_function_privilege('authenticated', p.oid, 'execute')
+            or not has_function_privilege('service_role', p.oid, 'execute'))
+    );
     v_root := (public.ef_identity('bootstrap',null,v_setup ||
         '{"email":"root@example.test","personnel_no":"T000","cost_center_name":"Test"}')->>'id')::uuid;
     assert (public.ef_identity('login','root',jsonb_build_object('email','root@example.test','password',v_password))
@@ -52,8 +64,16 @@ begin
         assert not (public.ef_identity('login','employee',jsonb_build_object(
             'email','employee@example.test','password','wrong'))->>'signed_in')::boolean;
     end loop;
+    select locked_until into v_lock from passwords where account_id = v_employee;
+    assert (select failed_attempts from passwords where account_id = v_employee) = 5;
+    assert v_lock > clock_timestamp() + interval '14 minutes';
+    assert exists (
+        select from jsonb_array_elements(public.ef_admin('accounts','root')) a
+        where a->>'id' = v_employee::text and (a->>'locked_until')::timestamptz = v_lock
+    );
     assert not (public.ef_identity('login','employee',jsonb_build_object(
         'email','employee@example.test','password',v_password))->>'signed_in')::boolean;
+    assert (select locked_until from passwords where account_id = v_employee) = v_lock;
     update passwords set locked_until=now()-interval '1 second' where account_id=v_employee;
 
     for v_payload in select j from (values (
@@ -65,6 +85,15 @@ begin
         perform public.ef_identity('change_password',v_payload->>'token',
             jsonb_build_object('current_password',v_password,'password','Synthetic replacement password'));
     end loop;
+    assert (select failed_attempts = 0 and locked_until is null from passwords where account_id = v_employee);
+    perform public.ef_admin('create_center','root','{"code":"NEW","name":"Neue Kostenstelle"}');
+    assert (select name from cost_centers where code = 'NEW') = 'Neue Kostenstelle';
+    begin
+        perform public.ef_admin('create_center','root','{"code":"NEW","name":"Doppelte Kostenstelle"}');
+        raise exception 'Duplicate center creation overwrote the existing cost center';
+    exception when raise_exception then
+        if sqlerrm not like '409|%' then raise; end if;
+    end;
 
     perform public.ef_admin('retention','root','{"years":8}');
     perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day-1,
@@ -100,6 +129,22 @@ begin
         'meals',jsonb_build_object(v_day::text,jsonb_build_object('breakfast',true)));
     v_result := public.ef_claims('create','employee',v_payload);
     v_claim := (v_result->>'id')::uuid;
+    v_revision := (v_result->>'revision')::bigint;
+    assert v_revision = 0;
+    assert jsonb_array_length(public.ef_claims('list','employee','{"search":"testziel","status_filter":"draft"}')) = 1;
+    assert jsonb_array_length(public.ef_claims('list','employee','{"search":"Anderes Ziel"}')) = 0;
+    assert jsonb_array_length(public.ef_claims('list','accountant','{"search":"testziel","inbox":true}')) = 0;
+    v_result := public.ef_claims('edit','employee',v_payload ||
+        jsonb_build_object('id',v_claim,'revision',v_revision,'purpose','Aktualisierter Reiseanlass'));
+    assert (v_result->>'revision')::bigint = v_revision + 1;
+    begin
+        perform public.ef_claims('transition','employee',jsonb_build_object(
+            'id',v_claim,'revision',v_revision,'status','submitted'));
+        raise exception 'Stale version accepted';
+    exception when raise_exception then
+        if sqlerrm not like '409|%' then raise; end if;
+    end;
+    assert (select status from claims where id=v_claim) = 'draft';
     assert v_result->>'status' = 'draft';
     assert (v_result->'allowances'->0->>'cents')::int = 840;
     begin
@@ -120,6 +165,8 @@ begin
     assert v_result->'receipts'->0->>'vat_cents' = '22';
 
     perform public.ef_claims('transition','employee',jsonb_build_object('id',v_claim,'status','submitted'));
+    assert jsonb_array_length(public.ef_claims('list','accountant','{"search":"testziel","inbox":true,"status_filter":"submitted"}')) = 0;
+    assert jsonb_array_length(public.ef_claims('list','manager','{"search":"testziel","inbox":true,"status_filter":"submitted"}')) = 1;
     begin
         perform public.ef_claims('transition','employee',jsonb_build_object('id',v_claim,'status','approved'));
         raise exception 'Self-approval accepted';

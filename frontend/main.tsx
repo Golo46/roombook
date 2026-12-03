@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api, ApiError, roleText, showError, type Account, type Center, type Claim, type Summary } from './api';
+import { api, ApiError, roleText, showError, statusText, type Account, type Center, type Claim, type Summary } from './api';
 import { ClaimDetail, ClaimsTable, TripForm } from './claims';
+import { confirmDiscard, hasUnsavedChanges, useTrackedForm } from './forms';
+import { readRoute, routePath, type Page, type Route } from './navigation';
 import { AllowanceRates, Organization, Reports } from './organization';
 import './style.css';
 
-type Page = 'mine' | 'inbox' | 'organization' | 'rates' | 'reports' | 'profile';
 const titles: Record<Page, string> = {
   mine: 'Meine Abrechnungen',
   inbox: 'Postfach',
@@ -15,6 +16,8 @@ const titles: Record<Page, string> = {
   profile: 'Mein Konto',
 };
 const pageSize = 25;
+const emptyFilters = { search: '', status: '', since: '', until: '' };
+type Filters = typeof emptyFilters;
 
 function LoginPage({ onSession, message }: { onSession: (account: Account) => void; message: string }) {
   const [error, setError] = useState('');
@@ -37,6 +40,7 @@ function LoginPage({ onSession, message }: { onSession: (account: Account) => vo
     <form className="form" onSubmit={signIn}>
       <label>E-Mail-Adresse<input name="email" type="email" autoComplete="username" required /></label>
       <label>Passwort<input name="password" type="password" autoComplete="current-password" required /></label>
+      {!error && <p className="muted">Nach fünf fehlgeschlagenen Anmeldeversuchen wird der Zugang für 15 Minuten gesperrt. Die Sperre endet automatisch.</p>}
       {(error || message) && <p role="alert" className="error">{error || message}</p>}
       <button className="primary" disabled={busy}>{busy ? 'Anmeldung läuft …' : 'Anmelden'}</button>
     </form>
@@ -51,8 +55,10 @@ function PasswordForm({ account, onSession }: { account: Account; onSession: (ac
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const { formRef, updateDirty, saved, begin, finish } = useTrackedForm();
   async function update(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!begin()) return;
     const formElement = event.currentTarget;
     const values = new FormData(formElement);
     setBusy(true);
@@ -64,15 +70,16 @@ function PasswordForm({ account, onSession }: { account: Account; onSession: (ac
         password: values.get('password'), current_password: values.get('current_password'),
       });
       formElement.reset();
+      saved();
       setNotice('Das Passwort wurde geändert.');
       onSession(updated);
     } catch (failure) {
       setError(showError(failure));
     } finally {
-      setBusy(false);
+      finish(); setBusy(false);
     }
   }
-  return <form className="form" onSubmit={update}>
+  return <form className="form" ref={formRef} onChange={updateDirty} onSubmit={update}>
     {account.must_change && <p>Ändere dein Initialpasswort, um ExpenseFlow zu nutzen.</p>}
     <label>Bisheriges Passwort<input type="password" name="current_password" autoComplete="current-password" required /></label>
     <label>Neues Passwort (mindestens 12 Zeichen)<input type="password" name="password" minLength={12} maxLength={72} autoComplete="new-password" required /></label>
@@ -82,21 +89,64 @@ function PasswordForm({ account, onSession }: { account: Account; onSession: (ac
   </form>;
 }
 
+function ClaimFilters({ filters, onApply }: { filters: Filters; onApply: (value: Filters) => void }) {
+  const [draft, setDraft] = useState(filters);
+  function apply(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onApply({ ...draft, search: draft.search.trim() });
+  }
+  return <form className="form claim-filters" aria-label="Abrechnungen filtern" onSubmit={apply}>
+    <div className="form-grid">
+      <label>Reiseziel<input type="search" maxLength={200} value={draft.search}
+        onChange={(event) => setDraft({ ...draft, search: event.target.value })} /></label>
+      <label>Status<select value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value })}>
+        <option value="">Alle Status</option>
+        {Object.entries(statusText).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+      </select></label>
+      <label>Reisezeitraum ab<input type="date" value={draft.since} max={draft.until || undefined}
+        onChange={(event) => setDraft({ ...draft, since: event.target.value })} /></label>
+      <label>Reisezeitraum bis<input type="date" value={draft.until} min={draft.since || undefined}
+        onChange={(event) => setDraft({ ...draft, until: event.target.value })} /></label>
+    </div>
+    <div className="actions"><button className="secondary">Filtern</button>
+      <button className="text-button" type="button" onClick={() => {
+        setDraft(emptyFilters); onApply(emptyFilters);
+      }}>Filter zurücksetzen</button></div>
+  </form>;
+}
+
 function Workspace({ account, onSession, onEnd }: {
   account: Account; onSession: (account: Account) => void; onEnd: (message: string) => void;
 }) {
-  const [page, setPage] = useState<Page>('mine');
-  const [centers, setCenters] = useState<Center[]>([]);
+  const [route, setRoute] = useState(() => readRoute(window.location.pathname));
+  const [centers, setCenters] = useState<Center[] | null>(null);
   const [detail, setDetail] = useState<Claim | null>(null);
   const [rows, setRows] = useState<Summary[]>([]);
-  const [creating, setCreating] = useState(false);
-  const [offset, setOffset] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [positions, setPositions] = useState({ mine: 0, inbox: 0 });
+  const [filters, setFilters] = useState({ mine: emptyFilters, inbox: emptyFilters });
+  const [listBusy, setListBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const lastActivity = useRef(Date.now());
-  const isList = page === 'mine' || page === 'inbox';
+  const heading = useRef<HTMLHeadingElement>(null);
+  const historyLocation = useRef({
+    index: Number(history.state?.expenseflowIndex ?? 0), path: window.location.pathname,
+  });
+  const ignoreRestoredEntry = useRef(false);
+  const page = route?.page ?? 'mine';
+  const claimId = route?.id;
+  const creating = route?.creating === true;
+  const isList = route !== null && (page === 'mine' || page === 'inbox');
   const inbox = page === 'inbox';
-  const lastOpen = useRef(0);
+  const listPage = inbox ? 'inbox' : 'mine';
+  const offset = positions[listPage];
+  const activeFilters = filters[listPage];
+  const filtered = Object.values(activeFilters).some(Boolean);
+  const navigation: Page[] = ['mine', 'inbox'];
+  if (account.role === 'accounting') navigation.push('rates', 'reports');
+  if (account.role === 'admin') navigation.push('organization');
+  navigation.push('profile');
+  const allowedPage = navigation.includes(page);
 
   const handleFailure = useCallback((failure: unknown) => {
     if (failure instanceof ApiError && failure.status === 401) {
@@ -115,15 +165,64 @@ function Workspace({ account, onSession, onEnd }: {
   }, [account.must_change, reloadCenters, handleFailure]);
 
   useEffect(() => {
-    if (account.must_change || !isList || creating || detail) return;
+    if (account.must_change || !isList || creating || claimId) return;
     let alive = true;
-    setBusy(true);
-    const query = '/claims?inbox=' + inbox + '&limit=' + pageSize + '&offset=' + offset;
-    void api<Summary[]>(query).then((records) => { if (alive) setRows(records); })
+    setListBusy(true);
+    setRows([]);
+    const query = new URLSearchParams({ inbox: String(inbox), limit: String(pageSize), offset: String(offset) });
+    for (const [name, value] of Object.entries(activeFilters)) if (value) query.set(name, value);
+    void api<Summary[]>('/claims?' + query).then((records) => { if (alive) setRows(records); })
       .catch((failure) => { if (alive) handleFailure(failure); })
-      .finally(() => { if (alive) setBusy(false); });
+      .finally(() => { if (alive) setListBusy(false); });
     return () => { alive = false; };
-  }, [account.must_change, creating, detail, handleFailure, inbox, isList, offset]);
+  }, [account.must_change, activeFilters, claimId, creating, handleFailure, inbox, isList, offset]);
+
+  useEffect(() => {
+    if (!claimId || detail?.id === claimId || account.must_change || !allowedPage) return;
+    let active = true;
+    void api<Claim>('/claims/' + claimId)
+      .then((claim) => { if (active) setDetail(claim); })
+      .catch((failure) => { if (active) handleFailure(failure); });
+    return () => { active = false; };
+  }, [account.must_change, allowedPage, claimId, detail?.id, handleFailure]);
+
+  useEffect(() => {
+    function warnBeforeUnload(event: BeforeUnloadEvent) {
+      if (!hasUnsavedChanges()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', warnBeforeUnload);
+    history.replaceState({ ...history.state, expenseflowIndex: historyLocation.current.index }, '');
+    function browserNavigation(event: PopStateEvent) {
+      if (ignoreRestoredEntry.current) {
+        ignoreRestoredEntry.current = false;
+        return;
+      }
+      const index = event.state?.expenseflowIndex;
+      if (!confirmDiscard()) {
+        if (typeof index === 'number' && index !== historyLocation.current.index) {
+          ignoreRestoredEntry.current = true;
+          history.go(historyLocation.current.index - index);
+        } else {
+          history.pushState({ expenseflowIndex: historyLocation.current.index }, '', historyLocation.current.path);
+        }
+        return;
+      }
+      historyLocation.current = { index: index ?? 0, path: window.location.pathname };
+      setError(''); setNotice(''); setDetail(null);
+      setRoute(readRoute(window.location.pathname));
+    }
+    window.addEventListener('popstate', browserNavigation);
+    return () => {
+      window.removeEventListener('beforeunload', warnBeforeUnload);
+      window.removeEventListener('popstate', browserNavigation);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!creating && !account.must_change) heading.current?.focus();
+  }, [account.must_change, creating, claimId, page]);
 
   useEffect(() => {
     function keepActive() {
@@ -139,27 +238,27 @@ function Workspace({ account, onSession, onEnd }: {
     };
   }, [handleFailure]);
 
-  function navigate(destination: Page) {
-    if (page === destination && !detail && !creating) return;
-    lastOpen.current++;
-    setError(''); setDetail(null); setCreating(false); setPage(destination); setOffset(0); setRows([]); setBusy(false);
+  function navigate(destination: Route, newClaim?: Claim) {
+    const path = routePath(destination);
+    if (path === historyLocation.current.path || (!newClaim && !confirmDiscard())) return;
+    const index = historyLocation.current.index + Number(!newClaim);
+    if (newClaim) history.replaceState({ expenseflowIndex: index }, '', path);
+    else history.pushState({ expenseflowIndex: index }, '', path);
+    historyLocation.current = { index, path };
+    setError('');
+    setNotice(newClaim ? 'Dienstreise erfolgreich angelegt.' : '');
+    setDetail(newClaim ?? null);
+    setRoute(destination);
   }
 
-  async function openClaim(id: string) {
-    const request = ++lastOpen.current;
-    setBusy(true);
-    setError('');
-    try {
-      const claim = await api<Claim>('/claims/' + id);
-      if (request === lastOpen.current) setDetail(claim);
-    } catch (failure) {
-      if (request === lastOpen.current) handleFailure(failure);
-    } finally {
-      if (request === lastOpen.current) setBusy(false);
-    }
+  function followLink(event: MouseEvent<HTMLAnchorElement>, destination: Route) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate(destination);
   }
 
   async function logout() {
+    if (!confirmDiscard()) return;
     try { await api('/session', 'DELETE'); onEnd(''); }
     catch (failure) { handleFailure(failure); }
   }
@@ -173,41 +272,52 @@ function Workspace({ account, onSession, onEnd }: {
     </div></main>;
   }
 
-  const navigation: Page[] = ['mine', 'inbox'];
-  if (account.role === 'accounting') navigation.push('rates', 'reports');
-  if (account.role === 'admin') navigation.push('organization');
-  navigation.push('profile');
-
   return <div className="layout">
     <aside className="sidebar">
       <Brand />
-      <nav aria-label="Hauptnavigation">{navigation.map((item) => <button key={item} aria-current={page === item ? 'page' : undefined}
-        onClick={() => navigate(item)}>{titles[item]}</button>)}</nav>
+      <nav aria-label="Hauptnavigation">{navigation.map((item) => <a key={item} aria-current={page === item ? 'page' : undefined}
+        href={routePath({ page: item })} onClick={(event) => followLink(event, { page: item })}>{titles[item]}</a>)}</nav>
       <div className="account-footer"><div><strong>{account.name}</strong><span>{roleText[account.role]}</span></div>
         <button className="text-button" onClick={() => void logout()}>Abmelden</button></div>
     </aside>
     <main className="content">
       <header className="page-header">
         <div>
-          {(creating || detail) && <button className="text-button back" onClick={() => {
-            lastOpen.current++; setDetail(null); setCreating(false); setError('');
-          }}>← Zurück zur Übersicht</button>}
-          <h1>{detail?.destination ?? (creating ? 'Dienstreise anlegen' : titles[page])}</h1>
+          {(creating || claimId) && <a className="text-button back" href={routePath({ page })}
+            onClick={(event) => followLink(event, { page })}>← Zurück zur Übersicht</a>}
+          <h1 ref={heading} tabIndex={-1}>{route === null ? 'Seite nicht gefunden' : !allowedPage ? 'Kein Zugriff' :
+            detail?.destination ?? (creating ? 'Dienstreise anlegen' : claimId ? 'Abrechnung' : titles[page])}</h1>
         </div>
-        {page === 'mine' && !creating && !detail && <button className="primary" onClick={() => setCreating(true)}>Neue Dienstreise</button>}
+        {route && page === 'mine' && !creating && !claimId && <button className="primary"
+          onClick={() => navigate({ page, creating: true })}>Neue Dienstreise</button>}
       </header>
       {error && <p role="alert" className="error">{error}</p>}
-      {creating ? <section className="card"><TripForm user={account} centers={centers}
-        onCancel={() => setCreating(false)} onSaved={(claim) => { setCreating(false); setDetail(claim); }} /></section>
-        : detail ? <ClaimDetail key={detail.id} claim={detail} centers={centers} user={account} onChange={setDetail} />
+      {notice && <p role="status" className="notice">{notice}</p>}
+      {route === null || !allowedPage ? <p>Wähle einen Bereich aus der Hauptnavigation.</p>
+        : !centers && (creating || claimId || page === 'organization') ? (!error && <p role="status">Lade Kostenstellen …</p>)
+        : creating ? <section className="card"><TripForm user={account} centers={centers ?? []}
+          onCancel={() => navigate({ page })} onSaved={(claim) => navigate({ page, id: claim.id }, claim)} /></section>
+        : claimId ? (detail?.id === claimId
+          ? <ClaimDetail key={claimId} claim={detail} centers={centers ?? []} user={account} onChange={(updated) => {
+            if (readRoute(window.location.pathname)?.id === updated.id) setDetail(updated);
+          }} />
+          : !error && <p role="status">Lade Abrechnung …</p>)
         : isList ? <section className="card">
-          {busy ? <p role="status">Lade Abrechnungen …</p> : <ClaimsTable rows={rows} inbox={inbox} onOpen={(id) => void openClaim(id)} />}
+          <ClaimFilters key={listPage} filters={activeFilters} onApply={(value) => {
+            setError(''); setFilters({ ...filters, [listPage]: value });
+            setPositions({ ...positions, [listPage]: 0 });
+          }} />
+          {listBusy ? <p role="status">Lade Abrechnungen …</p> : !error &&
+            <ClaimsTable rows={rows} inbox={inbox} filtered={filtered}
+              detailPath={(id) => routePath({ page, id })} onOpen={(event, id) => followLink(event, { page, id })} />}
           {(offset > 0 || rows.length === pageSize) && <div className="actions pagination">
-            <button className="secondary" disabled={busy || offset === 0} onClick={() => setOffset(Math.max(0, offset - pageSize))}>Zurück</button>
+            <button className="secondary" disabled={listBusy || offset === 0}
+              onClick={() => setPositions({ ...positions, [listPage]: Math.max(0, offset - pageSize) })}>Zurück</button>
             <span>Seite {offset / pageSize + 1}</span>
-            <button className="secondary" disabled={busy || rows.length < pageSize} onClick={() => setOffset(offset + pageSize)}>Weiter</button>
+            <button className="secondary" disabled={listBusy || rows.length < pageSize}
+              onClick={() => setPositions({ ...positions, [listPage]: offset + pageSize })}>Weiter</button>
           </div>}
-        </section> : page === 'organization' ? <Organization centers={centers} refresh={reloadCenters} />
+        </section> : page === 'organization' ? <Organization centers={centers ?? []} refresh={reloadCenters} />
         : page === 'rates' ? <AllowanceRates /> : page === 'reports' ? <Reports /> : <section className="card">
           <h2>Passwort ändern</h2><PasswordForm account={account} onSession={onSession} />
           <hr /><a href="/api/privacy">Meine gespeicherten Daten als JSON herunterladen</a>

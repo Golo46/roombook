@@ -23,6 +23,21 @@ Die Messwerte oben gehören zur früheren Baseline. Der aktualisierte Prüfstand
 
 Die Python-Syntaxprüfung und beide TypeScript-Komponententests liefen lokal erfolgreich. Eine lesende PostgreSQL-Abfrage mit synthetischen Daten prüfte vier Fälle der geänderten Pauschalenberechnung. Bestanden wurden die Acht-Stunden-Grenze, die Zuordnung einer Reise ohne Übernachtung, das Reiseende um Mitternacht und der volle Kalendertag bei Zeitumstellung. Die Anmeldeseite des veröffentlichten Workers war erreichbar. Die Anmeldung meldete einen noch nicht konfigurierten Datendienst. Der vollständige Lauf auf dem aktualisierten Stand steht aus.
 
+## Nachtests zum Gruppenfeedback vom 03.12.2026
+
+| Prüfauftrag | Neue Abdeckung |
+| --- | --- |
+| A-01, A-03, A-04 | SQL-Regressionsprüfungen für doppelte Kostenstellen, zuständiges Postfach, Anmeldesperre und autorisierte Statusanzeige. Die bisherigen Szenarien für Kontenanlage, Hierarchie, Weiterleitung und Aufbewahrung bleiben erhalten. |
+| A-02, A-05, A-07, B-03, B-04 | Browserprüfung mit synthetischen API-Antworten für Einreichschutz, Warnung bei offenen Eingaben, direkten Detail-Link und Tastaturfokus. SQL-Test für eine Einreichung mit älterer Revision. |
+| A-06, B-05 | Browserprüfung für geänderte und ungültige Filter, eindeutigen CSV-Link und verwendeten Zeitraum. |
+| A-08, A-09 | Python-Contract-Tests vergleichen Validierungs- und Statusantworten mit OpenAPI und prüfen die öffentliche Anmelderückmeldung. |
+| A-10, B-02, B-09 | Die Browserprüfung für Reiseanlage und Belegdownload gegen den lokalen Stack bleibt Bestandteil der CI. Hinzu kommt eine Prüfung der Organisationsansicht bei 320 Pixel Breite. Die vollständige Geräte-, Rollen- und Engine-Matrix steht aus. |
+| B-06, B-08 | Pauschalensätze werden nach Gültigkeit gekennzeichnet. Die SQL-Regression prüft die Suche vor der Paginierung sowie den Ausschluss unzuständiger Abrechnungen. |
+| C-02 | Lesende Katalogprüfung und Advisor auf dem bestehenden Supabase-Projekt durchgeführt. Details im [Sicherheitsreview](SECURITY_REVIEW.md). |
+| D-01 bis E-03 | Die Baseline-Nachweise bleiben in der [Anforderungsnachverfolgbarkeit](REQUIREMENTS_TRACEABILITY.md) und in der Definition of Done erhalten. Erweiterte Prüffälle laufen über GitHub Actions. Das erneute vollständige Abnahmeprotokoll für alle 33 Kriterien und vier NFA steht aus. |
+
+Der lokale Windows-Projektordner enthält keine Git-Metadaten. Für den lokalen Python-Test fehlen die Projektpakete, für den lokalen Frontend-Build fehlt npm und für den isolierten Datenbanklauf fehlen Supabase CLI und Docker. Die neuen Integrations- und Browserprüfungen werden über den bestehenden GitHub-Actions-Lauf ausgeführt.
+
 ## Wiederholung im vollständigen lokalen Stack
 
 1. Anwendung nach dem README starten. Für den SQL-Test die leere lokale Testdatenbank mit allen Migrationen verwenden.

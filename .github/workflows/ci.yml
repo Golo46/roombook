@@ -3,6 +3,8 @@ name: ExpenseFlow checks
 on:
   push:
     branches: [develop, main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -49,6 +51,7 @@ jobs:
           curl --fail --silent http://localhost:8787/api/openapi.json \
             | python -c 'import json, sys; assert "/api/claims" in json.load(sys.stdin)["paths"]'
           curl --fail --silent http://localhost:8787/ | grep -q '<title>ExpenseFlow</title>'
+          curl --fail --silent http://localhost:8787/abrechnungen/neu | grep -q '<title>ExpenseFlow</title>'
       - uses: actions/upload-artifact@v6
         if: always()
         with:
