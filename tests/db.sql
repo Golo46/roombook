@@ -244,4 +244,39 @@ begin
     perform public.ef_retention('ack_files','{"paths":["synthetic/file"]}');
     assert not exists (select from receipt_files where object_path='synthetic/file');
 end $$;
+set local role authenticated;
+do $$
+begin
+    begin
+        perform id from expenseflow.claims limit 1;
+        raise exception 'Direct access to private claims was allowed for authenticated';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+        perform public.ef_identity('current', null);
+        raise exception 'Direct application RPC access was allowed for authenticated';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+        perform public.ef_claims('list', null);
+        raise exception 'Direct application RPC access was allowed for authenticated';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+        perform public.ef_admin('centers', null);
+        raise exception 'Direct application RPC access was allowed for authenticated';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+        perform public.ef_reports('privacy', null);
+        raise exception 'Direct application RPC access was allowed for authenticated';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+        perform public.ef_retention('due');
+        raise exception 'Direct application RPC access was allowed for authenticated';
+    exception when insufficient_privilege then null;
+    end;
+end $$;
+reset role;
 rollback;

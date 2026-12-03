@@ -54,6 +54,8 @@ async def local_http(url, method, headers, body):
 
 class Supabase:
     bucket = "expenseflow-receipts"
+    # Keep the scheduled invocation below the Workers Free external request limit.
+    purge_batch_size = 40
 
     def __init__(self, settings: Settings, transport=local_http):
         self.settings = settings
@@ -116,13 +118,25 @@ class Supabase:
         return await self.request(f"/storage/v1/object/authenticated/{self.bucket}/{quote(path)}", "GET")
 
     async def purge(self):
-        paths = await self.rpc("retention", "due")
-        if paths:
-            await self.request(
-                f"/storage/v1/object/{self.bucket}",
-                "DELETE",
-                json.dumps({"prefixes": paths}).encode(),
-                "application/json",
-            )
-            await self.rpc("retention", "ack_files", paths=paths)
-        return len(paths)
+        paths = (await self.rpc("retention", "due"))[: self.purge_batch_size]
+        if not paths:
+            return 0
+        await self.request(
+            f"/storage/v1/object/{self.bucket}",
+            "DELETE",
+            json.dumps({"prefixes": paths}).encode(),
+            "application/json",
+        )
+        removed = []
+        for path in paths:
+            try:
+                await self.request(f"/storage/v1/object/authenticated/{self.bucket}/{quote(path)}", "HEAD")
+            except GatewayError as error:
+                if error.status != 404:
+                    raise
+                removed.append(path)
+        if removed:
+            await self.rpc("retention", "ack_files", paths=removed)
+        if len(removed) != len(paths):
+            raise GatewayError(502, "Die Löschung wurde für einige Belegdateien noch nicht bestätigt.")
+        return len(removed)

@@ -26,3 +26,5 @@ Die früheren Baseline-Nachweise, der neue Prüfstand und die übrigen offenen N
 ## Laufende Freigabeprüfung
 
 Der Echtzeittest aus Abschnitt 4 läuft unabhängig von der normalen CI in `acceptance-lockout.yml`. Er verwendet ein synthetisches Konto im lokalen Supabase-Stack des Runners und beeinflusst die laufende Anwendung nicht. Das Ergebnis des Workflows prüfen, bevor A-04 als vollständig nachgetestet markiert wird.
+
+Die normale CI führt die isolierte Releaseprüfung mit `uv run python -m scripts.acceptance_checks` und das erweiterte Lastprofil mit `uv run python -m scripts.benchmark` aus. Die Releaseprüfung verbindet eine Rollen- und Objektmatrix mit echten Storage-Downloads, Exporten und einer wiederholbaren Löschprüfung. Sie enthält eine simulierte HTTP-Fehlermeldung und einen Storage-Dienst, der vorübergehend einen Erfolg meldet, obwohl die Datei noch abrufbar ist. Diese Prüfungen gehören zum neuen Stand und benötigen ein erfolgreiches CI-Ergebnis.

@@ -5,7 +5,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from http.cookiejar import CookieJar
-from statistics import median, quantiles
+from statistics import mean, median, quantiles
 from time import perf_counter
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
@@ -72,6 +72,27 @@ def check_parallel_change(base):
     print("Parallele Bearbeitung und Einreichung: ein Erfolg und ein konsistenter Versionskonflikt")
 
 
+def measure_submission_transitions(base, manager, samples):
+    results = {"Einreichungen": [], "Zurückweisungen": [], "Erneute Einreichungen": []}
+    for number in range(3, 3 + samples):
+        employee = session(base, f"bench-{number}@example.test")
+        drafts, _ = employee("/claims?status=draft&limit=1")
+        if not drafts:
+            raise SystemExit("Keine synthetische Abrechnung für die Einreichungsmessung verfügbar.")
+        detail, _ = employee(f"/claims/{drafts[0]['id']}")
+        path = f"/claims/{detail['id']}/transitions"
+        for label, client, status, extra in (
+            ("Einreichungen", employee, "submitted", {}),
+            ("Zurückweisungen", manager, "rejected", {"reason": "Synthetische Messung"}),
+            ("Erneute Einreichungen", employee, "submitted", {}),
+        ):
+            detail, elapsed = client(f"{path}?revision={detail['revision']}", "POST", {"status": status, **extra})
+            if detail["status"] != status:
+                raise SystemExit(f"Statusprüfung fehlgeschlagen: {label}.")
+            results[label].append(elapsed)
+    return list(results.items())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://localhost:5173")
@@ -120,11 +141,13 @@ def main():
             raise SystemExit("Die erwartete Freigabe wurde nicht gespeichert.")
         releases.append(elapsed)
     results.extend([("Genehmigungen", approvals), ("Freigaben", releases)])
+    results.extend(measure_submission_transitions(base, manager, arguments.samples))
     failed = False
     for label, samples in results:
         maximum = max(samples)
-        print(f"{label} n={len(samples)}, Median={median(samples):.0f} ms, "
-              f"p95={quantiles(samples, n=100, method='inclusive')[94]:.0f} ms, Max={maximum:.0f} ms")
+        percentiles = quantiles(samples, n=100, method="inclusive")
+        print(f"{label} n={len(samples)}, Mittel={mean(samples):.0f} ms, Median={median(samples):.0f} ms, "
+              f"p95={percentiles[94]:.0f} ms, p99={percentiles[98]:.0f} ms, Max={maximum:.0f} ms, Fehler=0")
         failed |= maximum >= 1000
     if failed:
         raise SystemExit("Mindestens eine gemessene Antwort erreichte die Sekundengrenze.")

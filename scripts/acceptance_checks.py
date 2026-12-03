@@ -1,0 +1,213 @@
+"""Role, file and lifecycle checks for the disposable localhost CI stack."""
+
+import asyncio
+import csv
+import io
+import os
+import subprocess
+from datetime import date, timedelta
+from uuid import UUID, uuid4
+
+import httpx
+
+from scripts.benchmark import BENCH_PASSWORD
+from src.api import scheduled_cleanup
+from src.gateway import GatewayError, Settings, Supabase, local_http
+
+API = "http://localhost:5173"
+STORAGE = "http://127.0.0.1:54321"
+POSTGRES = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+PDF = b"%PDF-1.4\n% Synthetischer Beleg\n%%EOF\n"
+
+
+def sql(query, **variables):
+    flags = [part for key, value in variables.items() for part in ("-v", f"{key}={value}")]
+    result = subprocess.run(["psql", POSTGRES, "-XqAt", "-v", "ON_ERROR_STOP=1", *flags],
+                            input=query, capture_output=True, text=True, check=True)
+    return result.stdout.strip()
+
+
+def checked(client, method, path, status=200, **kwargs):
+    response = client.request(method, path, **kwargs)
+    assert response.status_code == status, f"{method} {path}: {response.status_code}, erwartet {status}: {response.text[:220]}"
+    return response
+
+
+def signed_in(stack, email):
+    client = stack.enter_context(httpx.Client(base_url=API, headers={"Origin": API}, trust_env=False))
+    data = checked(client, "POST", "/api/session", json={"email": email, "password": BENCH_PASSWORD}).json()
+    return client, data
+
+
+def transition(client, trip, status, reason=None, http_status=200):
+    payload = {"status": status}
+    if reason is not None:
+        payload["reason"] = reason
+    return checked(client, "POST", f"/api/claims/{trip['id']}/transitions", http_status,
+                   params={"revision": trip["revision"]}, json=payload).json()
+
+
+def receipt_claim(client, start_hour):
+    day = date.today() - timedelta(days=2)
+    payload = {
+        "start_at": f"{day}T{start_hour:02}:00:00+00:00",
+        "end_at": f"{day}T{start_hour + 1:02}:00:00+00:00",
+        "destination": "Synthetische Freigabeprüfung", "purpose": "Isolierter Prüflauf",
+        "cost_center": "TEST", "overnight": False, "meals": {},
+    }
+    return checked(client, "POST", "/api/claims", 201, json=payload).json()
+
+
+def check_public_data_permissions(object_path):
+    key = os.environ["EXPENSEFLOW_TEST_PUBLIC_KEY"]
+    headers = {"apikey": key}
+    if key.startswith("eyJ"):
+        headers["Authorization"] = "Bearer " + key
+    with httpx.Client(base_url=STORAGE, headers=headers, trust_env=False) as public:
+        denied = checked(public, "GET", "/rest/v1/claims", 406, headers={"Accept-Profile": "expenseflow"})
+        assert denied.json()["code"] == "PGRST106"
+        for area, action in {"identity": "current", "claims": "list", "admin": "centers",
+                             "reports": "privacy", "retention": "due"}.items():
+            response = public.post(f"/rest/v1/rpc/ef_{area}", json={"p_action": action, "p_data": {}})
+            assert response.status_code in {401, 403, 404}, f"RPC-Berechtigung {area}: {response.status_code}"
+            assert response.json().get("code") in {"42501", "PGRST202"}
+        response = public.get(f"/storage/v1/object/authenticated/expenseflow-receipts/{object_path}")
+        assert 400 <= response.status_code < 500 and response.content != PDF
+    print("Data API, fünf RPCs und privater Belegzugriff mit öffentlichem Schlüssel abgewiesen", flush=True)
+
+
+def download_csv(client, path):
+    response = checked(client, "GET", path)
+    assert response.headers["content-type"].startswith("text/csv")
+    assert response.headers["content-disposition"].startswith("attachment;")
+    rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig")), delimiter=";"))
+    assert rows
+    return response.content
+
+
+def check_workflow_and_roles(stack):
+    employee, owner = signed_in(stack, "bench-299@example.test")
+    peer, _ = signed_in(stack, "bench-298@example.test")
+    manager, _ = signed_in(stack, "bench-manager@example.test")
+    accounting, _ = signed_in(stack, "bench-accounting@example.test")
+    admin, _ = signed_in(stack, "bench-admin@example.test")
+    anonymous = stack.enter_context(httpx.Client(base_url=API, headers={"Origin": API}, trust_env=False))
+
+    trip = receipt_claim(employee, 3)
+    path = f"/api/claims/{trip['id']}"
+    receipt_day = trip["start_at"][:10]
+    metadata = f'{{"receipt_date":"{receipt_day}","category":"other","gross_cents":1299,"vat_rate":19}}'
+    trip = checked(employee, "POST", path + "/receipts", 201, params={"revision": trip["revision"]},
+                   data={"metadata": metadata}, files={"file": ("test.pdf", PDF, "application/pdf")}).json()
+    receipt_id = trip["receipts"][0]["id"]
+    file_path = f"{path}/receipts/{receipt_id}/file"
+    storage_path = sql("select object_path from expenseflow.receipts where id = :'receipt'::uuid;",
+                       receipt=str(UUID(receipt_id)))
+    assert storage_path.startswith(trip["id"] + "/")
+    assert checked(employee, "GET", file_path).content == PDF
+    for viewer in (peer, manager, accounting, admin):
+        checked(viewer, "GET", path, 404)
+        checked(viewer, "GET", file_path, 404)
+    checked(anonymous, "GET", file_path, 401)
+    for viewer in (employee, peer, manager, accounting):
+        checked(viewer, "GET", "/api/accounts", 403)
+        checked(viewer, "GET", "/api/retention", 403)
+    for viewer in (employee, peer, manager, admin):
+        checked(viewer, "GET", "/api/reports/exports", 403)
+    check_public_data_permissions(storage_path)
+
+    submitted = transition(employee, trip, "submitted")
+    transition(employee, submitted, "approved", http_status=403)
+    transition(accounting, submitted, "approved", http_status=404)
+    transition(admin, submitted, "approved", http_status=404)
+    assert checked(manager, "GET", file_path).content == PDF
+    checked(employee, "DELETE", f"{path}/receipts/{receipt_id}", 409)
+    transition(manager, submitted, "rejected", http_status=422)
+    rejected = transition(manager, submitted, "rejected", "Beleg erneut geprüft")
+    approved = transition(manager, transition(employee, rejected, "submitted"), "approved")
+    assert checked(accounting, "GET", file_path).content == PDF
+    released = transition(accounting, approved, "released")
+    assert released["status"] == "released"
+    transition(accounting, released, "approved", http_status=409)
+
+    own_accounting_trip = transition(accounting, receipt_claim(accounting, 5), "submitted")
+    approved_accounting_trip = transition(admin, own_accounting_trip, "approved")
+    transition(accounting, approved_accounting_trip, "released", http_status=403)
+    executive_trip = transition(admin, receipt_claim(admin, 5), "submitted")
+    assert transition(accounting, executive_trip, "approved")["status"] == "approved"
+
+    today = date.today()
+    date_filter = f"?since={today - timedelta(days=2)}&until={today + timedelta(days=1)}"
+    totals = checked(accounting, "GET", "/api/reports/costs" + date_filter).json()
+    assert any(line["category"] == "other" and line["total_cents"] == 1299 for line in totals)
+    download_csv(accounting, "/api/reports/costs" + date_filter + "&export=true")
+    batch = {"id": str(uuid4())}
+    checked(accounting, "POST", "/api/reports/exports", 201, json=batch)
+    checked(accounting, "POST", "/api/reports/exports", 201, json=batch)
+    export_path = "/api/reports/exports/" + batch["id"] + "/file"
+    assert download_csv(accounting, export_path) == download_csv(accounting, export_path)
+    checked(accounting, "POST", "/api/reports/exports", 409, json={"id": str(uuid4())})
+    checked(peer, "GET", export_path, 403)
+    privacy = checked(employee, "GET", "/api/privacy")
+    assert privacy.headers["content-disposition"].startswith("attachment;")
+    assert privacy.json()["account"]["id"] == owner["id"]
+    assert all(claim["employee_id"] == owner["id"] for claim in privacy.json()["claims"])
+    assert {"password_hash", "token_hash", "locked_until"}.isdisjoint(privacy.json()["account"])
+    checked(employee, "DELETE", "/api/session", 204)
+    checked(employee, "GET", file_path, 401)
+    print("Rollen, Abrechnung, Freigabe, CSV, privater Beleg und persönlicher Datenexport geprüft", flush=True)
+    return accounting, admin, path, file_path, released["id"], storage_path
+
+
+async def check_cleanup(accounting, admin, path, file_path, claim_id, storage_path):
+    settings = Settings.local()
+    assert settings.url == STORAGE
+    service = Supabase(settings)
+    assert await service.download(storage_path) == PDF
+    checked(admin, "PUT", "/api/retention", json={"years": 2})
+    sql(
+        "update expenseflow.claims set released_at = now() - interval '4 years' where id = :'claim'::uuid;",
+        claim=str(UUID(claim_id)),
+    )
+
+    def queued():
+        return sql("select exists(select from expenseflow.receipt_files where object_path = :'object');",
+                   object=storage_path) == "t"
+
+    for simulated_status in (503, 200):
+        async def storage_fault(url, method, headers, body):
+            if method == "DELETE" and "/storage/v1/object/" in url:
+                return simulated_status, b"[]"
+            return await local_http(url, method, headers, body)
+
+        try:
+            await scheduled_cleanup(Supabase(settings, storage_fault))
+        except GatewayError as error:
+            assert error.status == 502
+        else:
+            raise AssertionError("Die simulierte Storage-Störung wurde nicht erkannt.")
+        assert queued()
+        assert await service.download(storage_path) == PDF
+    checked(accounting, "GET", path, 404)
+    checked(accounting, "GET", file_path, 404)
+    await scheduled_cleanup(service)
+    assert not queued()
+    try:
+        await service.download(storage_path)
+    except GatewayError as error:
+        assert error.status == 404
+    else:
+        raise AssertionError("Der Beleg ist nach der Bereinigung weiterhin abrufbar.")
+    assert await service.purge() == 0
+    print("Ablauf, tatsächliche Storage-Löschung, HTTP-Fehler, falscher Erfolg und erneuter Lauf geprüft", flush=True)
+
+
+def main():
+    from contextlib import ExitStack
+
+    with ExitStack() as stack:
+        asyncio.run(check_cleanup(*check_workflow_and_roles(stack)))
+
+
+if __name__ == "__main__":
+    main()
