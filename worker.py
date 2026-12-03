@@ -33,11 +33,19 @@ class Default(WorkerEntrypoint):
         ), worker_http)
 
     async def fetch(self, request):
+        async def allow_login():
+            ip = request.headers.get("CF-Connecting-IP")
+            if not ip:
+                return True
+            result = await self.env.LOGIN_LIMIT.limit(to_js({"key": ip}, dict_converter=Object.fromEntries))
+            return bool(result.success)
+
         async def configured_app(scope, receive, send):
             scope["ef_gateway"] = self.service()
+            scope["ef_login_rate_limit"] = allow_login
             await app(scope, receive, send)
 
         return await asgi.fetch(configured_app, request, self.env)
 
-    async def scheduled(self, _controller):
+    async def scheduled(self, _controller, _env, _ctx):
         await scheduled_cleanup(self.service())

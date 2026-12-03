@@ -16,6 +16,7 @@ export type Account = {
 };
 
 export type Center = { code: string; name: string; active: boolean };
+export type AdminAccount = Account & { locked_until?: string | null };
 export type Summary = {
   id: string;
   employee_id: string;
@@ -39,6 +40,8 @@ export type Receipt = {
   filename: string;
 };
 export type Claim = Summary & {
+  revision?: number | null;
+  submission_deadline_local?: string | null;
   purpose: string;
   overnight: boolean;
   meals: Record<string, Meal>;
@@ -51,9 +54,20 @@ export type CostTotal = { cost_center: string; category: Category; total_cents: 
 export type FinanceBatch = { id: string; created_at: string; entry_count: number };
 
 const root = '/api';
+export const sessionExpired = 'expenseflow:session-expired';
+const fieldLabels: Record<string, string> = {
+  email: 'E-Mail-Adresse', password: 'Passwort', current_password: 'Bisheriges Passwort',
+  start_at: 'Reisebeginn', end_at: 'Reiseende', destination: 'Reiseziel', purpose: 'Anlass',
+  cost_center: 'Kostenstelle', receipt_date: 'Belegdatum', gross_cents: 'Bruttobetrag',
+  vat_rate: 'Mehrwertsteuer', category: 'Kategorie', file: 'Belegdatei', reason: 'Begründung',
+  personnel_no: 'Personalnummer', name: 'Name', manager_id: 'Vorgesetzte Person', role: 'Rolle',
+  code: 'Kostenstellennummer', years: 'Aufbewahrungsfrist', valid_from: 'Gültig ab',
+  full_cents: 'Voller Satz', partial_cents: 'Teilsatz', since: 'Auswertung von', until: 'Auswertung bis',
+};
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, message: string) {
+  constructor(public readonly status: number, message: string,
+    public readonly fields: { field: string; message: string }[] = []) {
     super(message);
   }
 }
@@ -67,12 +81,16 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
   }
   const response = await fetch(root + path, options);
   if (!response.ok) {
+    if (response.status === 401 && path !== '/session') window.dispatchEvent(new Event(sessionExpired));
     const error = await response.json().catch(() => null);
     const detail = error?.detail;
     const fields: { field: string; message: string }[] = error?.fields ?? detail?.fields ?? [];
-    const message = fields.length ? fields.map((field) => field.message).join(' ')
+    const message = fields.length ? fields.map(({ field, message }) => {
+      const label = Object.hasOwn(fieldLabels, field) ? fieldLabels[field] : undefined;
+      return label ? `${label}: ${message}` : message;
+    }).join(' ')
       : (typeof detail === 'string' ? detail : detail?.message) ?? 'Die Anfrage konnte nicht verarbeitet werden.';
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, message, fields);
   }
   return response.status === 204 ? undefined as T : response.json() as Promise<T>;
 }
@@ -96,17 +114,26 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin',
 const dateTimeFormat = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium', timeStyle: 'short' });
 const inputFormat = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit',
-  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, hourCycle: 'h23',
 });
 
 export const money = (cents: number) => moneyFormat.format(cents / 100);
 export const dateLabel = (value: string) => dateFormat.format(new Date(value));
 export const timeLabel = (value: string) => dateTimeFormat.format(new Date(value));
 
-export function timeInput(value: string | Date) {
+export function berlinWallTime(value: string | Date) {
   const parts = Object.fromEntries(inputFormat.formatToParts(typeof value === 'string' ? new Date(value) : value)
     .map(({ type, value }) => [type, value]));
-  return parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute;
+  return parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute + ':' +
+    parts.second + '.' + parts.fractionalSecond + '000';
+}
+
+export function timeInput(value: string | Date) {
+  return berlinWallTime(value).slice(0, 16);
+}
+
+export function claimMutation(path: string, revision: Claim['revision']) {
+  return revision == null ? path : path + '?revision=' + revision;
 }
 
 export function berlinIso(localValue: string) {

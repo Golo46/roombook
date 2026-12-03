@@ -6,7 +6,7 @@ import os
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 class GatewayError(Exception):
@@ -14,6 +14,11 @@ class GatewayError(Exception):
         super().__init__(message)
         self.status = status
         self.message = message
+
+
+class MissingStorageObject(GatewayError):
+    def __init__(self):
+        super().__init__(404, "Die Belegdatei wurde nicht gefunden.")
 
 
 @dataclass(frozen=True)
@@ -33,11 +38,16 @@ class Settings:
         )
 
 
+class NoRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 async def local_http(url, method, headers, body):
     def send():
         request = Request(url, data=body, headers=headers, method=method)
         try:
-            with urlopen(request, timeout=15) as response:
+            with build_opener(NoRedirects()).open(request, timeout=15) as response:
                 return response.status, response.read()
         except HTTPError as error:
             return error.code, error.read()
@@ -49,6 +59,8 @@ async def local_http(url, method, headers, body):
 
 class Supabase:
     bucket = "expenseflow-receipts"
+    # Keep the scheduled invocation below the Workers Free external request limit.
+    purge_batch_size = 40
 
     def __init__(self, settings: Settings, transport=local_http):
         self.settings = settings
@@ -57,7 +69,9 @@ class Supabase:
     async def request(self, path, method, body=None, content_type=None, allowed=()):
         parsed = urlsplit(self.settings.url)
         local = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1"}
-        if not self.settings.secret or not parsed.hostname or (parsed.scheme != "https" and not local):
+        if (not self.settings.secret or not parsed.hostname or parsed.username is not None or
+                parsed.password is not None or parsed.query or parsed.fragment or parsed.path not in ("", "/") or
+                (parsed.scheme != "https" and not local)):
             raise GatewayError(503, "Der Datendienst ist noch nicht konfiguriert.")
 
         headers = {"apikey": self.settings.secret}
@@ -86,8 +100,13 @@ class Supabase:
             raise GatewayError(409, "Dieser Eintrag ist bereits vorhanden. Prüfe auch Personalnummer und E-Mail-Adresse.")
         if code in {"23502", "23503", "23514", "22P02", "22008"}:
             raise GatewayError(422, "Die Angaben verletzen eine Datenregel. Prüfe die Eingaben.")
-        if status == 404 and path.startswith("/storage/"):
-            raise GatewayError(404, "Die Belegdatei wurde nicht gefunden.")
+        if path.startswith("/storage/"):
+            legacy_not_found = (str(problem.get("statusCode")) == "404"
+                                and "object" in message.lower() and "not found" in message.lower())
+            if code == "NoSuchKey" or legacy_not_found:
+                raise MissingStorageObject()
+            if status == 404:
+                raise GatewayError(404, "Die Belegdatei wurde nicht gefunden.")
         raise GatewayError(502, "Der Datendienst konnte die Anfrage nicht verarbeiten.")
 
     async def rpc(self, area: str, action: str, token: str | None = None, **payload):
@@ -97,7 +116,10 @@ class Supabase:
         data = await self.request(
             f"/rest/v1/rpc/ef_{area}", "POST", json.dumps(arguments).encode(), "application/json"
         )
-        return json.loads(data) if data else None
+        try:
+            return json.loads(data) if data else None
+        except ValueError as error:
+            raise GatewayError(502, "Der Datendienst lieferte eine ungültige Antwort.") from error
 
     async def upload(self, path: str, body: bytes, media_type: str):
         await self.request(f"/storage/v1/object/{self.bucket}/{quote(path)}", "POST", body, media_type)
@@ -106,13 +128,23 @@ class Supabase:
         return await self.request(f"/storage/v1/object/authenticated/{self.bucket}/{quote(path)}", "GET")
 
     async def purge(self):
-        paths = await self.rpc("retention", "due")
-        if paths:
-            await self.request(
-                f"/storage/v1/object/{self.bucket}",
-                "DELETE",
-                json.dumps({"prefixes": paths}).encode(),
-                "application/json",
-            )
-            await self.rpc("retention", "ack_files", paths=paths)
-        return len(paths)
+        paths = (await self.rpc("retention", "due"))[: self.purge_batch_size]
+        if not paths:
+            return 0
+        await self.request(
+            f"/storage/v1/object/{self.bucket}",
+            "DELETE",
+            json.dumps({"prefixes": paths}).encode(),
+            "application/json",
+        )
+        removed = []
+        for path in paths:
+            try:
+                await self.request(f"/storage/v1/object/info/authenticated/{self.bucket}/{quote(path)}", "GET")
+            except MissingStorageObject:
+                removed.append(path)
+        if removed:
+            await self.rpc("retention", "ack_files", paths=removed)
+        if len(removed) != len(paths):
+            raise GatewayError(502, "Die Löschung wurde für einige Belegdateien noch nicht bestätigt.")
+        return len(removed)

@@ -41,6 +41,7 @@ test('Login, Reiseerfassung und Belegdateien bis 5 MB', async ({ page }, testInf
   await page.getByLabel('Anlass').fill('Lokal erzeugter Testfall');
   await page.getByRole('button', { name: 'Reise anlegen' }).click();
   await expect(page.getByRole('heading', { name: 'Synthetisches Testziel' })).toBeVisible();
+  await expect(page.getByText('Dienstreise erfolgreich angelegt.', { exact: true })).toBeVisible();
   await expect(page.getByText('Entwurf', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Beleg hinzufügen' }).click();
   await page.getByLabel('Bruttobetrag in Euro').fill('12,34');
@@ -66,4 +67,86 @@ test('Login, Reiseerfassung und Belegdateien bis 5 MB', async ({ page }, testInf
   expect(await download.body()).toEqual(validReceipt);
   await page.getByRole('button', { name: 'Abmelden' }).click();
   await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
+});
+
+test('Administration legt Kostenstelle und Konto mit Initialpasswort an', async ({ page, browser }, testInfo) => {
+  test.skip(!email || !password, 'Benötigt die synthetischen Konten des lokalen Integrationsdienstes.');
+  const suffix = testInfo.project.name === 'Tablet' ? 'T' : 'D';
+  const code = 'QA' + suffix;
+  const name = 'Test für Benutzeranlage ' + suffix;
+  const newEmail = 'new-' + suffix.toLowerCase() + '@example.test';
+  const initialPassword = 'Synthetisches Initialpasswort 7';
+  await page.goto('/organisation');
+  await page.getByLabel('E-Mail-Adresse').fill('bench-admin@example.test');
+  await page.getByLabel('Passwort', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Anmelden' }).click();
+  await page.getByRole('button', { name: 'Kostenstelle anlegen' }).click();
+  await page.getByLabel('Nummer', { exact: true }).fill(code);
+  await page.getByLabel('Bezeichnung', { exact: true }).fill('Synthetische Kostenstelle ' + suffix);
+  const centerSaved = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === '/api/cost-centers' && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Kostenstelle speichern' }).click();
+  const centerResponse = await centerSaved;
+  expect(centerResponse.status(), await centerResponse.text()).toBe(201);
+  await expect(page.getByRole('button', { name: code, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Konto anlegen' }).click();
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel('E-Mail-Adresse').fill(newEmail);
+  await page.getByLabel('Personalnummer').fill(code);
+  await page.locator('select[name="cost_center"]').selectOption(code);
+  await page.locator('select[name="manager_id"]').selectOption({ label: 'Testvorgesetzte Person' });
+  await page.getByLabel('Initialpasswort').fill(initialPassword);
+  const accountSaved = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === '/api/accounts' && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Konto speichern' }).click();
+  const accountResponse = await accountSaved;
+  expect(accountResponse.status(), await accountResponse.text()).toBe(201);
+  await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+
+  const isolated = await browser.newContext();
+  try {
+    const employee = await isolated.newPage();
+    await employee.goto(new URL('/', page.url()).href);
+    await employee.getByLabel('E-Mail-Adresse').fill(newEmail);
+    await employee.getByLabel('Passwort', { exact: true }).fill(initialPassword);
+    await employee.getByRole('button', { name: 'Anmelden' }).click();
+    await expect(employee.getByRole('heading', { name: 'Initialpasswort ändern' })).toBeVisible();
+  } finally {
+    await isolated.close();
+  }
+});
+
+test('Genehmigung, Freigabe und Auswertungs-CSV im Browser mit echtem Backend', async ({ page, browser }, testInfo) => {
+  test.skip(!email || !password, 'Benötigt den synthetischen Integrationsdienst.');
+  if (testInfo.project.name === 'Tablet') await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/postfach');
+  await page.getByLabel('E-Mail-Adresse').fill('bench-manager@example.test');
+  await page.getByLabel('Passwort', { exact: true }).fill(password!);
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+  await page.locator('.table-wrap tbody a').first().click();
+  const approval = page.getByRole('button', { name: 'Genehmigen', exact: true });
+  const claimPath = new URL(page.url()).pathname;
+  await approval.click();
+  await expect(page.getByText('Genehmigt', { exact: true }).first()).toBeVisible();
+
+  const secondSession = await browser.newContext();
+  try {
+    const accounts = await secondSession.newPage();
+    if (testInfo.project.name === 'Tablet') await accounts.setViewportSize({ width: 1024, height: 768 });
+    await accounts.goto(new URL(claimPath, page.url()).href);
+    await accounts.getByLabel('E-Mail-Adresse').fill('bench-accounting@example.test');
+    await accounts.getByLabel('Passwort', { exact: true }).fill(password!);
+    await accounts.getByRole('button', { name: 'Anmelden', exact: true }).click();
+    await accounts.getByRole('button', { name: 'Zur Auszahlung freigeben' }).click();
+    await expect(accounts.getByText('Freigegeben', { exact: true }).first()).toBeVisible();
+    await accounts.getByRole('link', { name: 'Auswertung und Export', exact: true }).click();
+    await accounts.getByRole('button', { name: 'Auswerten', exact: true }).click();
+    const link = accounts.getByRole('link', { name: 'Auswertung als CSV herunterladen' });
+    await expect(link).toBeVisible();
+    const download = await accounts.request.get(new URL((await link.getAttribute('href'))!, accounts.url()).href);
+    expect(download.status()).toBe(200);
+    expect(download.headers()['content-type']).toContain('text/csv');
+  } finally {
+    await secondSession.close();
+  }
 });

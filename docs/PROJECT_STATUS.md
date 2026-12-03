@@ -22,3 +22,9 @@ Stand 30.11.2026. Das Team hat den Stack, den Einsatz von Codex und den Entwickl
 Migrationen, API, React-Oberflächen, Worker-Konfiguration, Tests und Übergabedokumentation liegen auf `develop`. GitHub Actions meldet den Vite-Build, den Worker-Trockenlauf und lokalen Start, zwölf Python- und zwei TypeScript-Komponententests, den Datenbanktest, zwei Browserprüfungen und den HTTP-Lasttest als erfolgreich. Der [CI-Lauf](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/46448345690) prüfte `3b03661f3becf1f7ced1ecb5d575d9c0cfb7ac36`. Änderungen an diesen Nachweisen betreffen nur die Dokumentation.
 
 Der Baseline-Merge ist erfolgt. Der erste Cloudflare-Lauf scheiterte beim Standard-Deploy an fehlendem `dist/`. Der Hotfix erzeugt Frontend und Python-Worker-Pakete während der automatischen Installation. Der nachfolgende Build und die Live-URL sind zu verifizieren.
+
+## Release-Abnahme am 03.12.2026
+
+Die Fehlerkorrekturen und die Abnahmeprüfung werden in [PR #2](https://github.com/luzBluemlein/ExpenseFlow/pull/2) auf `develop` fortgeführt. Das Zielprojekt enthält weiterhin die ersten fünf Migrationen. Die Reihenfolge der beiden ausstehenden Migrationen, Sicherung, Merge, Bereitstellung und Rückfall steht in [DEPLOYMENT.md](DEPLOYMENT.md). Die Freigabe für diese produktiven Änderungen steht aus.
+
+Die Laufzeit- und Berechtigungsprüfungen, die rollenbasierten Browserprüfungen und der Echtzeittest der Sperre sind in [TEST_REPORT.md](TEST_REPORT.md), [SECURITY_REVIEW.md](SECURITY_REVIEW.md) und [AI_HANDOVER.md](AI_HANDOVER.md) miteinander verknüpft.

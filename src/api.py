@@ -11,12 +11,14 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 from starlette.datastructures import Headers
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .domain import MAX_RECEIPT_BYTES, STATUS_LABELS, make_csv, money, receipt_type, spreadsheet_text
 from .gateway import GatewayError, Settings, Supabase
 from .models import (
-    Account, AccountResponse, Center, ClaimResponse, ClaimSummary, CostTotal, ExportRequest, FinanceBatch,
-    Login, NewAccount, PasswordChange, Rate, Receipt, Retention, RetentionResponse, Transition, Trip,
+    Account, AccountResponse, AdminAccountResponse, Center, ClaimResponse, ClaimStatus, ClaimSummary, CostTotal, ErrorResponse, ExportRequest,
+    FinanceBatch, Login, NewAccount, PasswordChange, Rate, Receipt, Retention, RetentionResponse, Transition,
+    Trip, ValidationResponse,
 )
 
 app = FastAPI(
@@ -26,10 +28,28 @@ app = FastAPI(
     docs_url="/api/docs",
     redoc_url=None,
     openapi_url="/api/openapi.json",
+    responses={
+        400: {"model": ErrorResponse, "description": "Ungültiges Anfrageformat"},
+        401: {"model": ErrorResponse, "description": "Anmeldung erforderlich oder fehlgeschlagen"},
+        403: {"model": ErrorResponse, "description": "Fehlende Berechtigung oder unzulässiger Origin"},
+        404: {"model": ErrorResponse, "description": "Eintrag nicht gefunden"},
+        409: {"model": ErrorResponse, "description": "Konflikt mit dem aktuellen Datenstand"},
+        413: {"model": ErrorResponse, "description": "Anfrage zu groß"},
+        422: {"model": ValidationResponse, "description": "Ungültige Eingaben"},
+        502: {"model": ErrorResponse, "description": "Fehler im Datendienst"},
+        503: {"model": ErrorResponse, "description": "Datendienst vorübergehend nicht verfügbar"},
+    },
 )
 COOKIE = "expenseflow_session"
 MUTATIONS = {"POST", "PUT", "PATCH", "DELETE"}
 MAX_MULTIPART_BYTES = MAX_RECEIPT_BYTES + 24_576
+Revision = Annotated[int | None, Query(ge=0, le=9_007_199_254_740_991)]
+API_HEADERS = {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+}
 
 
 class RequestSizeLimit:
@@ -46,7 +66,7 @@ class RequestSizeLimit:
         length = headers.get("content-length")
         detail = "Die Anfrage ist zu groß."
         if length is not None and (len(length) > 10 or not length.isascii() or not length.isdecimal() or int(length) > limit):
-            await JSONResponse({"detail": detail}, 413)(scope, receive, send)
+            await JSONResponse({"detail": detail}, 413, headers=API_HEADERS)(scope, receive, send)
             return
         received = 0
 
@@ -73,8 +93,8 @@ def token(request: Request) -> str:
     return session
 
 
-async def action(request, area, name, **payload):
-    return await gateway(request).rpc(area, name, token(request), **payload)
+async def action(request, area, rpc_action, /, **payload):
+    return await gateway(request).rpc(area, rpc_action, token(request), **payload)
 
 
 def json_data(model):
@@ -89,6 +109,12 @@ def human_validation(errors):
         "string_too_long": "Die Eingabe ist zu lang.",
         "literal_error": "Wähle einen der angebotenen Werte.",
         "string_pattern_mismatch": "Die Eingabe hat ein ungültiges Format.",
+        "json_invalid": "Die Anfrage enthält ungültige JSON-Daten.",
+        "bool_type": "Wähle Ja oder Nein.",
+        "int_type": "Gib eine ganze Zahl ein.",
+        "date_from_datetime_parsing": "Gib ein gültiges Datum ein.",
+        "datetime_from_date_parsing": "Gib ein gültiges Datum mit Uhrzeit ein.",
+        "uuid_parsing": "Die Kennung ist ungültig.",
     }
     return [
         {
@@ -107,7 +133,28 @@ async def validate_request(_request, error):
 
 @app.exception_handler(GatewayError)
 async def handle_gateway(_request, error):
-    return JSONResponse({"detail": error.message}, error.status)
+    content = {"detail": error.message}
+    if error.status == 422:
+        content["fields"] = []
+    return JSONResponse(content, error.status)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def handle_http(_request, error):
+    standard_details = {
+        "There was an error parsing the body": "Das Format der Anfrage ist ungültig.",
+        "Not Found": "Dieser Endpunkt wurde nicht gefunden.",
+        "Method Not Allowed": "Diese Anfragemethode ist hier nicht zulässig.",
+    }
+    detail = error.detail
+    if isinstance(detail, dict):
+        return JSONResponse(detail, error.status_code, headers=error.headers)
+    if error.status_code == 400:
+        detail = "Das Format der Anfrage ist ungültig."
+    content = {"detail": standard_details.get(detail, detail)}
+    if error.status_code == 422:
+        content["fields"] = []
+    return JSONResponse(content, error.status_code, headers=error.headers)
 
 
 @app.middleware("http")
@@ -116,12 +163,9 @@ async def protect_request(request: Request, call_next):
         origin = request.headers.get("origin")
         expected = gateway(request).settings.origin or f"{request.url.scheme}://{request.url.netloc}"
         if origin != expected.rstrip("/"):
-            return JSONResponse({"detail": "Die Anfrage stammt von einer fremden Website."}, 403)
+            return JSONResponse({"detail": "Die Anfrage stammt von einer fremden Website."}, 403, headers=API_HEADERS)
     result = await call_next(request)
-    result.headers["Cache-Control"] = "no-store"
-    result.headers["X-Content-Type-Options"] = "nosniff"
-    result.headers["X-Frame-Options"] = "DENY"
-    result.headers["Referrer-Policy"] = "no-referrer"
+    result.headers.update(API_HEADERS)
     return result
 
 
@@ -130,13 +174,21 @@ async def health():
     return {"status": "ok"}
 
 
-@app.post("/api/session", response_model=AccountResponse)
+@app.post("/api/session", response_model=AccountResponse, responses={
+    429: {"model": ErrorResponse, "description": "Zu viele Anfragen von diesem Netzwerk",
+          "headers": {"Retry-After": {"schema": {"type": "integer"}}}},
+})
 async def login(body: Login, request: Request, response: Response):
+    check_rate_limit = request.scope.get("ef_login_rate_limit")
+    if check_rate_limit is not None and not await check_rate_limit():
+        raise HTTPException(429, "Zu viele Anmeldeanfragen. Versuche es in einer Minute erneut.",
+                            headers={"Retry-After": "60"})
     session = token_urlsafe(32)
     service = gateway(request)
     user = await service.rpc("identity", "login", session, **json_data(body))
     if not user or user.get("signed_in") is False:
-        raise HTTPException(401, "Anmeldung nicht möglich. Prüfe deine Angaben oder versuche es später erneut.")
+        raise HTTPException(401, "Anmeldung fehlgeschlagen. Prüfe deine Zugangsdaten. "
+                            "Nach fünf Fehlversuchen ist der Zugang für 15 Minuten gesperrt.")
     response.set_cookie(
         COOKIE, session, httponly=True, secure=service.settings.secure_cookie, samesite="strict", path="/api"
     )
@@ -166,8 +218,14 @@ async def change_password(body: PasswordChange, request: Request):
 
 @app.get("/api/claims", response_model=list[ClaimSummary])
 async def claims(request: Request, inbox: bool = False, limit: Annotated[int, Query(ge=1, le=100)] = 25,
-                 offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0):
-    return await action(request, "claims", "list", inbox=inbox, limit=limit, offset=offset)
+                 offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
+                 search: Annotated[str, Query(max_length=200)] = "", status: ClaimStatus | None = None,
+                 since: date | None = None, until: date | None = None):
+    if since is not None and until is not None and since > until:
+        raise HTTPException(422, "Das Enddatum muss am oder nach dem Startdatum liegen.")
+    return await action(request, "claims", "list", inbox=inbox, limit=limit, offset=offset,
+                        search=search, status_filter=status, since=since.isoformat() if since else None,
+                        until=until.isoformat() if until else None)
 
 
 @app.post("/api/claims", status_code=201, response_model=ClaimResponse)
@@ -181,13 +239,13 @@ async def claim_detail(claim_id: UUID, request: Request):
 
 
 @app.put("/api/claims/{claim_id}", response_model=ClaimResponse)
-async def edit_claim(claim_id: UUID, body: Trip, request: Request):
-    return await action(request, "claims", "edit", id=str(claim_id), **json_data(body))
+async def edit_claim(claim_id: UUID, body: Trip, request: Request, revision: Revision = None):
+    return await action(request, "claims", "edit", id=str(claim_id), revision=revision, **json_data(body))
 
 
 @app.post("/api/claims/{claim_id}/transitions", response_model=ClaimResponse)
-async def transition(claim_id: UUID, body: Transition, request: Request):
-    return await action(request, "claims", "transition", id=str(claim_id), **json_data(body))
+async def transition(claim_id: UUID, body: Transition, request: Request, revision: Revision = None):
+    return await action(request, "claims", "transition", id=str(claim_id), revision=revision, **json_data(body))
 
 
 def read_receipt_metadata(metadata: str):
@@ -195,12 +253,13 @@ def read_receipt_metadata(metadata: str):
         return json_data(Receipt.model_validate_json(metadata))
     except ValidationError as error:
         details = human_validation(error.errors())
-        raise HTTPException(422, {"message": "Die Belegangaben sind ungültig.", "fields": details}) from error
+        raise HTTPException(422, {"detail": "Die Belegangaben sind ungültig.", "fields": details}) from error
 
 
-async def save_receipt(claim_id, request, metadata, upload, receipt_id=None):
+async def save_receipt(claim_id, request, metadata, upload, receipt_id=None, revision=None):
     payload = read_receipt_metadata(metadata)
     payload["id"] = str(claim_id)
+    payload["revision"] = revision
     if receipt_id:
         payload["receipt_id"] = str(receipt_id)
     if upload is not None:
@@ -216,7 +275,7 @@ async def save_receipt(claim_id, request, metadata, upload, receipt_id=None):
         finally:
             await upload.close()
         object_path = f"{claim_id}/{uuid4()}"
-        await action(request, "claims", "reserve_file", id=str(claim_id), object_path=object_path)
+        await action(request, "claims", "reserve_file", id=str(claim_id), object_path=object_path, revision=revision)
         await gateway(request).upload(object_path, body, media_type)
         payload.update(object_path=object_path, filename=filename, media_type=media_type)
     return await action(request, "claims", "edit_receipt" if receipt_id else "add_receipt", **payload)
@@ -224,19 +283,19 @@ async def save_receipt(claim_id, request, metadata, upload, receipt_id=None):
 
 @app.post("/api/claims/{claim_id}/receipts", status_code=201, response_model=ClaimResponse)
 async def add_receipt(claim_id: UUID, request: Request, metadata: Annotated[str, Form(max_length=4096)],
-                      file: Annotated[UploadFile, File()]):
-    return await save_receipt(claim_id, request, metadata, file)
+                      file: Annotated[UploadFile, File()], revision: Revision = None):
+    return await save_receipt(claim_id, request, metadata, file, revision=revision)
 
 
 @app.put("/api/claims/{claim_id}/receipts/{receipt_id}", response_model=ClaimResponse)
 async def edit_receipt(claim_id: UUID, receipt_id: UUID, request: Request, metadata: Annotated[str, Form(max_length=4096)],
-                       file: Annotated[UploadFile | None, File()] = None):
-    return await save_receipt(claim_id, request, metadata, file, receipt_id)
+                       file: Annotated[UploadFile | None, File()] = None, revision: Revision = None):
+    return await save_receipt(claim_id, request, metadata, file, receipt_id, revision)
 
 
 @app.delete("/api/claims/{claim_id}/receipts/{receipt_id}", response_model=ClaimResponse)
-async def remove_receipt(claim_id: UUID, receipt_id: UUID, request: Request):
-    return await action(request, "claims", "delete_receipt", id=str(claim_id), receipt_id=str(receipt_id))
+async def remove_receipt(claim_id: UUID, receipt_id: UUID, request: Request, revision: Revision = None):
+    return await action(request, "claims", "delete_receipt", id=str(claim_id), receipt_id=str(receipt_id), revision=revision)
 
 
 def attachment(content, name, media_type):
@@ -245,7 +304,12 @@ def attachment(content, name, media_type):
     })
 
 
-@app.get("/api/claims/{claim_id}/receipts/{receipt_id}/file")
+@app.get("/api/claims/{claim_id}/receipts/{receipt_id}/file", response_class=Response, responses={
+    200: {"description": "Belegdatei", "content": {
+        media_type: {"schema": {"type": "string", "format": "binary"}}
+        for media_type in ("application/pdf", "image/jpeg", "image/png")
+    }},
+})
 async def receipt_file(claim_id: UUID, receipt_id: UUID, request: Request):
     metadata = await action(request, "claims", "download", id=str(claim_id), receipt_id=str(receipt_id))
     content = await gateway(request).download(metadata["object_path"])
@@ -257,6 +321,12 @@ async def centers(request: Request):
     return await action(request, "admin", "centers")
 
 
+@app.post("/api/cost-centers", status_code=201, response_model=Center)
+async def create_center(body: Center, request: Request):
+    await action(request, "admin", "create_center", **json_data(body))
+    return body
+
+
 @app.put("/api/cost-centers/{code}")
 async def save_center(code: str, body: Center, request: Request):
     if code != body.code:
@@ -264,7 +334,7 @@ async def save_center(code: str, body: Center, request: Request):
     return await action(request, "admin", "save_center", **json_data(body))
 
 
-@app.get("/api/accounts", response_model=list[AccountResponse])
+@app.get("/api/accounts", response_model=list[AdminAccountResponse])
 async def accounts(request: Request):
     return await action(request, "admin", "accounts")
 
@@ -339,7 +409,10 @@ async def finance_csv(export_id: UUID, request: Request):
     return attachment(csv, f"finanzbuchhaltung-{export_id}.csv", "text/csv")
 
 
-@app.get("/api/privacy")
+@app.get("/api/privacy", response_class=Response, responses={
+    200: {"description": "JSON-Datei mit Kontodaten, Abrechnungen und Workflow-Aktivitäten",
+          "content": {"application/json": {"schema": {"type": "object"}}}},
+})
 async def privacy(request: Request):
     data = await action(request, "reports", "privacy")
     return attachment(JSONResponse(data).body, "expenseflow-meine-daten.json", "application/json")

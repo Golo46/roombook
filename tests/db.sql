@@ -14,6 +14,8 @@ declare
     v_export uuid := gen_random_uuid();
     v_payload jsonb;
     v_result jsonb;
+    v_lock timestamptz;
+    v_revision bigint;
     v_allowance_claim claims;
     v_day date := berlin_date(now())-5;
     v_setup jsonb := '{"name":"Synthetic","cost_center":"TEST","active":true,"password":"Synthetic account password 0"}';
@@ -23,6 +25,16 @@ begin
        has_function_privilege('authenticated','public.ef_identity(text,text,jsonb)','execute') then
         raise exception 'Unexpected client-side RPC permission';
     end if;
+    assert not has_schema_privilege('anon', 'expenseflow', 'USAGE');
+    assert not has_schema_privilege('authenticated', 'expenseflow', 'USAGE');
+    assert not (select public from storage.buckets where id = 'expenseflow-receipts');
+    assert not exists (
+        select from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname in ('ef_claims','ef_identity','ef_admin','ef_reports','ef_retention')
+          and (has_function_privilege('anon', p.oid, 'execute')
+            or has_function_privilege('authenticated', p.oid, 'execute')
+            or not has_function_privilege('service_role', p.oid, 'execute'))
+    );
     v_root := (public.ef_identity('bootstrap',null,v_setup ||
         '{"email":"root@example.test","personnel_no":"T000","cost_center_name":"Test"}')->>'id')::uuid;
     assert (public.ef_identity('login','root',jsonb_build_object('email','root@example.test','password',v_password))
@@ -41,6 +53,24 @@ begin
         'email','employee@example.test','personnel_no','T002','manager_id',v_manager,'role','employee'))->>'id')::uuid;
     v_accounting := (public.ef_admin('create_account','root',v_setup || jsonb_build_object(
         'email','accounting@example.test','personnel_no','T003','manager_id',v_root,'role','accounting'))->>'id')::uuid;
+    for v_payload in select j from (values (
+        '{"email":"employee@example.test","personnel_no":"T010"}'::jsonb
+    ),('{"email":"new@example.test","personnel_no":"T002"}')) t(j)
+    loop
+        begin
+            perform public.ef_admin('create_account','root',v_setup || v_payload ||
+                jsonb_build_object('manager_id',v_manager,'role','employee'));
+            raise exception 'Duplicate account accepted';
+        exception when unique_violation then null;
+        end;
+    end loop;
+    begin
+        perform public.ef_admin('edit_account','root',v_setup || jsonb_build_object(
+            'id',v_root,'email','root@example.test','personnel_no','T000','role','admin','active',false));
+        raise exception 'Last active admin disabled';
+    exception when raise_exception then
+        if sqlerrm not like '409|%' then raise; end if;
+    end;
     begin
         perform public.ef_admin('edit_account','root',v_setup || jsonb_build_object(
           'id',v_manager,'email','manager@example.test','personnel_no','T001','manager_id',v_employee,'role','supervisor'));
@@ -52,8 +82,16 @@ begin
         assert not (public.ef_identity('login','employee',jsonb_build_object(
             'email','employee@example.test','password','wrong'))->>'signed_in')::boolean;
     end loop;
+    select locked_until into v_lock from passwords where account_id = v_employee;
+    assert (select failed_attempts from passwords where account_id = v_employee) = 5;
+    assert v_lock > clock_timestamp() + interval '14 minutes';
+    assert exists (
+        select from jsonb_array_elements(public.ef_admin('accounts','root')) a
+        where a->>'id' = v_employee::text and (a->>'locked_until')::timestamptz = v_lock
+    );
     assert not (public.ef_identity('login','employee',jsonb_build_object(
         'email','employee@example.test','password',v_password))->>'signed_in')::boolean;
+    assert (select locked_until from passwords where account_id = v_employee) = v_lock;
     update passwords set locked_until=now()-interval '1 second' where account_id=v_employee;
 
     for v_payload in select j from (values (
@@ -65,6 +103,15 @@ begin
         perform public.ef_identity('change_password',v_payload->>'token',
             jsonb_build_object('current_password',v_password,'password','Synthetic replacement password'));
     end loop;
+    assert (select failed_attempts = 0 and locked_until is null from passwords where account_id = v_employee);
+    perform public.ef_admin('create_center','root','{"code":"NEW","name":"Neue Kostenstelle"}');
+    assert (select name from cost_centers where code = 'NEW') = 'Neue Kostenstelle';
+    begin
+        perform public.ef_admin('create_center','root','{"code":"NEW","name":"Doppelte Kostenstelle"}');
+        raise exception 'Duplicate center creation overwrote the existing cost center';
+    exception when raise_exception then
+        if sqlerrm not like '409|%' then raise; end if;
+    end;
 
     perform public.ef_admin('retention','root','{"years":8}');
     perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day-1,
@@ -88,6 +135,24 @@ begin
     assert (v_result->0->>'cents')::int = 0;
     assert (v_result->1->>'cents')::int = 3000;
     assert (v_result->2->>'cents')::int = 1500;
+    v_allowance_claim.end_at := (v_day+2)::timestamp at time zone 'Europe/Berlin';
+    v_result := allowances(v_allowance_claim);
+    assert jsonb_array_length(v_result) = 2, 'No allowance on a day with zero absence';
+    assert v_result->1->>'tier' = 'full';
+    assert (v_result->1->>'cents')::int = 3000;
+    perform assert_receipt_date(v_allowance_claim, v_day, false);
+    begin
+        perform assert_receipt_date(v_allowance_claim, v_day - 1, false);
+        raise exception 'Ordinary receipt accepted before the trip';
+    exception when raise_exception then
+        if sqlerrm not like '422|%' then raise; end if;
+    end;
+    begin
+        perform assert_receipt_date(v_allowance_claim, v_day - 91, true);
+        raise exception 'Transport ticket accepted before the 90-day boundary';
+    exception when raise_exception then
+        if sqlerrm not like '422|%' then raise; end if;
+    end;
     v_payload := jsonb_build_object(
         'start_at',(v_day+time '08:00') at time zone 'Europe/Berlin',
         'end_at',(v_day+time '17:00') at time zone 'Europe/Berlin',
@@ -95,6 +160,22 @@ begin
         'meals',jsonb_build_object(v_day::text,jsonb_build_object('breakfast',true)));
     v_result := public.ef_claims('create','employee',v_payload);
     v_claim := (v_result->>'id')::uuid;
+    v_revision := (v_result->>'revision')::bigint;
+    assert v_revision = 0;
+    assert jsonb_array_length(public.ef_claims('list','employee','{"search":"testziel","status_filter":"draft"}')) = 1;
+    assert jsonb_array_length(public.ef_claims('list','employee','{"search":"Anderes Ziel"}')) = 0;
+    assert jsonb_array_length(public.ef_claims('list','accountant','{"search":"testziel","inbox":true}')) = 0;
+    v_result := public.ef_claims('edit','employee',v_payload ||
+        jsonb_build_object('id',v_claim,'revision',v_revision,'purpose','Aktualisierter Reiseanlass'));
+    assert (v_result->>'revision')::bigint = v_revision + 1;
+    begin
+        perform public.ef_claims('transition','employee',jsonb_build_object(
+            'id',v_claim,'revision',v_revision,'status','submitted'));
+        raise exception 'Stale version accepted';
+    exception when raise_exception then
+        if sqlerrm not like '409|%' then raise; end if;
+    end;
+    assert (select status from claims where id=v_claim) = 'draft';
     assert v_result->>'status' = 'draft';
     assert (v_result->'allowances'->0->>'cents')::int = 840;
     begin
@@ -115,6 +196,8 @@ begin
     assert v_result->'receipts'->0->>'vat_cents' = '22';
 
     perform public.ef_claims('transition','employee',jsonb_build_object('id',v_claim,'status','submitted'));
+    assert jsonb_array_length(public.ef_claims('list','accountant','{"search":"testziel","inbox":true,"status_filter":"submitted"}')) = 0;
+    assert jsonb_array_length(public.ef_claims('list','manager','{"search":"testziel","inbox":true,"status_filter":"submitted"}')) = 1;
     begin
         perform public.ef_claims('transition','employee',jsonb_build_object('id',v_claim,'status','approved'));
         raise exception 'Self-approval accepted';
@@ -135,6 +218,11 @@ begin
     assert (select approver_id from claims where id=v_claim) = v_root;
     perform public.ef_claims('transition','root',jsonb_build_object('id',v_claim,'status','approved'));
     perform public.ef_claims('transition','accountant',jsonb_build_object('id',v_claim,'status','released'));
+    perform public.ef_admin('delete_account','root',jsonb_build_object('id',v_manager));
+    assert exists (
+        select from jsonb_array_elements(public.ef_claims('detail','employee',jsonb_build_object('id',v_claim))
+            ->'history') h where h->>'actor_name' = 'Synthetic' and h->>'reason' = 'Beleg prüfen'
+    ), 'The recorded actor name must survive account deletion';
     perform public.ef_reports('create_export','accountant',jsonb_build_object('id',v_export));
     perform public.ef_reports('create_export','accountant',jsonb_build_object('id',v_export));
     assert (select count(*) from export_entries where claim_id=v_claim) = 1;
@@ -169,4 +257,39 @@ begin
     perform public.ef_retention('ack_files','{"paths":["synthetic/file"]}');
     assert not exists (select from receipt_files where object_path='synthetic/file');
 end $$;
+set local role authenticated;
+do $$
+begin
+    begin
+        perform id from expenseflow.claims limit 1;
+        raise exception 'Direct access to private claims was allowed for authenticated';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+        perform public.ef_identity('current', null);
+        raise exception 'Direct application RPC access was allowed for authenticated';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+        perform public.ef_claims('list', null);
+        raise exception 'Direct application RPC access was allowed for authenticated';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+        perform public.ef_admin('centers', null);
+        raise exception 'Direct application RPC access was allowed for authenticated';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+        perform public.ef_reports('privacy', null);
+        raise exception 'Direct application RPC access was allowed for authenticated';
+    exception when insufficient_privilege then null;
+    end;
+    begin
+        perform public.ef_retention('due');
+        raise exception 'Direct application RPC access was allowed for authenticated';
+    exception when insufficient_privilege then null;
+    end;
+end $$;
+reset role;
 rollback;

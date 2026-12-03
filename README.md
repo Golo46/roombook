@@ -48,4 +48,5 @@ npm run build
 - [Übergabe an einen KI-Agenten](docs/AI_HANDOVER.md)
 - [Tests und Ergebnisse](docs/TEST_REPORT.md)
 - [Zuordnung der Anforderungen](docs/REQUIREMENTS_TRACEABILITY.md)
+- [Definition of Done der NFAs](docs/NFA_DEFINITION_OF_DONE.md)
 - [Projektstand](docs/PROJECT_STATUS.md)
