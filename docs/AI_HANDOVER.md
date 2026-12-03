@@ -22,3 +22,7 @@ Die Änderungen liegen auf `develop` im [Entwurfs-PR #2](https://github.com/luzB
 | F-03 bis G-03 | Das bereitgestellte Supabase-Projekt meldete fünf angewandte Migrationen. Die beiden jüngeren Migrationen und der Cloudflare-Release sind für die autorisierte Bereitstellung einzuplanen. Vorher Zielumgebung, Backup und Migrationsreihenfolge gemäß `DEPLOYMENT.md` prüfen. |
 
 Die früheren Baseline-Nachweise, der neue Prüfstand und die übrigen offenen Nachweise stehen in `TEST_REPORT.md` und `SECURITY_REVIEW.md`.
+
+## Laufende Freigabeprüfung
+
+Der Echtzeittest aus Abschnitt 4 läuft unabhängig von der normalen CI in `acceptance-lockout.yml`. Er verwendet ein synthetisches Konto im lokalen Supabase-Stack des Runners und beeinflusst die laufende Anwendung nicht. Das Ergebnis des Workflows prüfen, bevor A-04 als vollständig nachgetestet markiert wird.
