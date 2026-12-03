@@ -19,7 +19,7 @@ Die Weboberfläche und die API verwenden denselben Origin. Wrangler liefert das 
 | Weboberfläche | `frontend/main.tsx` für Anmeldung und Navigation, `claims.tsx` für Reise, Belege und Workflow, `organization.tsx` für Stammdaten und Auswertungen, `api.ts` für HTTP und Typen |
 | API | `src/api.py` für Endpunkte und HTTP-Schutz, `src/models.py` für Validierung, `src/domain.py` für Zeit-, Datei- und CSV-Regeln |
 | Infrastruktur | `src/gateway.py` für Supabase, `worker.py` für Cloudflare-Transport und Cron, `wrangler.jsonc` und `vite.config.ts` für Routing und Build |
-| Datenbank | Vier SQL-Migrationen für Anmeldung, Reisen und Belege, Administration sowie Berichte und Aufbewahrung |
+| Datenbank | Versionierte SQL-Migrationen für Anmeldung, Reisen und Belege, Administration, Berichte, Aufbewahrung und Abrechnungsrevisionen |
 | Prüfung | `tests/` für Komponenten, DB und Browser, `scripts/benchmark.py` für Antwortzeiten |
 
 ## Datenmodell und Zugriffe
@@ -34,6 +34,8 @@ Die Weboberfläche und die API verwenden denselben Origin. Wrangler liefert das 
 | `export_batches`, `export_entries` | Pro Abrechnung kann eine Exportzeile angelegt werden. Der Wiederholungsdownload liefert denselben Exportlauf. Die Aufbewahrung löscht zugehörige Exportzeilen. |
 
 Die Browser-Sitzung verwendet ein HttpOnly-Cookie. Mutationen prüfen den Origin. Jede Datenbankfunktion mit Sitzungszugriff löst das Konto und die aktuelle Rolle serverseitig auf. Die Anwendungsdaten liegen im privaten Schema `expenseflow`. Die explizit freigegebenen RPCs in `public` verlangen `service_role`. Die API autorisiert Dateien vor dem Abruf. Für gesperrte Vorgesetzte folgt die Zuständigkeit der Hierarchie. An der Wurzel ohne aktive Vertretung übernimmt die Buchhaltung. Selbstgenehmigung und Selbstfreigabe sind gesperrt.
+
+Die Weboberfläche sendet bei Änderungen einer bestehenden Abrechnung die angezeigte Revision. PostgreSQL vergleicht sie nach dem Sperren der Abrechnungszeile und erhöht sie auch bei Belegänderungen. Bei veralteten Revisionen antwortet die API mit HTTP 409. Die Suche schränkt die für die Rolle bereits sichtbaren Abrechnungen vor der Paginierung ein. Temporäre Anmeldesperren sind in der Administration sichtbar und lösen keine Weiterleitung von Genehmigungen aus.
 
 ## Betrieb und Nachweis
 

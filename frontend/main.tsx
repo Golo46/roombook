@@ -55,7 +55,7 @@ function PasswordForm({ account, onSession }: { account: Account; onSession: (ac
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const { formRef, updateDirty, saved, begin, finish } = useTrackedForm();
+  const { formRef, updateDirty, saved, begin, finish, showFailure } = useTrackedForm();
   async function update(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!begin()) return;
@@ -74,7 +74,7 @@ function PasswordForm({ account, onSession }: { account: Account; onSession: (ac
       setNotice('Das Passwort wurde geändert.');
       onSession(updated);
     } catch (failure) {
-      setError(showError(failure));
+      setError(showFailure(failure));
     } finally {
       finish(); setBusy(false);
     }

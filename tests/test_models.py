@@ -70,6 +70,12 @@ class TestValidationContract(unittest.TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertEqual(set(response.json()), {"detail", "fields"})
 
+    def test_api_blocks_foreign_origin_and_prevents_caching_the_error(self):
+        response = TestClient(app).post("/api/session", json={"email": "user@example.test", "password": "Test"},
+                                       headers={"Origin": "https://example.test"})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+
     def test_public_login_messages_and_rate_limit(self):
         async def authenticate(*_args, **_kwargs):
             return {"signed_in": False}

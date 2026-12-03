@@ -50,14 +50,14 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
     return () => { active = false; };
   }, []);
 
-  async function save(work: () => Promise<void>, message: string) {
+  async function save(work: () => Promise<void>, message: string, describe = showError) {
     if (saving.current) return;
     saving.current = true;
     setBusy(true);
     setError('');
     setNotice('');
     try { await work(); setNotice(message); }
-    catch (failure) { setError(showError(failure)); }
+    catch (failure) { setError(describe(failure)); }
     finally { saving.current = false; setBusy(false); }
   }
 
@@ -75,7 +75,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
         .sort((a, b) => a.name.localeCompare(b.name, 'de') || a.id.localeCompare(b.id)));
       accountForm.saved();
       setEdit(null);
-    }, 'Benutzerkonto gespeichert.');
+    }, 'Benutzerkonto gespeichert.', accountForm.showFailure);
     accountForm.finish();
   }
 
@@ -99,7 +99,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
       centerForm.saved();
       setCenterEdit(null);
       await refresh();
-    }, 'Kostenstelle gespeichert.');
+    }, 'Kostenstelle gespeichert.', centerForm.showFailure);
     centerForm.finish();
   }
 
@@ -111,7 +111,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
       const result = await api<{ retention_years: number }>('/retention', 'PUT', { years: Number(form.get('years')) });
       retentionForm.saved();
       setYears(result.retention_years);
-    }, 'Aufbewahrungsfrist gespeichert.');
+    }, 'Aufbewahrungsfrist gespeichert.', retentionForm.showFailure);
     retentionForm.finish();
   }
 
@@ -180,7 +180,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
         ref={centerForm.formRef} onChange={centerForm.updateDirty} onSubmit={saveCenter}>
         <div className="form-grid">
           <label>Nummer<input name="code" defaultValue={selectedCenter?.code} readOnly={!!selectedCenter}
-            pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,23}" required /></label>
+            maxLength={24} required /></label>
           <label>Bezeichnung<input name="name" maxLength={100} defaultValue={selectedCenter?.name} required /></label>
         </div>
         <label className="check"><input name="active" type="checkbox" defaultChecked={selectedCenter?.active ?? true} /> Kostenstelle aktiv</label>
@@ -210,7 +210,7 @@ export function AllowanceRates() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const { formRef, updateDirty, saved, begin, finish } = useTrackedForm();
+  const { formRef, updateDirty, saved, begin, finish, showFailure } = useTrackedForm();
   const trigger = useRef<HTMLButtonElement>(null);
   const today = timeInput(new Date()).slice(0, 10);
   const currentRate = rates.find((rate) => rate.valid_from <= today);
@@ -239,7 +239,7 @@ export function AllowanceRates() {
       setSelected(null);
       setNotice('Pauschalensatz gespeichert.');
     } catch (failure) {
-      setError(showError(failure));
+      setError(showFailure(failure));
     } finally {
       finish(); setBusy(false);
     }

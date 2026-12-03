@@ -66,7 +66,8 @@ const fieldLabels: Record<string, string> = {
 };
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, message: string) {
+  constructor(public readonly status: number, message: string,
+    public readonly fields: { field: string; message: string }[] = []) {
     super(message);
   }
 }
@@ -89,7 +90,7 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
       return label ? `${label}: ${message}` : message;
     }).join(' ')
       : (typeof detail === 'string' ? detail : detail?.message) ?? 'Die Anfrage konnte nicht verarbeitet werden.';
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, message, fields);
   }
   return response.status === 204 ? undefined as T : response.json() as Promise<T>;
 }

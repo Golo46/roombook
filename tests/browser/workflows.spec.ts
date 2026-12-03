@@ -52,6 +52,23 @@ test('Direktlink und Navigation erhalten den Vorgang, offene Bearbeitung blockie
   await expect(page.getByRole('heading', { name: claim.destination })).toBeVisible();
 });
 
+test('Serverseitige Feldfehler erscheinen an der betroffenen Eingabe', async ({ page }) => {
+  await workspace(page);
+  await page.route('**/api/claims/' + claimId + '?revision=3', (route) => route.fulfill({
+    status: 422, json: { detail: 'Bitte prüfe deine Eingaben.', fields: [
+      { field: 'purpose', message: 'Der Reiseanlass ist ungültig.' },
+    ] },
+  }));
+  await page.goto('/abrechnungen/' + claimId);
+  await page.getByRole('button', { name: 'Reisedaten bearbeiten' }).click();
+  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+  const reason = page.getByLabel('Anlass');
+  await expect(reason).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('alert')).toContainText('Der Reiseanlass ist ungültig.');
+  await reason.fill('Korrigierter Anlass');
+  await expect(reason).not.toHaveAttribute('aria-invalid', 'true');
+});
+
 test('Auswertung und CSV verschwinden bei Filteränderungen und ungültigem Zeitraum', async ({ page }) => {
   await workspace(page, 'accounting');
   await page.route('**/api/reports/costs?**', (route) => route.fulfill({

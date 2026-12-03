@@ -47,7 +47,7 @@ export function TripForm({ claim, centers, user, onSaved, onCancel }: {
   const [meals, setMeals] = useState<Record<string, Meal>>(claim?.meals ?? {});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { formRef, updateDirty, saved, begin, finish } = useTrackedForm();
+  const { formRef, updateDirty, saved, begin, finish, showFailure } = useTrackedForm();
   const days = datesBetween(start, end);
   useEffect(() => { focusFirstField(formRef.current); }, [formRef]);
 
@@ -68,7 +68,7 @@ export function TripForm({ claim, centers, user, onSaved, onCancel }: {
       saved();
       onSaved(updated);
     } catch (failure) {
-      setError(showError(failure));
+      setError(showFailure(failure));
     } finally {
       finish(); setBusy(false);
     }
@@ -116,7 +116,7 @@ function ReceiptForm({ claim, receipt, onSaved, onCancel }: {
   const [category, setCategory] = useState(receipt?.category ?? 'transport');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { formRef, updateDirty, saved, begin, finish } = useTrackedForm();
+  const { formRef, updateDirty, saved, begin, finish, showFailure } = useTrackedForm();
   useEffect(() => { focusFirstField(formRef.current); }, [formRef]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -138,7 +138,7 @@ function ReceiptForm({ claim, receipt, onSaved, onCancel }: {
       saved();
       onSaved(updated);
     } catch (failure) {
-      setError(showError(failure));
+      setError(showFailure(failure));
     } finally {
       finish(); setBusy(false);
     }

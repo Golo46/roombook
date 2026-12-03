@@ -83,7 +83,11 @@ test('Administration legt Kostenstelle und Konto mit Initialpasswort an', async 
   await page.getByRole('button', { name: 'Kostenstelle anlegen' }).click();
   await page.getByLabel('Nummer', { exact: true }).fill(code);
   await page.getByLabel('Bezeichnung', { exact: true }).fill('Synthetische Kostenstelle ' + suffix);
+  const centerSaved = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === '/api/cost-centers' && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Kostenstelle speichern' }).click();
+  const centerResponse = await centerSaved;
+  expect(centerResponse.status(), await centerResponse.text()).toBe(201);
   await expect(page.getByRole('button', { name: code, exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Konto anlegen' }).click();
   await page.getByLabel('Name', { exact: true }).fill(name);
@@ -92,7 +96,11 @@ test('Administration legt Kostenstelle und Konto mit Initialpasswort an', async 
   await page.getByLabel('Kostenstelle', { exact: true }).selectOption(code);
   await page.getByLabel('Vorgesetzte Person').selectOption({ label: 'Testvorgesetzte Person' });
   await page.getByLabel('Initialpasswort').fill(initialPassword);
+  const accountSaved = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === '/api/accounts' && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Konto speichern' }).click();
+  const accountResponse = await accountSaved;
+  expect(accountResponse.status(), await accountResponse.text()).toBe(201);
   await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
 
   const isolated = await browser.newContext();

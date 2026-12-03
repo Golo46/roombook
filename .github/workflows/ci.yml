@@ -52,6 +52,7 @@ jobs:
             | python -c 'import json, sys; assert "/api/claims" in json.load(sys.stdin)["paths"]'
           curl --fail --silent http://localhost:8787/ | grep -q '<title>ExpenseFlow</title>'
           curl --fail --silent http://localhost:8787/abrechnungen/neu | grep -q '<title>ExpenseFlow</title>'
+          curl --fail --silent --head http://localhost:8787/ | grep -qi '^content-security-policy:'
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -77,6 +78,7 @@ jobs:
       - name: Start local Supabase and run transactional database checks
         run: |
           supabase start > "$RUNNER_TEMP/expenseflow-supabase-start.log"
+          supabase db lint --local --schema expenseflow,public --fail-on error
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/db.sql
       - name: Measure HTTP requests and exercise uploads on desktop and tablet
         env:
