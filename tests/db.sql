@@ -140,6 +140,19 @@ begin
     assert jsonb_array_length(v_result) = 2, 'No allowance on a day with zero absence';
     assert v_result->1->>'tier' = 'full';
     assert (v_result->1->>'cents')::int = 3000;
+    perform assert_receipt_date(v_allowance_claim, v_day, false);
+    begin
+        perform assert_receipt_date(v_allowance_claim, v_day - 1, false);
+        raise exception 'Ordinary receipt accepted before the trip';
+    exception when raise_exception then
+        if sqlerrm not like '422|%' then raise; end if;
+    end;
+    begin
+        perform assert_receipt_date(v_allowance_claim, v_day - 91, true);
+        raise exception 'Transport ticket accepted before the 90-day boundary';
+    exception when raise_exception then
+        if sqlerrm not like '422|%' then raise; end if;
+    end;
     v_payload := jsonb_build_object(
         'start_at',(v_day+time '08:00') at time zone 'Europe/Berlin',
         'end_at',(v_day+time '17:00') at time zone 'Europe/Berlin',

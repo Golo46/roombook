@@ -185,7 +185,11 @@ def check_workflow_and_roles(stack):
     checked(employee, "DELETE", f"{path}/receipts/{receipt_id}", 409)
     transition(manager, submitted, "rejected", http_status=422)
     rejected = transition(manager, submitted, "rejected", "Beleg erneut geprüft")
-    approved = transition(manager, transition(employee, rejected, "submitted"), "approved")
+    editable_fields = ("start_at", "end_at", "destination", "cost_center", "overnight", "meals")
+    updated = checked(employee, "PUT", path, params={"revision": rejected["revision"]},
+                      json={key: rejected[key] for key in editable_fields} | {"purpose": "Nach Zurückweisung geändert"}).json()
+    assert updated["purpose"] == "Nach Zurückweisung geändert"
+    approved = transition(manager, transition(employee, updated, "submitted"), "approved")
     assert checked(accounting, "GET", file_path).content == PDF
     rejected_by_accounting = transition(accounting, approved, "rejected", "Buchhaltung hat Rückfrage")
     approved = transition(manager, transition(employee, rejected_by_accounting, "submitted"), "approved")
