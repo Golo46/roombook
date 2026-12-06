@@ -109,3 +109,36 @@ with ExitStack() as stack:
     assert all(row["cost_center"] != "FINQA" for row in bad_range)
     assert call(employee, "GET", "/api/privacy").json()["account"]["id"] == initial["id"]
     print("E2E: Finanz-CSV 38,40 EUR, MwSt 0,00 / 0,70 / 1,90 EUR, Auswertungs-CSV und Freigabedatum stimmen", flush=True)
+
+    # Separate boundary case with a current synthetic travel date so the submission deadline is repeatable.
+    boundary_day = sample_day - timedelta(days=1)
+    call(ledger, "PUT", f"/api/allowance-rates/{boundary_day}",
+         json={"valid_from": str(boundary_day), "partial_cents": 1800, "full_cents": 3600})
+    boundary_payload = payload | {
+        "start_at": datetime.combine(boundary_day, datetime.min.time(), BERLIN).replace(hour=8).isoformat(),
+        "end_at": datetime.combine(boundary_day, datetime.min.time(), BERLIN).replace(hour=16).isoformat(),
+        "destination": "Finaler Abnahmefall acht Stunden", "meals": {},
+    }
+    boundary = call(employee, "POST", "/api/claims", 201, json=boundary_payload).json()
+    boundary_path = f"/api/claims/{boundary['id']}"
+    meta = {"receipt_date": str(boundary_day), "category": "other", "gross_cents": 1190, "vat_rate": 19}
+    boundary = call(employee, "POST", boundary_path + "/receipts", 201, params={"revision": boundary["revision"]},
+                    files={"file": ("acht-stunden.pdf", PDF, "application/pdf")},
+                    data={"metadata": json.dumps(meta)}).json()
+    times = (boundary["start_at"], boundary["end_at"])
+    changed = call(employee, "PUT", boundary_path, params={"revision": boundary["revision"]},
+                   json=boundary_payload | {"start_at": times[0], "end_at": times[1],
+                                            "purpose": "Nur Anlass am Acht-Stunden-Fall geändert"}).json()
+    assert (changed["start_at"], changed["end_at"]) == times
+    assert (datetime.fromisoformat(times[1]) - datetime.fromisoformat(times[0])) == timedelta(hours=8)
+    assert changed["allowances"] == []
+    boundary = change(ledger, change(manager, change(employee, changed, "submitted"), "approved"), "released")
+    assert boundary["allowances"] == []
+    second_batch = str(uuid4())
+    call(ledger, "POST", "/api/reports/exports", 201, json={"id": second_batch})
+    second_csv = csv_rows(call(ledger, "GET", "/api/reports/exports/" + second_batch + "/file"))
+    assert [row for row in second_csv if row["Personalnummer"] == "FINQA-01"] == [
+        {"Personalnummer": "FINQA-01", "Kostenstelle": "FINQA", "Gesamtbetrag": "11,90",
+         "MwSt 0 %": "0,00", "MwSt 7 %": "0,00", "MwSt 19 %": "1,90"}
+    ]
+    print("E2E Acht-Stunden-Grenze: gespeicherte Zeitpunkte, 0,00 EUR Pauschale und 11,90 EUR Finanz-CSV bestätigt", flush=True)
