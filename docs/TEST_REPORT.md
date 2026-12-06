@@ -1,5 +1,114 @@
 # Testbericht
 
+## Finale Softwareabnahme am 06.12.2026
+
+### 1. Geprüfter Softwarestand
+
+- `main` lag auf `6c4d7d3dd91122ea1f3713fd4f78f8dbd6d3ee14` und war aus dem zuletzt freigegebenen `develop`-Stand `d4af1d3bd77b8a0814ceb177a35df7d2ecc5c565` hervorgegangen. Der Dateivergleich zwischen beiden Ständen war leer. [Merge-Commit](https://github.com/luzBluemlein/ExpenseFlow/commit/6c4d7d3dd91122ea1f3713fd4f78f8dbd6d3ee14).
+- Der Cloudflare-Produktionsbuild zu diesem Commit bestätigte die Worker-Version `16cadd78-004a-4884-bdae-35558fb67f7d`. Die neue Kostenstellenoperation und die Revisionsparameter waren in der öffentlich ausgelieferten API abrufbar. Die aktive Version wurde über das GitHub-Buildsignal und die Live-Signatur zugeordnet. Ein weiterer direkter Abgleich im Cloudflare-Dashboard war mangels Dashboardzugriff offen. [Produktionsbuild](https://dash.cloudflare.com/316372ca21ac3a5f10cf27971133dce6/workers/services/view/expenseflow/production/builds/dd162dbb-e2e5-4839-8f2f-05d18591341b).
+- Auf Supabase wurden die sieben Git-Migrationsversionen, beide erwarteten Trigger und gültige Revisionen lesend verifiziert. Die letzten Versionen sind `20261203150632` und `20261203150727`. Die Abnahme änderte keine Team-Konten, bestehenden Live-Abrechnungen, Migrationen oder Live-Konfigurationen. Anwendungscode und Produktionsbranch blieben auf dem Prüfcodestand.
+
+### 2. Funktionale Abnahme
+
+DHBW V10, Abschnitt 4, und der korrigierte Product Backlog wurden gegen die vorhandene Anforderungsmatrix abgeglichen. Der isolierte Stack führte die freigegebenen Anwendungskomponenten mit den sieben Migrationen aus. Neu ausgeführt wurden der Upgrade-Test, die SQL-Prüfungen, die fachlichen HTTP-Tests, 19 Python-Tests, vier Frontend-Komponententests und 38 Browserprüfungen. Vier doppelte Tablet-Prüfungen wurden planmäßig übersprungen. Der separate Prüfbranch enthält die zusätzlichen Testfälle und Dokumentation. [Erneuter CI-Gesamtlauf](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47635543262).
+
+### 3. Akzeptanzkriterien
+
+| Story | Technisch erfüllt | Beurteilung |
+| --- | ---: | --- |
+| US-01 Anmeldung | 3/3 | Hash, serverseitige Sperre, Inaktivitätsgrenze und Abmeldung belegt. Der offene Tab hat einen separaten Bedienungsmangel. |
+| US-02 Dienstreise | 3/4 | US-02.1 teilweise. Eine unverändert angezeigte Uhrzeit kann bei Bearbeitung zur Winterzeit einen anderen Zeitpunkt speichern. |
+| US-03 Belege | 4/4 | Reisedatum und Fahrkarten-Grenze, drei Dateiformate und Cent-Rundung im isolierten Stack geprüft. |
+| US-04 Pauschalen | 3/4 | US-04.1 teilweise. Die Serverberechnung an der Acht-Stunden-Grenze stimmt. Die Oberfläche kann beim Speichern die wirksame Dauer und damit die Pauschale verändern. |
+| US-05 Einreichung und Genehmigung | 5/5 | Fristen, Statusfolge, Rollen, Ablehnung, Verlauf und Revisionskonflikt geprüft. |
+| US-06 Buchhaltung und Finanzexport | 3/3 | Sichtbarkeit und Belege, Freigabe und Zurückweisung, einmalige Zuordnung zum Finanzexport und Betragsvergleich geprüft. |
+| US-07 Organisation | 4/4 | Konto, Kostenstelle, Initialpasswort, Eindeutigkeit, Hierarchie, Weiterleitung und aktives Administrationskonto geprüft. |
+| US-08 Auswertung | 3/3 | Summe je Kostenstelle und Kategorie, Freigabedatum, CSV und Filterwechsel geprüft. |
+| US-09 Datenschutz | 3/3 | Eigener JSON-Export, isolierte Löschkette einschließlich Datei, Aufbewahrung und Löschsperre belegt. Der produktive Cron-Nachweis steht aus. |
+| **Summe** | **31/33** | **Zwei teilweise erfüllte Kriterien aus demselben Datenintegritätsbefund.** |
+
+Der Kriterienstatus für jede Einzelanforderung steht in [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md). „Technisch erfüllt“ bezeichnet den isoliert verifizierten Anwendungsstand. 
+
+### 4. Nicht-funktionale Anforderungen
+
+| NFA | Ergebnis | Nachweis |
+| --- | --- | --- |
+| NFA-01 Deutsch, Desktop und Tablet | Technisch erfüllt | Deutsche Rollenoberflächen und Layoutprüfungen in Chromium, Firefox und WebKit. Geräteabnahme bleibt offen. |
+| NFA-02 REST und OpenAPI | Erfüllt | Öffentliche OpenAPI geladen. Neue Operationen und Revisionsparameter, lokale Schema- und Mediendatentypprüfungen bestanden. |
+| NFA-03 Verständliche serverseitige Validierung | Technisch erfüllt | Feld-, Termin-, Datei- und Workflow-Fehler in Modell-, SQL-, HTTP- und UI-Tests abgedeckt. Der fachliche Zeitfehler EF-REG-01 betrifft die Auswahl des Zeitpunkts vor dem API-Aufruf. |
+| NFA-04 Unter 1 s bei 300 Konten und 10.000 Abrechnungen | Teilweise nachgewiesen | 390 isolierte HTTP-Messungen, maximal 103 ms, 0 Fehler. Eine gleichwertige Messreihe auf einem isolierten Cloudflare-Ziel einschließlich Kaltstart steht aus. |
+
+Die 300 Konten sind gespeicherte Konten. Der Aufbau verwendete sechs gleichzeitig laufende Übersichtsclients und serielle Statuswechsel. Er umfasst 13 Gruppen mit je 30 vollständigen HTTP-Antworten. Die schnellste und langsamste Gruppe erreichten ein Maximum von 9 bzw. 103 ms. Die DB, REST-API und HTTP-Pfad wurden gemeinsam gemessen. Der Start erfolgte vor der ersten Messung. Die Hochschule nennt keine Anzahl gleichzeitiger Nutzer. Der Lauf vom 03.12. und der erneute Lauf nutzen dasselbe erweiterte Profil. Frühere Messreihen mit 180 bzw. 270 Proben lassen sich nur über ihre gemeinsamen Teilprofile vergleichen. [Messprotokoll des Integrationsjobs](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47635543262/job/146037717678).
+
+Eine Zusatzmessung mit lokalem workerd und isolierter Supabase läuft.
+
+### 5. End-to-End-Test
+
+Eigenes Szenario im isolierten Stack über vier getrennte Rollen-Sitzungen. Administration legte Kostenstelle und Mitarbeitendenkonto an. Der erste Login verlangte den Passwortwechsel. Ein 10-Stunden-Entwurf mit gestelltem Frühstück verwendete die gepflegten Sätze und ergab 10,80 € Pauschale. Drei Belege (JPG, PNG, PDF) wurden je mit 0, 7 und 19 Prozent verarbeitet. Die Reise wurde bearbeitet, eingereicht, mit Begründung zurückgewiesen, korrigiert, erneut eingereicht, genehmigt und durch die Buchhaltung nach bytegleichem Abruf aller drei Belege freigegeben. Eine Zurückweisung ohne Grund wurde abgewiesen. Das vollständige Statusprotokoll enthielt Zeitpunkte und Namen. Finanz-CSV und Auswertung ergaben 38,40 € inklusive MwSt-Anteile von 0,00 €, 0,70 € und 1,90 €. Die Auswertung folgte dem Freigabedatum. Der persönliche JSON-Export enthielt das eigene Konto. Die gesonderte Prüfung zur Zeitumstellung im selben Workflow löste den erwarteten roten Jobstatus aus. [Unabhängiger E2E- und Grenzfalllauf](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47635802536).
+
+### 6. Regressionstests
+
+| Früherer Befund oder Prüffokus | Frischer Nachweis |
+| --- | --- |
+| A-01 Organisation, Erstanmeldung | Kostenstelle, Benutzerkonto und notwendiger Passwortwechsel im isolierten Vollstack bestanden. |
+| A-02, A-05 sowie EF-UX-01/02 | Offenes Formular sperrt die Einreichung. Verwerfen-Warnung, erhaltene Eingabe und Einzelwirkung bei paralleler Speicherung/Einreichung bestätigt. |
+| A-03 Rollen und Eigenfreigabe | Zuständige Führungskraft erfolgreich. Falsche Zuständigkeit, Selbstgenehmigung und Selbstfreigabe im isolierten Stack abgewiesen. |
+| A-04 und EF-UX-06 | Der isolierte Echtzeittest auf diesem Prüfstand läuft. Die serverseitige Grenze wurde im früheren Echtzeitlauf belegt. |
+| Sitzungsablauf | Der DB-Grenztest und HTTP-Logout sind bestanden. Die bereits dargestellte Ansicht bleibt bei Inaktivität sichtbar, siehe EF-ABN-01. |
+| A-06 und EF-UX-05/09 | Vorherige Ergebnistabelle und CSV-Link werden nach Filteränderung entfernt. Export und Beschriftung wurden geprüft. |
+| A-07 und EF-UX-07/11 | Direkte Detailadresse, Reload, Rückwärtsnavigation und Fokus im kontrollierten Browsertest geprüft. |
+| A-08 bis A-10 | Feldmeldung, OpenAPI-Contract, verständliche Anmeldehinweise und Erfolgsmeldung bei Neuanlage geprüft. |
+| Einreichungsfristen, Filter und Suche | Zukunft und > sechs Monate im isolierten HTTP-Test abgelehnt. Filter und Zustandswechsel in der automatisierten Suite geprüft. Eine erneute Nutzung der Filter mit Team-Konten auf Live bleibt Teil der manuellen Abnahme. |
+| EF-UX-03/04/08/10/12 | Breitenmatrix ohne seitenweiten Überlauf und Formularfokus bestätigt. Echte Touch-Erreichbarkeit, lesbare Tabellen und künftige Pauschalensätze in einer angemeldeten Live-Sitzung stehen zur Geräteabnahme. |
+
+### 7. Sicherheit
+
+Lesende Zielprüfung mit RLS auf zwölf von zwölf Anwendungstabellen, null direkten CRUD-Freigaben für Clientrollen, null Ausführungsrechten der Clientrollen auf fünf geprüfte RPCs und privatem Beleg-Bucket. Isoliert wurden die Rollen-/Objektkontrollen über die API, fehlende Clientrechte bei der Data API, der tatsächliche Dateiabruf für Berechtigte, Sessions, Statuswechsel, parallele Revisionen sowie die Datei- und Datenlöschung einschließlich wiederholbarer Gateway-Fehler geprüft. Die Abhängigkeits- und Secret-Scans bestanden im frischen Lauf. Die Stichprobe ergab keinen bestätigten P0-Befund. Methodik, Einschränkungen und die Trennung von Konfigurations- und Wirksamkeitsnachweisen stehen im [Sicherheitsreview](SECURITY_REVIEW.md).
+
+### 8. Usability und Geräte
+
+Öffentliches Live-Frontend in Chromium, Firefox und WebKit mit fünf emulierten Viewports geprüft: Smartphone 390 × 844 und 844 × 390, Tablet 768 × 1.024 und 1.024 × 768, Laptop 1.366 × 768. Alle 15 Kombinationen luden die deutsche Anmeldung, meldeten die ungültige E-Mail lokal, blieben in der Fensterbreite und stellten die Anmeldung bei direkter Adresse, Reload und History-Navigation wieder her. In der Rolle-QA prüfte Chromium mit realem lokalen Backend außerdem die kontrollierte Navigation bei ungespeicherter Reisemaske. Die isolierte Layoutmatrix deckte zwölf Größen und vier Rollen ab, überwiegend mit synthetischen API-Antworten. Die physischen Geräte und angemeldete Live-Workflows bleiben ungetestet. [Öffentlicher Browserlauf](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47635897762).
+
+### 9. Projektdokumentation
+
+Anforderungsspezifikation, DoD, Matrix, Benutzeranleitung, Architekturdiagramm, Migrations- und Rückfallplan stimmen in den Kernpunkten überein. Veraltete Release-Freigaben in Projektstatus und Übergabe wurden aktualisiert. Der öffentliche Live-Nachweis, der isolierte Rollenablauf und offene Produktionsnachweise sind separat nachvollziehbar. Aus V10 außerhalb Abschnitt 4 bleiben der tatsächliche Dozentenzugriff sowie der vollständige Bewertungs- und Reengineering-Bericht nach Abschnitten 2 und 5 zu belegen. Im geprüften Repository war kein zusammenhängender Bericht mit ISO/IEC-25010/25023-Operationalisierung, identischem Vorher/Nachher-Messaufbau, drei begründeten Entwurfsmustern und Reflexion nachweisbar. Der Softwaretest bewertet die fachliche Umsetzung. Der Projektverantwortliche prüft die gesondert abgelegten Abgabeunterlagen und die Teambeiträge.
+
+### 10. Befunde und Risiken
+
+| ID und Einstufung | Modul, Rolle, Bezug | Reproduktion und Istzustand | Sollzustand und Maßnahme |
+| --- | --- | --- | --- |
+| **EF-REG-01 · P1 · bestätigt** | Reisebearbeitung, Mitarbeitende, US-02.1 und US-04.1 | Im isolierten Stack eine synthetische Reise ohne Übernachtung am 25.10.2026 mit der **zweiten** 02:30 Uhr (+01:00) bis 10:30 Uhr (+01:00) vorbereiten. Im Browser nur den Anlass ändern und speichern. Der ursprüngliche Beginn 01:30 UTC wurde zu 00:30 UTC. Acht Stunden wurden neun Stunden. Die rein lesende Gegenprobe mit den Sätzen der Ziel-DB ergab 0,00 € vor und 25,00 € nach dem Wechsel. [Browserprotokoll und Screenshots](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47635802536). | Unveränderte Zeitfelder erhalten ihre ursprünglichen Zeitpunkte. Bei Neuanlage oder bewusster Zeitänderung müssen die beiden Vorkommen einer lokalen Uhrzeit eindeutig auswählbar sein. Beide Offsets und eine reine Anlassänderung bis zur Pauschale erneut testen. |
+| **EF-ABN-01 · P2 · bestätigt in UI-Simulation** | Sitzung, alle Rollen, erweiterter Nachtest zu US-01.3 | Abrechnungsliste mit synthetischer API im Browser öffnen und die Zeit um 30 Minuten vorspulen. Die Reise blieb ohne Aktion sichtbar. Beim folgenden Klick wies die simulierte abgelaufene Sitzung den Prüfaufruf ab und die Anmeldung erschien. Der getrennte SQL-Grenztest bestätigt die serverseitige Inaktivitätsgrenze. [Browserprotokoll](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47636164254). | Nach Sitzungsablauf die sichtbare Datenansicht automatisch leeren und zur Anmeldung wechseln. Inaktivität über eine echte 30-Minuten-Sitzung auf einem physischen Gerät nachtesten. |
+| **EF-REG-02 · P3 · Dokumentation korrigiert** | Projektstatus und Übergabe, Betrieb, V10 Abschnitt 4.5 | Vor der Abnahme führten beide Dokumente den abgeschlossenen Merge und die beiden Migrationen als ausstehend. GitHub und Supabase zeigten den angewandten Release. | Status, Versionen und offene Nachweise führen. Die korrigierten Dokumente liegen auf dem Prüfbranch. |
+
+**Offene Nachweise:** Authentifizierter Live-Ablauf, physische Geräte, produktiver Aufbewahrungs-Cron, Zielperformance einschließlich Kaltstart und externe Studienabgabeunterlagen. Auf Live gab es keinen Lasttest, keine absichtliche Sperre eines Teamkontos und keine destruktiven Prüfungen. Die Stichprobe enthält keinen weiteren bestätigten P1 oder P0. Seltene Layout- und Bedienungsfragen bleiben freiwillige Verbesserungen oder Prüfaufgaben.
+
+### 11. Persönliche Abnahmecheckliste (ca. 40 Minuten)
+
+Vorbereiten: ein zusätzliches synthetisches Konto für den Sperrtest mit bereits geändertem Passwort, eine synthetische Führungskraft, ein Buchhaltungs- und ein Administrationskonto sowie je einen PDF-, JPG- und PNG-Beleg. Für die neu anzulegende Reiseperson eine eigene Personalnummer und E-Mail verwenden. Die fünf Team-Testkonten behalten ihre Zugangsdaten. Rollen in getrennten Browserprofilen oder auf getrennten Geräten öffnen. Den Startzeitpunkt der Sperre und die Reise-ID notieren. Nur den vereinbarten synthetischen Testbestand verwenden. Der Finanzexport erfasst alle gerade noch nicht exportierten Freigaben. Den Export deshalb mit der Gruppe abstimmen oder in der isolierten Testinstanz ausführen.
+
+| Test-ID | Benutzerrolle | Durchzuführende Aktion | Erwartetes Ergebnis | Bestanden | Bemerkung |
+| --- | --- | --- | --- | --- | --- |
+| M-01 Pflicht · Min. 0–3 | Separates Sperrtestkonto | Auf dem Smartphone fünfmal absichtlich ein falsches Passwort eingeben. Uhrzeit des fünften Versuchs notieren. Das richtige Passwort einmal sofort versuchen. | Verständliche Rückmeldung nach fünf Versuchen. Das richtige Passwort wird während der Sperre abgewiesen. | ☐ | Gerät, Browser, Sperrzeit |
+| M-02 Pflicht · Min. 3–8 | Administration | Am Laptop **Organisation → Kostenstelle anlegen**. Danach **Konto anlegen**, Kostenstelle und direkte Führungskraft zuordnen. In einem zweiten Profil mit dem neuen Konto anmelden und das Initialpasswort ändern. | Kostenstelle und Konto erscheinen. Fachmenüs werden erst nach dem Passwortwechsel geöffnet. | ☐ | Test-ID, Kostenstelle |
+| M-03 Pflicht · Min. 8–14 | Mitarbeitende | **Meine Abrechnungen → Neue Dienstreise**. Vergangenen Tag wählen, 08:00 bis 18:00 Uhr, Ziel und Anlass eintragen. Unter **Gestellte Mahlzeiten** Frühstück markieren. **Reise anlegen**. PDF, JPG und PNG mit 0, 7 und 19 Prozent Steuersatz hinzufügen. | Erfolgsmeldung, ein Entwurf, richtige Kategorie und Belegdateien. Pauschale = geltender Teilsatz minus 20 Prozent des Vollsatzes, mindestens null. Bruttobetrag = Netto + MwSt. | ☐ | Reise-ID, Beträge |
+| M-04 Pflicht · Min. 14–19 | Mitarbeitende | **Reisedaten bearbeiten**, Anlass ändern. Einreichen probieren, solange das Formular offen ist. Beim Wechsel zu **Mein Konto** die Verwerfen-Abfrage abbrechen. Speichern, Direktlink neu laden, Browser-Zurück und -Vorwärts prüfen, dann **Abrechnung einreichen**. | Offenes Formular sperrt das Einreichen. Abgebrochener Wechsel behält die Eingabe. Reise bleibt über die Adresse erreichbar. Eingereicht ist der gespeicherte Stand. | ☐ | Bei Bedarf Tablet quer verwenden |
+| M-05 Pflicht · frühestens Min. 16 | Separates Sperrtestkonto | Mindestens 15 volle Minuten nach dem fünften Fehlversuch auf dem Smartphone einmal mit dem richtigen Passwort anmelden. | Die Anmeldung funktioniert wieder. | ☐ | Zeitpunkt und Wartezeit |
+| M-06 Pflicht · Min. 19–25 | Vorgesetzte / Mitarbeitende | Auf dem Tablet **Postfach → Testreise**. Zurückweisung einmal ohne Begründung probieren, dann begründet zurückweisen. Als reisende Person im **Verlauf** lesen, Anlass korrigieren, speichern und erneut einreichen. | Leere Begründung wird abgewiesen. Begründung, Person und Zeit sind sichtbar. Die korrigierte Fassung erscheint erneut im Postfach. | ☐ | Tablet hoch und quer |
+| M-07 Pflicht · Min. 25–30 | Vorgesetzte / Buchhaltung | Vorgesetzte Person genehmigt. Als Buchhaltung **Postfach → Testreise** öffnen. Belege öffnen, Verlauf und Pauschale prüfen, **Zur Auszahlung freigeben** wählen. Bei einer eigenen Abrechnung auf die sichtbaren Aktionen achten. | Reihenfolge Zurückgewiesen → Eingereicht → Genehmigt → Freigegeben. Keine eigene Abrechnung lässt sich genehmigen oder freigeben. | ☐ | Belegdateien öffnen |
+| M-08 Pflicht · Min. 30–36 | Buchhaltung | **Auswertung und Export**. Auf den heutigen Tag der Freigabe filtern und CSV laden. Zeitraum ändern und Sichtbarkeit des Links prüfen. **Neuen Export erzeugen** und Zeile der Test-Personalnummer mit Kostenstelle, Gesamtbetrag und MwSt pro Satz abgleichen. | Auswertung folgt dem Freigabedatum. Alter Link verschwindet nach Filteränderung. Finanz-CSV stimmt centgenau. Derselbe Export ist erneut abrufbar, die Abrechnung erscheint in keinem weiteren Export. | ☐ | Exportkennung, Gesamtbetrag |
+| M-09 Pflicht · Min. 36–40 | Mitarbeitende / Administration | Auf Smartphone und Tablet **Meine Abrechnungen**, Suche und Statusfilter verwenden. Lesbarkeit, Fehlermeldungen und erreichbare Aktionsschaltflächen prüfen. Unter **Mein Konto** JSON laden, dann **Abmelden** und den Abrechnungslink öffnen. | Filter finden die Testreise. Felder, Beträge und Status sind lesbar. Das JSON enthält eigene Daten. Der direkte Link verlangt nach Abmeldung wieder eine Anmeldung. | ☐ | Gerät, Ausrichtung, Browser |
+| M-10 Optional · parallel | Separates funktionsfähiges Testkonto | In einem eigenen Browserprofil zu Beginn eine Abrechnung öffnen und 30 Minuten ohne Aktivität stehen lassen. Vor dem ersten Klick sichtbaren Inhalt notieren, danach eine neue geschützte Ansicht öffnen. | Der nächste geschützte Zugriff verlangt Anmeldung. Prüfen, ob der offene Tab bereits eigenständig zur Anmeldung gewechselt hat. | ☐ | Keine Sitzung für M-01 oder M-05 verwenden |
+| M-11 Pflichtnachtest · nach Korrektur | Mitarbeitende | Nur in isolierter Testinstanz die für EF-REG-01 vorbereitete Reise öffnen. Ausschließlich Anlass ändern und speichern. Uhrzeit, Pauschale und Exportbetrag vergleichen. | Der ursprüngliche Reisezeitpunkt und alle daraus berechneten Beträge bleiben erhalten. | ☐ | Verbindlicher Nachtest für die Freigabe |
+
+Die technischen Rollen-, SQL-, Storage-, Aufbewahrungs- und Abhängigkeitstests stehen im [Sicherheitsreview](SECURITY_REVIEW.md) und in der [Anforderungsmatrix](REQUIREMENTS_TRACEABILITY.md).
+
+### 12. Freigabeempfehlung
+
+**NO-GO für den aktuellen Abgabestand.** Die Oberfläche verändert im bestätigten Winterzeitfall einen zuvor gespeicherten Reisezeitpunkt und damit potenziell den Erstattungsbetrag. Die Projektfreigabe sollte nach Korrektur von EF-REG-01, erneutem Nachweis der betroffenen Kriterien sowie dem Nachweis der offenen Pflichtprüfungen geprüft werden. Der Projektverantwortliche trifft die endgültige Entscheidung nach seinem manuellen Abnahmelauf.
+
+## Frühere Teststände und Methoden
+
 Stand 30.11.2026. Alle Testfälle verwenden synthetische Daten. Ausgeführte Komponentenprüfungen belegen die jeweils getesteten Funktionen. Für die Abnahme der vollständigen Anwendung sind Build-, Laufzeit- und Integrationstests erforderlich.
 
 | Gegenstand und Bezug | Prüfung, Erwartung und Ergebnis | Status |
