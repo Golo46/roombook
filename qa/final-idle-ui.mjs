@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-const base = 'https://expenseflow.luz-bluemlein-24.workers.dev';
+const base = 'http://localhost:5173';
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, locale: 'de-DE' });

@@ -42,5 +42,10 @@ try {
   console.log('DST:', JSON.stringify({ startBefore: before.start_at, startAfter: after.start_at,
     minutesBefore: minutes(before), minutesAfter: minutes(after),
     centsBefore: cents(before), centsAfter: cents(after), purposeUpdated: after.purpose !== before.purpose }));
-  assert.equal(minutes(after), minutes(before), 'EF-REG-01: an unchanged journey time must be preserved');
+  assert.equal(minutes(before), 480);
+  assert.equal(cents(before), 0);
+  assert.equal(after.start_at, before.start_at, 'EF-REG-01: preserve stored start');
+  assert.equal(after.end_at, before.end_at, 'EF-REG-01: preserve stored end');
+  assert.equal(minutes(after), 480);
+  assert.equal(cents(after), 0);
 } finally { await browser.close(); }

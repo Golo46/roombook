@@ -1,8 +1,8 @@
 name: ExpenseFlow independent final scenario
 on:
   push:
-    branches: [qa/finale-abnahme-2026-12-06]
-    paths: [.github/workflows/final-independent.yml, 'qa/**']
+    branches: [fix/final-release-candidate]
+    paths: [.github/workflows/final-independent.yml, 'qa/**', 'frontend/**']
 permissions:
   contents: read
 jobs:
@@ -45,17 +45,20 @@ jobs:
           export EXPENSEFLOW_TEST_PUBLIC_KEY="$ef_public_key"
           export EXPENSEFLOW_E2E_PASSWORD="$(python -c 'from scripts.benchmark import BENCH_PASSWORD; print(BENCH_PASSWORD)')"
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/benchmark_seed.sql
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -c "insert into expenseflow.allowance_rates (valid_from, partial_cents, full_cents) values ('2026-10-25', 2500, 5000) on conflict (valid_from) do update set partial_cents=excluded.partial_cents, full_cents=excluded.full_cents;"
           npm install --no-audit --no-fund
           uv run uvicorn src.api:app --host 127.0.0.1 > "$RUNNER_TEMP/expenseflow-api.log" 2>&1 &
           npm run dev > "$RUNNER_TEMP/expenseflow-vite.log" 2>&1 &
           curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 http://localhost:5173/api/health
           e2e_status=0
           dst_status=0
+          idle_status=0
           uv run python -m qa.final_e2e || e2e_status=$?
           npx playwright install --with-deps chromium
           node qa/final-dst.mjs || dst_status=$?
-          echo "Independent E2E exit: $e2e_status, browser edit exit: $dst_status"
-          test "$e2e_status" -eq 0 -a "$dst_status" -eq 0
+          node qa/final-idle-ui.mjs || idle_status=$?
+          echo "Independent E2E exit: $e2e_status, browser edit exit: $dst_status, idle exit: $idle_status"
+          test "$e2e_status" -eq 0 && test "$dst_status" -eq 0 && test "$idle_status" -eq 0
       - uses: actions/upload-artifact@v6
         if: always()
         with:
