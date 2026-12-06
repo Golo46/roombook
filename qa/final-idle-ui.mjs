@@ -28,6 +28,7 @@ try {
   await title.waitFor();
   idleDeadlineReached = true;
   await page.clock.fastForward(30 * 60 * 1000 + 1000);
+  await title.waitFor({ state: 'hidden', timeout: 1000 }).catch(() => undefined);
   const remainsVisible = await title.isVisible();
   const automaticChecks = requestsAfterDeadline;
   // No data leaves this browser context: it fulfils every API request with synthetic data.

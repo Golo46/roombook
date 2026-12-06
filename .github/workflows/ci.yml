@@ -59,7 +59,7 @@ jobs:
           curl --fail --silent http://localhost:8787/ | grep -q '<title>ExpenseFlow</title>'
           curl --fail --silent http://localhost:8787/abrechnungen/neu | grep -q '<title>ExpenseFlow</title>'
           curl --fail --silent --head http://localhost:8787/ | grep -qi '^content-security-policy:'
-          if ! uv run python -m scripts.worker_acceptance; then
+          if ! uv run --no-sync python -m scripts.worker_acceptance; then
             tail -n 100 "$RUNNER_TEMP/expenseflow-worker.log"
             exit 1
           fi

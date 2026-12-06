@@ -330,18 +330,30 @@ function App() {
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    const previous = readSessionDeadline();
-    if (previous && previous.expiresAt <= Date.now()) {
-      if (previous.expiresAt > 0) setMessage(idleMessage);
-      setLoading(false);
-      return;
+    let alive = true;
+    let restoring = false;
+    function restoreVisibleSession() {
+      if (restoring || document.visibilityState === 'hidden') return;
+      restoring = true;
+      const previous = readSessionDeadline();
+      if (previous && previous.expiresAt <= Date.now()) {
+        if (previous.expiresAt > 0) setMessage(idleMessage);
+        setLoading(false);
+        return;
+      }
+      const startedAt = Date.now();
+      void api<Account>('/session').then(user => {
+        if (alive && attachSession(startedAt, previous)) setAccount(user);
+      }).catch((error: unknown) => {
+        if (alive && !(error instanceof ApiError && error.status === 401)) setMessage(showError(error));
+      }).finally(() => { if (alive) setLoading(false); });
     }
-    const startedAt = Date.now();
-    void api<Account>('/session').then(user => {
-      if (attachSession(startedAt, previous)) setAccount(user);
-    }).catch((error: unknown) => {
-      if (!(error instanceof ApiError && error.status === 401)) setMessage(showError(error));
-    }).finally(() => setLoading(false));
+    restoreVisibleSession();
+    document.addEventListener('visibilitychange', restoreVisibleSession);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', restoreVisibleSession);
+    };
   }, []);
 
   const endSession = useCallback((notice: string, invalidateOtherTabs = true) => {

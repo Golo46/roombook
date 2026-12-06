@@ -31,8 +31,10 @@ for (const engine of [chromium, firefox, webkit]) {
     await second.clock.install({ time: start });
     const sensitive = page => page.getByText(destination, { exact: true });
     const login = page => page.getByRole('heading', { name: 'Anmelden', exact: true });
+    await first.bringToFront();
     await first.goto(base);
     await sensitive(first).waitFor();
+    await second.bringToFront();
     await second.goto(base);
     await sensitive(second).waitFor();
     const before = counts.session;
@@ -62,6 +64,7 @@ for (const engine of [chromium, firefox, webkit]) {
     assert.equal(await sensitive(first).count(), 0);
     assert.equal(await sensitive(second).count(), 0);
     assert.equal(counts.session, before + 1);
+    await first.bringToFront();
     await first.reload();
     await login(first).waitFor();
     assert.equal(counts.session, before + 1, 'Reload after idle does not renew');
@@ -79,6 +82,21 @@ for (const engine of [chromium, firefox, webkit]) {
     assert.equal(await sensitive(first).count(), 0, 'A server-side 401 clears the workspace');
     await first.goForward({ waitUntil: 'domcontentloaded' });
     await login(first).waitFor();
+    const hidden = await context.newPage();
+    await hidden.addInitScript(() => {
+      let visibility = 'hidden';
+      Object.defineProperty(document, 'visibilityState', { get: () => visibility });
+      window.addEventListener('qa:show', () => {
+        visibility = 'visible';
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    });
+    const beforeHidden = counts.session;
+    await hidden.goto(base);
+    await hidden.getByText('ExpenseFlow wird geladen …', { exact: true }).waitFor();
+    assert.equal(counts.session, beforeHidden, 'Hidden initial navigation does not contact the session endpoint');
+    await hidden.evaluate(() => window.dispatchEvent(new Event('qa:show')));
+    await login(hidden).waitFor();
     console.log(engine.name(), 'automatic expiration, no background renewal, secondary-tab input, wake, reload, history, 401 and re-login passed');
   } finally { await browser.close(); }
 }

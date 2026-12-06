@@ -36,3 +36,7 @@ Der lokale Worker-Test in CI-Lauf 22 hat einen konkreten Aufbewahrungsfehler gez
 Der freigegebene Release aus PR #2 ist auf `main` und in Cloudflare veröffentlicht. Supabase bestätigt sieben angewandte Migrationen. Maßgeblich für die weitere Abnahme ist der [Abnahmebericht](TEST_REPORT.md#finale-softwareabnahme-am-06122026). Der Prüfbranch dient der dokumentierten Qualitätssicherung.
 
 Die Freigabeempfehlung lautet **NO-GO**. EF-REG-01 (P1) bestätigt den Datenintegritätsfehler beim Speichern einer Reise zur Winterzeit. Der Browser behält Kontodaten nach der serverseitigen Inaktivitätsgrenze in der bereits dargestellten Ansicht (EF-ABN-01, P2). Authentifizierter Live-Ablauf, physische Geräte, direkte Cloudflare-Cron-Ereignisse und Cloudflare-Zielmessung sind noch zu belegen. Die Verantwortlichen führen ihre manuelle Abnahme anhand der Checkliste im Testbericht durch.
+
+## Release Candidate in Prüfung
+
+Branch `fix/final-release-candidate` enthält den Stand der Abnahme und die Korrekturen für EF-REG-01 und EF-ABN-01. Der [isolierte Ausgangslauf](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47639071078) reproduzierte beide Fehler mit unverändertem Anwendungscode. Beim reinen Bearbeiten des Anlasses verschob sich der Start von 01:30 auf 00:30 UTC, mit 9 statt 8 Stunden und 25,00 statt 0,00 € Pauschale. Der simuliert inaktive Browser behielt seine geschützte Liste sichtbar. Die erneute technische Abnahme und die beiden Echtzeitprüfungen laufen. `main` und die Live-Daten wurden dafür nicht geändert.
