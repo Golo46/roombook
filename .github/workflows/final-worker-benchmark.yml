@@ -1,0 +1,55 @@
+name: ExpenseFlow isolated workerd benchmark
+on:
+  push:
+    branches: [qa/finale-abnahme-2026-12-06]
+    paths: [.github/workflows/final-worker-benchmark.yml]
+permissions:
+  contents: read
+jobs:
+  local-worker-benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - uses: astral-sh/setup-uv@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: ^3
+      - name: Build release assets and local Worker environment
+        env:
+          WORKERS_CI: '1'
+        run: |
+          bun install
+          test -s dist/index.html
+          test -e python_modules/fastapi/__init__.py
+
+      - name: Start disposable Supabase and load the benchmark fixture
+        run: |
+          supabase start > "$RUNNER_TEMP/expenseflow-worker-db.log"
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/benchmark_seed.sql
+      - name: Measure workerd with the disposable Supabase
+        run: |
+          ef_status="$(supabase status --env --output-format text 2>/dev/null || supabase status -o env)"
+          ef_key="$(printf '%s\n' "$ef_status" | sed -nE 's/^[[:space:]]*(export[[:space:]]+)?(SERVICE_ROLE_KEY|SECRET_KEY)="?([^"]+)"?$/\3/p' | head -n 1)"
+          test -n "$ef_key"
+          echo "::add-mask::$ef_key"
+          umask 077
+          printf 'SUPABASE_URL=http://127.0.0.1:54321\nSUPABASE_SECRET_KEY=%s\nAPP_ORIGIN=http://localhost:8787\n' "$ef_key" > .dev.vars
+          npx wrangler dev --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/expenseflow-workerd.log" 2>&1 &
+          trap 'rm -f .dev.vars' EXIT
+          if ! curl --noproxy '*' --fail --silent --retry 30 --retry-connrefused --retry-delay 1 http://localhost:8787/api/health; then
+            tail -n 30 "$RUNNER_TEMP/expenseflow-workerd.log"
+            exit 1
+          fi
+          uv run python -m qa.final_worker_benchmark
