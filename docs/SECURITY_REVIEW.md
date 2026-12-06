@@ -1,4 +1,25 @@
-# Sicherheitsprüfung vom 03.12.2026
+# Sicherheitsprüfung
+
+## Release Candidate am 06.12.2026
+
+Die Sitzungsprüfung im Kandidaten `cc0075c479d4a5693117048b6c164a42120d5508` beobachtet den auth-bestätigten Ablauf lokal und entfernt die geschützte React-Ansicht einschließlich ihrer Daten. Der Abgleich zwischen Tabs verwendet die lokale Sitzungsgeneration und den zuletzt bestätigten Ablaufzeitpunkt. Im Local Storage liegen weder Credentials noch fachliche Daten. Versteckte Tabs und das Aufwachen lösen keine automatische verlängernde Abfrage aus. Sobald ein geschützter Aufruf die serverseitige 401 liefert, werden die geschützte Ansicht und der lokale Status der Sitzung verworfen. Die Autorität über Ablauffrist, Widerruf, Admin-Deaktivierung, Passwortwechsel, Cookie und Kontosperre bleibt beim Server.
+
+Kontrollierte Browserzeit, eine reale 30-Minuten-Sitzung, die reale 15-Minuten-Kontosperre, die Rollenmatrix, Revisionskonflikte, Upload und tatsächliche Datei-Löschung wurden isoliert erneut geprüft. Die Abhängigkeits- und Git-Historienscans liefen im Kandidaten erneut ohne Befund. Der produktive Supabase Security Advisor meldete bei der lesenden Kontrolle den bekannten INFO-Eintrag zur RLS ohne öffentliche Policy im geschlossenen Schema. Der Produktions-Cron-RPC war zum geplanten UTC-Zeitpunkt in den bereits gelesenen Supabase-Logs erfolgreich. Die direkte Cloudflare-Invocation-ID bleibt als zusätzlicher Nachweis offen. Die Prüfung umfasst keine neuen produktiven Eingriffe. [Ergebnisse](TEST_REPORT.md#prüfung-des-release-candidate-am-06122026).
+
+## Nachprüfung am 06.12.2026
+
+| Prüfbereich | Beobachtung und Nachweis |
+| --- | --- |
+| Supabase produktiv, lesend | Zwölf von zwölf Anwendungstabellen mit RLS, null direkte Tabellenrechte für Clientrollen, null Ausführungsrechte für öffentliche Clientrollen auf fünf geprüfte RPCs. Die fünf RPCs sind dem serverseitigen Dienstkonto zugänglich. Der Beleg-Bucket ist privat. Der aktuelle Security Advisor meldete einen INFO-Eintrag zur RLS ohne öffentliche Policy. Der Performance Advisor meldete zwei INFO-Einträge zu Fremdschlüssel-Indexierung und einem ungenutzten Index. |
+| Wirksamkeit isoliert | Daten-API, fünf RPCs und Storage wiesen direkte Clientversuche im regulären Berechtigungsregressionstest ab. Rollen, Objektzuständigkeit, fremde Belege, Selbstgenehmigung/-freigabe und Bearbeitung im falschen Status wurden geprüft. Ein paralleler Speichern-/Einreichen-Aufruf gewann. Der zweite Aufruf erhielt den vorgesehenen Revisionskonflikt. |
+| Authentifizierung und Sitzung | Bcrypt und serverseitiger Ablauf sind durch DB- und HTTP-Tests belegt. Einheitliche öffentliche Fehlantworten und der Echtzeitlauf stehen im Testbericht. Der lokale Worker-Limiter griff. Ein Browser mit synthetischen Kontodaten hielt die sichtbare Ansicht nach simulierter Inaktivität bis zur nächsten Aktion offen (EF-ABN-01). Die Betriebsprüfung des produktiven Edge-Limits und eine zeitliche Kontounterscheidung bleiben offen. |
+| Eingabe- und Ausgabepfade | Statische Stichprobe zu strukturierten, parametrisierten RPC-Nutzlasten, serverseitig bestimmten Rollen/Beträgen, React-Textausgabe und CSV-Textneutralisierung. Reguläre negative Einheitstests und HTTP-Validierung erneut bestanden. Weitergehende SQL-, Browser- und Tabellenkalkulationsvarianten blieben außerhalb des Prüfumfangs. |
+| Upload, Aufbewahrung und Störungen | Dateitypen, Grenzwerte und Dateiabruf wurden im isolierten Stack geprüft. Eine Datei wurde vor der Löschung bytegleich ausgeliefert und nach der automatischen Bereinigung nicht mehr gefunden. Fehlerhafte Storage-Antworten blieben wiederholbar. Der neue lokale Worker-Test löste den Cron-Handler aus. Der Produktions-API-Log meldete am 06.12.2026 um 02:17:54 UTC HTTP 200 für den Aufbewahrungs-RPC. Die direkte Cloudflare-Cron-Historie und die tatsächliche produktive Datei-Löschung bleiben offen. Eine inhaltliche Schadsoftwareprüfung von Belegen liegt außerhalb dieses Nachweises. |
+| Abhängigkeiten und Geheimnisse | Die frischen CI-Scans meldeten keine bekannten Python-Lücken, keine Bun-Befunde im geprüften Bereich und keine erkannten Geheimnisse im geprüften Git-Verlauf. |
+
+Die Stichprobe ergab keinen bestätigten P0-Befund. Die Produktionsprüfungen blieben lesend und die Wirksamkeitsprüfungen liefen im isolierten Stack. [CI-Nachweise](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47635543262).
+
+## Frühere Sicherheitsprüfung vom 03.12.2026
 
 | Bereich | Befund und Korrektur | Nachweisstand |
 | --- | --- | --- |

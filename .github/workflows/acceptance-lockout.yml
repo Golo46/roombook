@@ -2,7 +2,7 @@ name: ExpenseFlow real-time lockout
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, fix/final-release-candidate]
     paths:
       - .github/workflows/acceptance-lockout.yml
       - scripts/lockout_check.py

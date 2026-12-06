@@ -2,7 +2,8 @@ name: ExpenseFlow checks
 
 on:
   push:
-    branches: [develop, main]
+    branches: [develop, main, fix/final-release-candidate]
+    paths-ignore: ['docs/**']
   pull_request:
     branches: [main]
     types: [opened, reopened, ready_for_review]
@@ -58,7 +59,7 @@ jobs:
           curl --fail --silent http://localhost:8787/ | grep -q '<title>ExpenseFlow</title>'
           curl --fail --silent http://localhost:8787/abrechnungen/neu | grep -q '<title>ExpenseFlow</title>'
           curl --fail --silent --head http://localhost:8787/ | grep -qi '^content-security-policy:'
-          if ! uv run python -m scripts.worker_acceptance; then
+          if ! uv run --no-sync python -m scripts.worker_acceptance; then
             tail -n 100 "$RUNNER_TEMP/expenseflow-worker.log"
             exit 1
           fi
@@ -125,6 +126,7 @@ jobs:
           export EXPENSEFLOW_E2E_PASSWORD="$(python -c 'from scripts.benchmark import BENCH_PASSWORD; print(BENCH_PASSWORD)')"
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/benchmark_seed.sql
           npm install --no-audit --no-fund
+          npm run typecheck
           uv run uvicorn src.api:app --host 127.0.0.1 > "$RUNNER_TEMP/expenseflow-api.log" 2>&1 &
           npm run dev > "$RUNNER_TEMP/expenseflow-vite.log" 2>&1 &
           curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 http://localhost:5173/api/health

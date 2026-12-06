@@ -1,3 +1,5 @@
+import { attachedSession, isCurrentSession, recordSessionActivity } from './session.ts';
+
 export type Role = 'employee' | 'supervisor' | 'accounting' | 'admin';
 export type Status = 'draft' | 'submitted' | 'approved' | 'released' | 'rejected';
 export type Category = 'transport' | 'lodging' | 'other' | 'allowance';
@@ -73,6 +75,8 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+  const sessionId = attachedSession();
+  const startedAt = Date.now();
   const multipart = data instanceof FormData;
   const options: RequestInit = { method, credentials: 'same-origin' };
   if (data !== undefined) {
@@ -81,7 +85,9 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
   }
   const response = await fetch(root + path, options);
   if (!response.ok) {
-    if (response.status === 401 && path !== '/session') window.dispatchEvent(new Event(sessionExpired));
+    if (response.status === 401 && isCurrentSession(sessionId) && !(path === '/session' && method === 'POST')) {
+      window.dispatchEvent(new Event(sessionExpired));
+    }
     const error = await response.json().catch(() => null);
     const detail = error?.detail;
     const fields: { field: string; message: string }[] = error?.fields ?? detail?.fields ?? [];
@@ -91,6 +97,9 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
     }).join(' ')
       : (typeof detail === 'string' ? detail : detail?.message) ?? 'Die Anfrage konnte nicht verarbeitet werden.';
     throw new ApiError(response.status, message, fields);
+  }
+  if (!(path === '/session' && (method === 'POST' || method === 'DELETE'))) {
+    recordSessionActivity(sessionId, startedAt);
   }
   return response.status === 204 ? undefined as T : response.json() as Promise<T>;
 }
@@ -124,8 +133,11 @@ export const timeLabel = (value: string) => dateTimeFormat.format(new Date(value
 export function berlinWallTime(value: string | Date) {
   const parts = Object.fromEntries(inputFormat.formatToParts(typeof value === 'string' ? new Date(value) : value)
     .map(({ type, value }) => [type, value]));
+  const fractional = typeof value === 'string'
+    ? /\.(\d{1,6})(?:Z|[+-]\d{2}:\d{2})$/i.exec(value)?.[1]?.padEnd(6, '0')
+    : undefined;
   return parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute + ':' +
-    parts.second + '.' + parts.fractionalSecond + '000';
+    parts.second + '.' + (fractional ?? parts.fractionalSecond + '000');
 }
 
 export function timeInput(value: string | Date) {
@@ -136,13 +148,49 @@ export function claimMutation(path: string, revision: Claim['revision']) {
   return revision == null ? path : path + '?revision=' + revision;
 }
 
-export function berlinIso(localValue: string) {
-  for (const offset of ['+02:00', '+01:00']) {
-    const input = localValue + ':00' + offset;
-    const parsed = new Date(input);
-    if (Number.isFinite(parsed.valueOf()) && timeInput(parsed) === localValue) return input;
+const offsetLabelFormat = new Intl.DateTimeFormat('de-DE', {
+  timeZone: 'Europe/Berlin', timeZoneName: 'long', year: 'numeric',
+});
+
+function offsetLabel(offset: number) {
+  const seconds = Math.abs(offset) / 1000;
+  const parts = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60];
+  if (seconds % 60) parts.push(seconds % 60);
+  return (offset < 0 ? '-' : '+') + parts.map(part => String(part).padStart(2, '0')).join(':');
+}
+
+export function berlinTimeOptions(localValue: string) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(localValue)) return [];
+  const wall = Date.parse(localValue + ':00Z');
+  if (!Number.isFinite(wall) || new Date(wall).toISOString().slice(0, 16) !== localValue) return [];
+
+  // Use Berlin's offsets on both sides of the requested wall time, then round-trip each candidate.
+  // The surrounding days lie on opposite sides of a Berlin offset transition when the time is ambiguous.
+  const day = 86_400_000;
+  const offsets = new Set([wall - day, wall, wall + day].map(reference =>
+    Date.parse(berlinWallTime(new Date(reference)).slice(0, 23) + 'Z') - reference));
+  return [...offsets].map(offset => ({ offset, instant: new Date(wall - offset) }))
+    .filter(({ instant }) => berlinWallTime(instant).slice(0, 19) === localValue + ':00')
+    .sort((a, b) => a.instant.valueOf() - b.instant.valueOf())
+    .map(({ offset, instant }) => {
+      const label = offsetLabel(offset);
+      const zone = offsetLabelFormat.formatToParts(instant).find(part => part.type === 'timeZoneName')?.value;
+      return {
+        value: label.length === 6 ? localValue + ':00' + label : instant.toISOString(),
+        label: (zone ? zone + ' · ' : '') + 'UTC' + label,
+      };
+    });
+}
+
+export function berlinIso(localValue: string, selected = '', original?: string) {
+  if (!selected && original && timeInput(original) === localValue) return original;
+  const options = berlinTimeOptions(localValue);
+  if (!options.length) {
+    throw new Error('Diese Uhrzeit existiert in Europe/Berlin nicht. Wähle eine andere Uhrzeit.');
   }
-  throw new Error('Die Uhrzeit existiert in der Zeitzone Europe/Berlin nicht. Prüfe die Zeitumstellung.');
+  if (options.length === 1) return options[0].value;
+  if (options.some(option => option.value === selected)) return selected;
+  throw new Error('Diese Uhrzeit kommt zweimal vor. Wähle die Sommer- oder Winterzeit aus.');
 }
 
 export function cents(value: FormDataEntryValue | null) {

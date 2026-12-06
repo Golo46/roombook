@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { api, ApiError, roleText, sessionExpired, showError, statusText, type Account, type Center, type Claim, type Summary } from './api';
 import { ClaimDetail, ClaimsTable, TripForm } from './claims';
 import { confirmDiscard, hasUnsavedChanges, useTrackedForm } from './forms';
+import { attachSession, attachedSession, detachSession, idleMilliseconds, readSessionDeadline, sessionActivity, sessionStorageKey } from './session';
 import { readRoute, routePath, type Page, type Route } from './navigation';
 import { AllowanceRates, Organization, Reports } from './organization';
 import './style.css';
@@ -29,7 +30,10 @@ function LoginPage({ onSession, message }: { onSession: (account: Account) => vo
     setBusy(true);
     setError('');
     try {
-      onSession(await api<Account>('/session', 'POST', { email: form.get('email'), password: form.get('password') }));
+      const startedAt = Date.now();
+      const account = await api<Account>('/session', 'POST', { email: form.get('email'), password: form.get('password') });
+      attachSession(startedAt);
+      onSession(account);
     } catch (failure) {
       setError(showError(failure));
       if (failure instanceof ApiError && failure.status === 401) {
@@ -136,7 +140,6 @@ function Workspace({ account, onSession, onEnd }: {
   const [listBusy, setListBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const lastActivity = useRef(Date.now());
   const heading = useRef<HTMLHeadingElement>(null);
   const historyLocation = useRef({
     index: Number(history.state?.expenseflowIndex ?? 0), path: window.location.pathname,
@@ -158,12 +161,9 @@ function Workspace({ account, onSession, onEnd }: {
   const allowedPage = navigation.includes(page);
 
   const handleFailure = useCallback((failure: unknown) => {
-    if (failure instanceof ApiError && failure.status === 401) {
-      onEnd('Die Sitzung ist abgelaufen. Bitte melde dich erneut an.');
-    } else {
-      setError(showError(failure));
-    }
-  }, [onEnd]);
+    // The API client invalidates the session only for the generation that made the request.
+    if (!(failure instanceof ApiError && failure.status === 401)) setError(showError(failure));
+  }, []);
 
   const reloadCenters = useCallback(async () => {
     setCenters(await api<Center[]>('/cost-centers'));
@@ -232,20 +232,6 @@ function Workspace({ account, onSession, onEnd }: {
   useEffect(() => {
     if (!creating && !account.must_change) heading.current?.focus();
   }, [account.must_change, creating, claimId, page]);
-
-  useEffect(() => {
-    function keepActive() {
-      if (Date.now() - lastActivity.current < 240_000) return;
-      lastActivity.current = Date.now();
-      void api<Account>('/session').catch(handleFailure);
-    }
-    document.addEventListener('pointerdown', keepActive);
-    document.addEventListener('keydown', keepActive);
-    return () => {
-      document.removeEventListener('pointerdown', keepActive);
-      document.removeEventListener('keydown', keepActive);
-    };
-  }, [handleFailure]);
 
   function navigate(destination: Route, newClaim?: Claim) {
     const path = routePath(destination);
@@ -335,25 +321,111 @@ function Workspace({ account, onSession, onEnd }: {
   </div>;
 }
 
+const idleMessage = 'Du wurdest nach 30 Minuten Inaktivität automatisch abgemeldet. Bitte melde dich erneut an.';
+const expiredMessage = 'Die Sitzung ist abgelaufen. Bitte melde dich erneut an.';
+
 function App() {
   const [account, setAccount] = useState<Account | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    void api<Account>('/session').then(setAccount).catch((error: unknown) => {
-      if (!(error instanceof ApiError && error.status === 401)) setMessage(showError(error));
-    }).finally(() => setLoading(false));
+    let alive = true;
+    let restoring = false;
+    function restoreVisibleSession() {
+      if (restoring || document.visibilityState === 'hidden') return;
+      restoring = true;
+      const previous = readSessionDeadline();
+      if (previous && previous.expiresAt <= Date.now()) {
+        if (previous.expiresAt > 0) setMessage(idleMessage);
+        setLoading(false);
+        return;
+      }
+      const startedAt = Date.now();
+      void api<Account>('/session').then(user => {
+        if (alive && attachSession(startedAt, previous)) setAccount(user);
+      }).catch((error: unknown) => {
+        if (alive && !(error instanceof ApiError && error.status === 401)) setMessage(showError(error));
+      }).finally(() => { if (alive) setLoading(false); });
+    }
+    restoreVisibleSession();
+    document.addEventListener('visibilitychange', restoreVisibleSession);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', restoreVisibleSession);
+    };
   }, []);
 
-  const endSession = useCallback((notice: string) => { setAccount(null); setMessage(notice); }, []);
+  const endSession = useCallback((notice: string, invalidateOtherTabs = true) => {
+    detachSession(invalidateOtherTabs);
+    setAccount(null);
+    setMessage(notice);
+  }, []);
+
   useEffect(() => {
-    function expireSession() {
-      endSession('Die Sitzung ist abgelaufen. Bitte melde dich erneut an.');
+    if (!account) return;
+    const id = attachedSession();
+    let timer: number | undefined;
+    let activityPending = false;
+
+    function checkDeadline() {
+      window.clearTimeout(timer);
+      const current = readSessionDeadline();
+      if (!current || current.id !== id || current.expiresAt === 0) {
+        endSession(expiredMessage, false);
+        return null;
+      }
+      const remaining = current.expiresAt - Date.now();
+      if (remaining <= 0) {
+        // Leave the timestamp so a reload can display the same inactivity notice.
+        endSession(idleMessage, false);
+        return null;
+      }
+      timer = window.setTimeout(checkDeadline, remaining);
+      return current;
     }
+
+    function onActivity(event: Event) {
+      const current = checkDeadline();
+      if (!current) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      if (!event.isTrusted || activityPending || current.expiresAt - Date.now() > idleMilliseconds - 60_000) return;
+      activityPending = true;
+      // This call is driven by real input. Waking or showing a tab only checks the local deadline.
+      void api<Account>('/session').catch(() => undefined).finally(() => { activityPending = false; });
+    }
+
+    function fromOtherTab(event: StorageEvent) {
+      if (event.key === sessionStorageKey || event.key === null) checkDeadline();
+    }
+
+    function expireSession() { endSession(expiredMessage); }
+
+    checkDeadline();
     window.addEventListener(sessionExpired, expireSession);
-    return () => window.removeEventListener(sessionExpired, expireSession);
-  }, [endSession]);
+    window.addEventListener(sessionActivity, checkDeadline);
+    window.addEventListener('storage', fromOtherTab);
+    window.addEventListener('pageshow', checkDeadline);
+    window.addEventListener('focus', checkDeadline);
+    document.addEventListener('visibilitychange', checkDeadline);
+    document.addEventListener('pointerdown', onActivity, true);
+    document.addEventListener('keydown', onActivity, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(sessionExpired, expireSession);
+      window.removeEventListener(sessionActivity, checkDeadline);
+      window.removeEventListener('storage', fromOtherTab);
+      window.removeEventListener('pageshow', checkDeadline);
+      window.removeEventListener('focus', checkDeadline);
+      document.removeEventListener('visibilitychange', checkDeadline);
+      document.removeEventListener('pointerdown', onActivity, true);
+      document.removeEventListener('keydown', onActivity, true);
+    };
+  }, [account, endSession]);
+
   if (loading) return <main className="login-shell"><p role="status">ExpenseFlow wird geladen …</p></main>;
   if (!account) return <LoginPage message={message} onSession={setAccount} />;
   return <Workspace account={account} onSession={setAccount} onEnd={endSession} />;

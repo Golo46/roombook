@@ -36,7 +36,7 @@ def main():
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            with httpx.Client(base_url=WORKER, headers={"Origin": WORKER}, trust_env=False) as client:
+            with httpx.Client(base_url=WORKER, headers={"Origin": WORKER}, trust_env=False, timeout=20) as client:
                 cron = client.get("/cdn-cgi/local/scheduled", params={"cron": "17 2 * * *", "format": "json"})
                 assert cron.is_success, f"Lokaler Cron: HTTP {cron.status_code}"
                 assert RPC_SEEN.wait(10), "Der konfigurierte Cron hat den Aufbewahrungs-RPC nicht aufgerufen."
