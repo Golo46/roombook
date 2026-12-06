@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { confirmDiscard, focusFirstField, useTrackedForm } from './forms';
 import {
-  api, berlinIso, berlinWallTime, categoryText, cents, claimMutation, dateLabel, money, showError, statusText, timeInput, timeLabel,
+  api, berlinIso, berlinTimeOptions, berlinWallTime, categoryText, cents, claimMutation, dateLabel, money, showError, statusText, timeInput, timeLabel,
   type Account, type Center, type Claim, type Meal, type Receipt, type Status, type Summary,
 } from './api';
 
@@ -30,7 +30,7 @@ function datesBetween(start: string, end: string) {
   if (!start || !end) return [];
   const current = new Date(start.slice(0, 10) + 'T00:00:00Z');
   const last = new Date(end.slice(0, 10) + 'T00:00:00Z');
-  if (end.slice(11) === '00:00') last.setUTCDate(last.getUTCDate() - 1);
+  if (/^00:00(?::00(?:\.0+)?)?$/.test(end.slice(11))) last.setUTCDate(last.getUTCDate() - 1);
   const days: string[] = [];
   while (current <= last && days.length < 31) {
     days.push(current.toISOString().slice(0, 10));
@@ -39,16 +39,43 @@ function datesBetween(start: string, end: string) {
   return days;
 }
 
+function BerlinTimeField({ label, name, local, selected, original, onChange, onSelect }: {
+  label: string; name: string; local: string; selected: string; original?: string;
+  onChange: (value: string) => void; onSelect: (value: string) => void;
+}) {
+  const options = berlinTimeOptions(local);
+  const originalMatches = Boolean(original && timeInput(original) === local);
+  const displayed = originalMatches
+    ? options.find(option => Math.floor(Date.parse(option.value) / 60_000) === Math.floor(Date.parse(original!) / 60_000))
+    : undefined;
+  const error = local && options.length === 0 && !originalMatches;
+  return <div>
+    <label>{label}<input name={name} type="datetime-local" value={local} required
+      aria-invalid={error || undefined} aria-describedby={error ? name + '-time-error' : undefined}
+      onChange={(event) => onChange(event.target.value)} /></label>
+    {error && <p id={name + '-time-error'} className="error">Diese Uhrzeit existiert in Europe/Berlin nicht. Wähle eine andere Uhrzeit.</p>}
+    {options.length > 1 && <label>{label.startsWith('Beginn') ? 'Zeitumstellung beim Beginn' : 'Zeitumstellung beim Ende'}
+      <select name={name + '_offset'} value={selected} onChange={(event) => onSelect(event.target.value)} required={!originalMatches}>
+        <option value="">{originalMatches ? 'Gespeicherte Zeit beibehalten' + (displayed ? ' (' + displayed.label + ')' : '') : 'Zeitvariante auswählen'}</option>
+        {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </label>}
+  </div>;
+}
+
 export function TripForm({ claim, centers, user, onSaved, onCancel }: {
   claim?: Claim; centers: Center[]; user: Account; onSaved: (claim: Claim) => void; onCancel: () => void;
 }) {
   const [start, setStart] = useState(claim ? timeInput(claim.start_at) : '');
   const [end, setEnd] = useState(claim ? timeInput(claim.end_at) : '');
+  const [startOffset, setStartOffset] = useState('');
+  const [endOffset, setEndOffset] = useState('');
   const [meals, setMeals] = useState<Record<string, Meal>>(claim?.meals ?? {});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const { formRef, updateDirty, saved, begin, finish, showFailure } = useTrackedForm();
-  const days = datesBetween(start, end);
+  const calendarEnd = claim && !endOffset && timeInput(claim.end_at) === end ? berlinWallTime(claim.end_at) : end;
+  const days = datesBetween(start, calendarEnd);
   useEffect(() => { focusFirstField(formRef.current); }, [formRef]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -59,7 +86,8 @@ export function TripForm({ claim, centers, user, onSaved, onCancel }: {
     setError('');
     try {
       const content = {
-        start_at: berlinIso(start), end_at: berlinIso(end), destination: form.get('destination'),
+        start_at: berlinIso(start, startOffset, claim?.start_at),
+        end_at: berlinIso(end, endOffset, claim?.end_at), destination: form.get('destination'),
         purpose: form.get('purpose'), cost_center: form.get('cost_center'), overnight: form.has('overnight'),
         meals: Object.fromEntries(days.filter((day) => meals[day]).map((day) => [day, meals[day]])),
       };
@@ -81,8 +109,10 @@ export function TripForm({ claim, centers, user, onSaved, onCancel }: {
         <option value="">Auswählen</option>{centers.filter((center) => center.active || center.code === claim?.cost_center)
           .map((center) => <option key={center.code} value={center.code}>{center.code} · {center.name}</option>)}
       </select></label>
-      <label>Beginn (deutsche Zeit)<input name="start_at" type="datetime-local" value={start} onChange={(event) => setStart(event.target.value)} required /></label>
-      <label>Ende (deutsche Zeit)<input name="end_at" type="datetime-local" value={end} onChange={(event) => setEnd(event.target.value)} required /></label>
+      <BerlinTimeField label="Beginn (deutsche Zeit)" name="start_at" local={start} selected={startOffset}
+        original={claim?.start_at} onChange={(value) => { setStart(value); setStartOffset(''); }} onSelect={setStartOffset} />
+      <BerlinTimeField label="Ende (deutsche Zeit)" name="end_at" local={end} selected={endOffset}
+        original={claim?.end_at} onChange={(value) => { setEnd(value); setEndOffset(''); }} onSelect={setEndOffset} />
     </div>
     <label>Anlass<textarea name="purpose" minLength={3} maxLength={200} defaultValue={claim?.purpose} required /></label>
     <label className="check"><input name="overnight" type="checkbox" defaultChecked={claim?.overnight} /> Reise mit Übernachtung</label>

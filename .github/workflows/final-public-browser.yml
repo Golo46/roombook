@@ -1,8 +1,6 @@
 name: ExpenseFlow public live browser
 on:
-  push:
-    branches: [qa/finale-abnahme-2026-12-06]
-    paths: [.github/workflows/final-public-browser.yml]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -21,4 +19,3 @@ jobs:
       - name: Observe the published app in fresh browser contexts
         run: |
           node --experimental-transform-types tests/final-public-browser.mts
-          node qa/final-idle-ui.mjs

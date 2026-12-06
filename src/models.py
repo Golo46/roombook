@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, field_serializer, field_validator, model_validator
 
 from .domain import berlin_local_time, normalized_email, password_size
 
@@ -97,6 +97,10 @@ class Trip(Input):
     @classmethod
     def localize(cls, value):
         return berlin_local_time(value)
+
+    @field_serializer("start_at", "end_at", when_used="json")
+    def serialize_instant(self, value: datetime) -> str:
+        return value.astimezone(UTC).isoformat()
 
     @model_validator(mode="after")
     def check_dates(self):

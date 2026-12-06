@@ -1,8 +1,8 @@
 name: ExpenseFlow isolated workerd benchmark
 on:
   push:
-    branches: [qa/finale-abnahme-2026-12-06]
-    paths: [.github/workflows/final-worker-benchmark.yml]
+    branches: [fix/final-release-candidate]
+    paths: [.github/workflows/final-worker-benchmark.yml, 'worker.py', 'src/**']
 permissions:
   contents: read
 jobs:

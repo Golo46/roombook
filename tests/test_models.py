@@ -1,5 +1,5 @@
 import unittest
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
@@ -46,6 +46,28 @@ class TestInputValidation(unittest.TestCase):
         ]:
             with self.subTest(extra=extra), self.assertRaises(ValidationError):
                 Trip.model_validate(TRIP | extra)
+
+    def test_travel_serialization_keeps_fold_and_microseconds(self):
+        for start, expected in (
+            ("2026-10-25T02:30:00+02:00", "2026-10-25T00:30:00+00:00"),
+            ("2026-10-25T02:30:00+01:00", "2026-10-25T01:30:00+00:00"),
+            ("2026-10-25T01:30:00.100001Z", "2026-10-25T01:30:00.100001+00:00"),
+            ("1890-01-01T09:06:32Z", "1890-01-01T09:06:32+00:00"),
+        ):
+            with self.subTest(start=start):
+                end = (datetime.fromisoformat(start).astimezone(UTC) + timedelta(hours=8)).isoformat()
+                trip = Trip.model_validate(TRIP | {"start_at": start, "end_at": end})
+                self.assertEqual(trip.model_dump(mode="json")["start_at"], expected)
+                self.assertEqual(trip.model_dump(mode="json")["end_at"], end)
+
+    def test_elapsed_limit_across_both_clock_transitions(self):
+        for start, end in (
+            ("2026-03-29T01:30:00+01:00", "2026-03-29T10:30:00+02:00"),
+            ("2026-10-25T01:30:00+02:00", "2026-10-25T08:30:00+01:00"),
+        ):
+            with self.subTest(start=start):
+                trip = Trip.model_validate(TRIP | {"start_at": start, "end_at": end})
+                self.assertEqual(trip.end_at.astimezone(UTC) - trip.start_at.astimezone(UTC), timedelta(hours=8))
 
     def test_receipt_uses_cent_amounts_and_allowed_vat_rates(self):
         valid = {"receipt_date": "2026-03-29", "category": "transport", "gross_cents": 1234, "vat_rate": 19}

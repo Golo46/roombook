@@ -53,12 +53,17 @@ jobs:
           e2e_status=0
           dst_status=0
           idle_status=0
+          time_status=0
+          session_status=0
           uv run python -m qa.final_e2e || e2e_status=$?
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox webkit
           node qa/final-dst.mjs || dst_status=$?
           node qa/final-idle-ui.mjs || idle_status=$?
+          node qa/final-time-cases.mjs || time_status=$?
+          node qa/final-idle-browser.mjs || session_status=$?
           echo "Independent E2E exit: $e2e_status, browser edit exit: $dst_status, idle exit: $idle_status"
-          test "$e2e_status" -eq 0 && test "$dst_status" -eq 0 && test "$idle_status" -eq 0
+          echo "Berlin variants exit: $time_status, browser idle variants exit: $session_status"
+          test "$e2e_status" -eq 0 && test "$dst_status" -eq 0 && test "$idle_status" -eq 0 && test "$time_status" -eq 0 && test "$session_status" -eq 0
       - uses: actions/upload-artifact@v6
         if: always()
         with:
