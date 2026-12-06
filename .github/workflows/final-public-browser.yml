@@ -21,3 +21,4 @@ jobs:
       - name: Observe the published app in fresh browser contexts
         run: |
           node --experimental-transform-types tests/final-public-browser.mts
+          node qa/final-idle-ui.mjs
