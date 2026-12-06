@@ -8,7 +8,7 @@
 - Befehle `uv sync`, `npm install`, `supabase start`, `supabase migration up --local`, `uv run --env-file .env uvicorn src.api:app`, `npm run dev`, `npm run build` und `uv run python -m unittest discover -s tests`. Für den Worker `uv run pywrangler dev --port 8787`.
 - Runtime-Variablen und Dashboard-Werte in `DEPLOYMENT.md`. Prüfungen und Befunde in `TEST_REPORT.md`, technische Gründe in `DECISIONS.md`.
 
-## Fortsetzung der Nachbearbeitung vom 03.12.2026
+## Historische Nachbearbeitung vom 03.12.2026
 
 Die Änderungen liegen auf `develop` im [Entwurfs-PR #2](https://github.com/luzBluemlein/ExpenseFlow/pull/2). [CI-Lauf 17](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47085005613) bestätigte den Code-Stand `c0c0ef1e03e7d424ab6145b54afbd6163c9cc3d6`. Die nachfolgende Tabelle hält geprüfte Korrekturen und offene Abnahmen fest.
 
@@ -23,7 +23,7 @@ Die Änderungen liegen auf `develop` im [Entwurfs-PR #2](https://github.com/luzB
 
 Die früheren Baseline-Nachweise, der neue Prüfstand und die übrigen offenen Nachweise stehen in `TEST_REPORT.md` und `SECURITY_REVIEW.md`.
 
-## Laufende Freigabeprüfung
+## Historische Freigabeprüfung vom 03.12.2026
 
 Der separate [Echtzeittest aus Abschnitt 4](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47119093864) ist bestanden. Das isolierte Konto wurde nach genau fünf Fehlversuchen gesperrt. Das richtige Passwort wurde 11,7 Sekunden vor Ablauf abgelehnt und nach 900,7 Sekunden angenommen. Sperrende, Zählerrücksetzung, administrative Deaktivierung und Sitzungswiderruf sind nachgewiesen. Dieselbe serverseitige Sperrlogik gilt für den aktuell vorbereiteten Release. Die öffentliche Oberfläche zählt ausschließlich die im Formular beobachteten Fehlantworten.
 
@@ -31,8 +31,8 @@ Die normale CI führt die isolierte Releaseprüfung mit `uv run python -m script
 
 Der lokale Worker-Test in CI-Lauf 22 hat einen konkreten Aufbewahrungsfehler gezeigt. Die Python-Laufzeit ruft `scheduled(controller, env, ctx)` auf, während der bisherige Handler nur den Controller annahm. Nach der Korrektur bestätigte CI-Lauf 23 Trigger und Login-Limit im lokalen Worker.
 
-### Aktueller Abnahmestand
+## Abnahme am 06.12.2026
 
-[CI-Lauf 23](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47123226909) bestätigte den technischen Stand `4a1f7a30ac64d4dc1d92099e4d508d933763ca7f`. Der Cron-Trigger, das lokale Cloudflare-Limit, der Upgrade-Test mit Altbestand, die Rollenmatrix und die tatsächliche Beleglöschung sind überprüft. Die [Anforderungsmatrix](REQUIREMENTS_TRACEABILITY.md) erfasst 33 bestandene Hochschulkriterien sowie drei vollständig und eine teilweise nachgewiesene NFA.
+Der freigegebene Release aus PR #2 ist auf `main` und in Cloudflare veröffentlicht. Supabase bestätigt sieben angewandte Migrationen. Maßgeblich für die weitere Abnahme ist der [Abnahmebericht](TEST_REPORT.md#finale-softwareabnahme-am-06122026). Der Prüfbranch dient der dokumentierten Qualitätssicherung.
 
-Offen sind die physische Geräteabnahme durch die Gruppe, der Ziel-Worker-Smoke-Test, die NFA-04-Messung mit Kaltstart am Ziel und die Bestätigung von Backup und Wiederherstellung vor dem Release. Die beiden produktiven Supabase-Migrationen, der Merge nach `main` und das damit ausgelöste Cloudflare-Deployment benötigen weiterhin die gemeinsame Freigabe.
+Die Freigabeempfehlung lautet **NO-GO**. EF-REG-01 (P1) bestätigt den Datenintegritätsfehler beim Speichern einer Reise zur Winterzeit. Der Browser behält Kontodaten nach der serverseitigen Inaktivitätsgrenze in der bereits dargestellten Ansicht (EF-ABN-01, P2). Authentifizierter Live-Ablauf, physische Geräte, direkte Cloudflare-Cron-Ereignisse und Cloudflare-Zielmessung sind noch zu belegen. Die Verantwortlichen führen ihre manuelle Abnahme anhand der Checkliste im Testbericht durch.
