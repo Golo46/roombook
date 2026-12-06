@@ -1,5 +1,11 @@
 # Sicherheitsprüfung
 
+## Release Candidate am 06.12.2026
+
+Die Sitzungsprüfung im Kandidaten `cc0075c479d4a5693117048b6c164a42120d5508` beobachtet den auth-bestätigten Ablauf lokal und entfernt die geschützte React-Ansicht einschließlich ihrer Daten. Der Abgleich zwischen Tabs verwendet die lokale Sitzungsgeneration und den zuletzt bestätigten Ablaufzeitpunkt. Im Local Storage liegen weder Credentials noch fachliche Daten. Versteckte Tabs und das Aufwachen lösen keine automatische verlängernde Abfrage aus. Sobald ein geschützter Aufruf die serverseitige 401 liefert, werden die geschützte Ansicht und der lokale Status der Sitzung verworfen. Die Autorität über Ablauffrist, Widerruf, Admin-Deaktivierung, Passwortwechsel, Cookie und Kontosperre bleibt beim Server.
+
+Kontrollierte Browserzeit, eine reale 30-Minuten-Sitzung, die reale 15-Minuten-Kontosperre, die Rollenmatrix, Revisionskonflikte, Upload und tatsächliche Datei-Löschung wurden isoliert erneut geprüft. Die Abhängigkeits- und Git-Historienscans liefen im Kandidaten erneut ohne Befund. Der produktive Supabase Security Advisor meldete bei der lesenden Kontrolle den bekannten INFO-Eintrag zur RLS ohne öffentliche Policy im geschlossenen Schema. Der Produktions-Cron-RPC war zum geplanten UTC-Zeitpunkt in den bereits gelesenen Supabase-Logs erfolgreich. Die direkte Cloudflare-Invocation-ID bleibt als zusätzlicher Nachweis offen. Die Prüfung umfasst keine neuen produktiven Eingriffe. [Ergebnisse](TEST_REPORT.md#prüfung-des-release-candidate-am-06122026).
+
 ## Nachprüfung am 06.12.2026
 
 | Prüfbereich | Beobachtung und Nachweis |

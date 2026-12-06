@@ -14,7 +14,13 @@ Der transaktionale Datenbanktest lief im vorgesehenen Supabase-Projekt und in Gi
 
 Die Baseline-Ergebnisse unten beziehen sich auf den jeweiligen früheren Stand. Die Änderungen aus dem Gruppenfeedback betreffen insbesondere US-01.2, US-05.1, US-05.5, US-07.2, US-07.3, US-08.3 und NFA-01 bis NFA-03. Die neuen Prüfungen und der aktuelle Abnahmestand stehen im [Testbericht](TEST_REPORT.md) und im [Sicherheitsreview](SECURITY_REVIEW.md).
 
-## Technische Abnahme am 06.12.2026
+## Stand des Release Candidate am 06.12.2026
+
+Der Kandidat `cc0075c479d4a5693117048b6c164a42120d5508` behebt EF-REG-01. In der Browserprüfung blieben beide gespeicherten Zeitpunkte nach einer reinen Änderung am Anlass unverändert. Die feste Winterzeit-Reise blieb acht Stunden lang und ergab 0,00 € Pauschale. Varianten, Zeitzonen, Bearbeitungen und Rollenablauf wurden nachgeprüft. US-02.1 und US-04.1 sind für den Kandidaten technisch erfüllt. Der Zustand der bereits veröffentlichten Version ist unten historisch erhalten.
+
+US-01.3 ist im Kandidaten einschließlich automatischer Bereinigung der Oberfläche geprüft. **33/33 Akzeptanzkriterien sind technisch erfüllt**, **3/4 NFA vollständig nachgewiesen**. NFA-04 bleibt bis zu einer isolierten Cloudflare-Zielmessung einschließlich Kaltstart teilweise nachgewiesen. Angemeldeter Live-Test, physische Geräte und direkter Cloudflare-Cron-Nachweis sind eigene Freigabepunkte. [Kandidatenprüfung](TEST_REPORT.md#prüfung-des-release-candidate-am-06122026).
+
+## Historische Abnahme des veröffentlichten Stands am 06.12.2026
 
 DHBW V10 Abschnitt 4 und Product Backlog sind die Referenz. Die vorhandenen Einzelprüfungen wurden im qualifizierten isolierten Lauf erneut ausgeführt und um eigenständige Gegenproben ergänzt. US-02.1 und US-04.1 gelten wegen EF-REG-01 als teilweise erfüllt. 31 von 33 Funktionskriterien sind technisch bestätigt. Die angemeldeten Live-Abläufe, physischen Geräte, direkte Cloudflare-Cron-Ereignisse und NFA-04-Zielmessung bleiben offen. [Aktueller Abnahmebericht](TEST_REPORT.md#finale-softwareabnahme-am-06122026).
 

@@ -12,3 +12,7 @@ Stand 06.12.2026. Maßgeblich ist Abschnitt 4 der DHBW-Spezifikation V10. Der ve
 ## Finale Abnahme
 
 Die Abnahme am 06.12.2026 ergab 31 von 33 technisch bestätigten Akzeptanzkriterien und drei von vier technisch erfüllte NFAs. Die Empfehlung lautet **NO-GO** wegen EF-REG-01. Bei einem bestimmten Reisezeitpunkt am Tag der Winterzeitumstellung kann allein eine Änderung des Reiseanlasses die Abwesenheit und den Erstattungsbetrag ändern. Der geprüfte Anwendungscode und die Live-Konfiguration sind unverändert. Die Nachweise stehen in [TEST_REPORT.md](TEST_REPORT.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) und [SECURITY_REVIEW.md](SECURITY_REVIEW.md). Die Entscheidung des Projektverantwortlichen folgt nach seiner persönlichen Abnahme.
+
+## Release Candidate und Freigabe
+
+Geprüfter Kandidat `cc0075c479d4a5693117048b6c164a42120d5508` auf `fix/final-release-candidate`. Die bestätigten Fehler EF-REG-01 und EF-ABN-01 sind für diesen Kandidaten korrigiert und isoliert nachgeprüft. Die Empfehlung lautet **CONDITIONAL GO**. Der Produktionsstand blieb unverändert. Eine kontrollierte Freigabe sowie der authentifizierte Live- und Geräte-Nachweis und der Cloudflare-Zielnachweis stehen aus. [Kandidatenprüfung](TEST_REPORT.md#prüfung-des-release-candidate-am-06122026).

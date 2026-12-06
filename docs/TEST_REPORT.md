@@ -2,8 +2,6 @@
 
 ## Prüfung des Release Candidate am 06.12.2026
 
-**Zwischenstand im Pull Request #4.**
-
 **Kandidat:** `cc0075c479d4a5693117048b6c164a42120d5508` auf `fix/final-release-candidate`. Der Ausgangsstand war Produktionscommit `6c4d7d3dd91122ea1f3713fd4f78f8dbd6d3ee14` mit identischem Anwendungsbaum aus `develop`. Die Ergänzungen des Prüfbranches wurden übernommen. Die historische NO-GO-Entscheidung weiter unten bezieht sich auf diesen veröffentlichten Stand.
 
 ### Reproduktion, Ursache und Korrektur
@@ -25,8 +23,8 @@
 
 ### Technische Ergebnisse
 
-- 75 einzeln gezählte Prüfungen bestanden. Der Echtzeit-Sitzungsablauf läuft noch. Die vier ausgelassenen Playwright-Ausführungen sind gekennzeichnete Tablet-Doppelungen. Die zwei erwarteten Fehlschläge der Fehlerreproduktion zählen zum Ausgangsstand.
-- Die kontrollierten Browserfälle bestanden. Der echte 30-Minuten-Lauf wartet auf den Ablauf der Frist. [Isolierter 30-Minuten-Lauf](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47639996314). Der [15-Minuten-Echtzeitlauf](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47639696948) bestätigte Login-Sperre nach fünf Fehlern, Ablehnung 11,7 s vor Ablauf, Freigabe nach 900,7 s und unabhängigen administrativen Widerruf.
+- 76 einzeln gezählte Prüfungen bestanden, 0 im abschließenden Lauf fehlgeschlagen. Gezählt sind 21 Python-, 5 Frontend- und 38 reguläre Browserfälle sowie 10 gezielte Browser-/Geschäftsprozessfälle und 2 Echtzeitläufe. Vier duplizierte Playwright-Fälle wurden planmäßig übersprungen. Vier Prüfgruppen stehen aus: isolierte Cloudflare-Zielmessung, direkte Cron-Invocation, angemeldeter Live-Test und physische Geräte. Die TypeScript-, SQL-, API-, OpenAPI-, Storage-, Worker- und Sicherheitsprüfungen liefen zusätzlich grün. Die vier ausgelassenen Playwright-Ausführungen sind gekennzeichnete Tablet-Doppelungen. Die zwei erwarteten Fehlschläge der Fehlerreproduktion zählen zum Ausgangsstand.
+- Der Browser entfernte nach 1.800 s ohne Eingabe die geschützte Ansicht und zeigte die deutsche Sitzungsmeldung. Der Server lehnte den alten Cookie mit HTTP 401 ab. Der Runner zählte während der Wartezeit keine Hintergrundanfragen. Die geschützte Ansicht blieb nach erneutem Laden verborgen. [Isolierter 30-Minuten-Lauf](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47639996314). Der [15-Minuten-Echtzeitlauf](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47639696948) bestätigte Login-Sperre nach fünf Fehlern, Ablehnung 11,7 s vor Ablauf, Freigabe nach 900,7 s und unabhängigen administrativen Widerruf.
 - **Performance.** Das 390er-Messprofil mit 300 gespeicherten Konten, 10.000 Abrechnungen, bis zu sechs parallelen Übersichtsabfragen und seriellen Statuswechseln wurde isoliert wiederholt. Der lokale Worker gegen isolierte Supabase erreichte maximal **149 ms** bei null Fehlern. Mediane je Vorgang lagen zwischen 14 und 80 ms, P95 zwischen 20 und 127 ms und P99 zwischen 27 und 144 ms. Die separate API-Messreihe erreichte maximal **93 ms** bei null Fehlern. Die Netzwerklatenz, Kaltstarts und Managed PostgreSQL einer isolierten Cloudflare-Zielumgebung bleiben offen. Für das verbundene Supabase-Projekt waren keine separaten Branch-Datenbanken verfügbar. Eine geeignete isolierte Cloudflare-Testumgebung war nicht zugänglich. Version-URLs übernehmen Ressourcen der zugehörigen Version und sind nur bei getrennter Datenbank für diesen Lasttest geeignet. [Worker-Profil](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47639696993) · [API, Build und Security](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47641196308).
 - **Cron.** Der eingecheckte UTC-Zeitplan ist `17 2 * * *`. Der lokale Worker führte den Scheduled Handler aus. Die isolierte Löschkette bestätigte Dateiabruf, Löschung und einen Wiederholungsfall. Supabase meldete produktiv am 06.12.2026 um 02:17:54 UTC HTTP 200 für `POST /rest/v1/rpc/ef_retention`. Der direkte Cloudflare-Eintrag zur konkreten Invocation und die Live-Löschung bleiben offen. Für den Nachweis genügen der passende erfolgreiche Scheduled-Eintrag mit UTC-Zeit, Worker-Version und Request-/Invocation-ID aus **Workers & Pages → expenseflow → Settings → Trigger Events → View events** bzw. Workers Logs.
 - **Sicherheit.** Die lokalen Rollen-, Storage-, Authentifizierungs- und Delete-Regressionen, Abhängigkeits- und Git-Historienscans wurden erneut ausgeführt. Die sitzungsbezogene Frontend-Synchronisation speichert lediglich Kennung der lokalen Generation und Zeitgrenze. Testzugänge, Cookies und Fachdaten gehören zu den externen Server-/Browser-Sitzungen. Die technische Prüfung änderte keine Team-Konten, Live-Daten oder Cloudflare-Einstellungen.
@@ -52,7 +50,7 @@ Technische Berechtigungs-, Speicher-, Last- und Cron-Details stehen in den autom
 
 ### Freigabeempfehlung
 
-Die abschließende Empfehlung folgt mit dem Nachweis aus dem Echtzeitlauf. Die Freigabe für Merge und damit ausgelöstem Cloudflare-Deployment ist separat erforderlich. Der frühere veröffentlichte Worker bleibt bis dahin aktiv. Der Kandidat enthält keine neue Datenbankmigration.
+**CONDITIONAL GO**. Beide Fehlerkorrekturen sind isoliert bestätigt. Für den produktiven Abschluss sind der autorisierte Rollout, der angemeldete Live- und Geräte-Nachweis sowie die ausstehenden Cloudflare-Nachweise erforderlich. Die Freigabe für Merge und damit ausgelöstem Cloudflare-Deployment ist separat erforderlich. Der frühere veröffentlichte Worker bleibt bis dahin aktiv. Der Kandidat enthält keine neue Datenbankmigration.
 
 ## Finale Softwareabnahme am 06.12.2026
 

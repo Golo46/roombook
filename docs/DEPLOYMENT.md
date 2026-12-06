@@ -2,6 +2,16 @@
 
 Der Code enthält die Build- und Worker-Konfiguration für den Ziel-Worker.
 
+## Release Candidate vom 06.12.2026
+
+Betrifft `cc0075c479d4a5693117048b6c164a42120d5508` aus `fix/final-release-candidate`. Diese Version korrigiert Reisezeitpunkte und den Frontend-Sitzungsablauf. Die sieben bestehenden Migrationen und der REST-Vertrag bleiben bestehen. Die UTC-Weitergabe nutzt die vorhandenen `timestamptz`-Felder. Daher ist für diesen Release **kein produktiver Datenbanklauf erforderlich**.
+
+1. Vor dem Release den PR-Head, die grünen Checks und die aktive Cloudflare-Version abgleichen. Bisherige Version `16cadd78-004a-4884-bdae-35558fb67f7d` zum ursprünglichen Merge `6c4d7d3dd91122ea1f3713fd4f78f8dbd6d3ee14` als Bezug für den Rückfall verifizieren. [Bisheriger Build](https://dash.cloudflare.com/316372ca21ac3a5f10cf27971133dce6/workers/services/view/expenseflow/production/builds/dd162dbb-e2e5-4839-8f2f-05d18591341b).
+2. Nach expliziter Freigabe Merge nach `main` und das automatische Deployment anhand der neuen Cloudflare-Version und des Merge-Commits nachverfolgen. Die öffentlichen Endpunkte und die Anmeldung per Live-Smoke prüfen.
+3. Mit den eigens freigegebenen Konten im abgestimmten synthetischen Bestand durch alle Rollen prüfen. Start- und Endzeit sowie Pauschale der Winterzeit-Reise vor und nach einer reinen Anlassänderung vergleichen. Für die automatische Abmeldung und die Sperrprüfung getrennte Profile verwenden. Finanzexport vor Ausführung mit der Gruppe abstimmen. [40-Minuten-Checkliste](TEST_REPORT.md#persönliche-abnahme-des-release-candidate-ca-40-minuten).
+4. Für den Cron `17 2 * * *` die direkte Scheduled-Invocation per **Workers & Pages → expenseflow → Settings → Trigger Events → View events** oder Workers Logs mit UTC-Zeit, Erfolg und Invocation-ID dokumentieren. Mit dem Supabase-RPC-Eintrag abgleichen. Die Staging-Performance nur mit einer getrennten Cloudflare- und Supabase-Umgebung prüfen. [Cloudflare-Dokumentation](https://developers.cloudflare.com/workers/configuration/cron-triggers/#view-past-events).
+5. Bei einem Fehler den vorherigen bestätigten Worker-Stand wieder aktivieren, den Zeitstempel erfassen und Startseite, Gesundheitsroute und Anmeldung erneut verifizieren. Die beiden bekannten Abnahmebefunde gehören zum alten Worker. Die DB-Konfiguration und die bestehende Migrationshistorie verbleiben auf dem bisherigen Stand.
+
 ## Release aus PR #2
 
 Vor dem Release am 03.12.2026 endete die Zielhistorie bei `20261130150340`. Supabase vergab beim produktiven Anwenden die unten aufgeführten Versionen. Das Repository übernimmt diese Versionen mit unverändertem SQL. Die produktive Testinstanz enthielt ausschließlich Testdaten. Für dieses Release war der Start ohne Sicherung ausdrücklich freigegeben. Die folgende Reihenfolge lässt die bisherigen RPC-Signaturen bestehen. Die neue Anwendung benötigt vor dem Start beide Migrationen, da sie die neue Kostenstellenaktion, Abrechnungsrevisionen und zusätzliche Filter verwendet.
