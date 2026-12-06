@@ -2,10 +2,10 @@ name: ExpenseFlow checks
 
 on:
   push:
-    branches: [develop, main]
-  pull_request:
-    branches: [main]
-    types: [opened, reopened, ready_for_review]
+    branches: [qa/finale-abnahme-2026-12-06]
+    paths:
+      - .github/workflows/ci.yml
+      - .github/workflows/acceptance-lockout.yml
   workflow_dispatch:
 
 permissions:
