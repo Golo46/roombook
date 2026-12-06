@@ -28,7 +28,7 @@ for (const engine of [chromium, firefox, webkit]) {
     const second = await context.newPage();
     const start = new Date();
     await first.clock.install({ time: start });
-    await second.clock.install({ time: start });
+    // Playwright shares the installed clock across both pages in this context.
     const sensitive = page => page.getByText(destination, { exact: true });
     const login = page => page.getByRole('heading', { name: 'Anmelden', exact: true });
     await first.bringToFront();
@@ -43,7 +43,7 @@ for (const engine of [chromium, firefox, webkit]) {
     assert.ok(await sensitive(first).isVisible());
     assert.equal(counts.session, before);
     const renewal = second.waitForResponse(r => new URL(r.url()).pathname === '/api/session' && r.status() === 200);
-    await second.clock.fastForward(ttl - 2 * 60_000);
+    await second.bringToFront();
     await second.keyboard.press('Shift');
     await renewal;
     await second.waitForFunction(deadline => {
