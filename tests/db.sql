@@ -11,6 +11,9 @@ declare
     v_employee uuid;
     v_claim uuid;
     v_claim2 uuid;
+    v_rate_draft uuid;
+    v_missing_rate_claim uuid;
+    v_expired_claim uuid;
     v_export uuid := gen_random_uuid();
     v_payload jsonb;
     v_result jsonb;
@@ -114,6 +117,34 @@ begin
     end;
 
     perform public.ef_admin('retention','root','{"years":8}');
+
+    v_payload := jsonb_build_object(
+        'start_at',((v_day-2)+time '08:00') at time zone 'Europe/Berlin',
+        'end_at',((v_day-2)+time '17:00') at time zone 'Europe/Berlin',
+        'destination','Fehlender Satz','purpose','Synthetische Fahrt','cost_center','TEST','overnight',false,
+        'meals','{}'::jsonb);
+    v_result := public.ef_claims('create','employee',v_payload);
+    v_missing_rate_claim := (v_result->>'id')::uuid;
+    assert (v_result->'allowances'->0->>'missing_rate')::boolean;
+    begin
+        perform public.ef_claims('transition','employee',jsonb_build_object('id',v_missing_rate_claim,'status','submitted'));
+        raise exception 'Missing allowance rate accepted';
+    exception when raise_exception then
+        if sqlerrm not like '409|%Pauschal%' then raise; end if;
+    end;
+    assert (select status from claims where id=v_missing_rate_claim) = 'draft';
+
+    v_expired_claim := (public.ef_claims('create','employee',v_payload || jsonb_build_object(
+        'start_at',((v_day-200)+time '08:00') at time zone 'Europe/Berlin',
+        'end_at',((v_day-200)+time '17:00') at time zone 'Europe/Berlin',
+        'destination','Abgelaufene Einreichungsfrist'))->>'id')::uuid;
+    begin
+        perform public.ef_claims('transition','employee',jsonb_build_object('id',v_expired_claim,'status','submitted'));
+        raise exception 'Expired claim accepted';
+    exception when raise_exception then
+        if sqlerrm not like '422|%Einreichungsfrist%abgelaufen%' then raise; end if;
+    end;
+
     perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day-1,
         'partial_cents',1400,'full_cents',2800));
     v_allowance_claim.start_at := (v_day+time '09:00') at time zone 'Europe/Berlin';
@@ -183,6 +214,7 @@ begin
         raise exception 'Overlapping trip accepted';
     exception when exclusion_violation then null;
     end;
+    v_rate_draft := (public.ef_claims('create','accountant',v_payload)->>'id')::uuid;
     v_claim2 := (public.ef_claims('create','root',v_payload)->>'id')::uuid;
     perform public.ef_claims('transition','root',jsonb_build_object('id',v_claim2,'status','submitted'));
     assert public.ef_claims('transition','accountant',jsonb_build_object('id',v_claim2,'status','approved'))
@@ -196,6 +228,16 @@ begin
     assert v_result->'receipts'->0->>'vat_cents' = '22';
 
     perform public.ef_claims('transition','employee',jsonb_build_object('id',v_claim,'status','submitted'));
+    perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day,
+        'partial_cents',1600,'full_cents',3200));
+    assert public.ef_claims('detail','accountant',jsonb_build_object('id',v_rate_draft))
+        ->'allowances'->0->>'cents' = '960', 'Draft preview follows the new rates';
+    assert public.ef_claims('detail','employee',jsonb_build_object('id',v_claim))
+        ->'allowances'->0->>'cents' = '840', 'Submitted snapshot is stable';
+    assert public.ef_claims('detail','root',jsonb_build_object('id',v_claim2))
+        ->'allowances'->0->>'cents' = '840', 'Approved snapshot is stable';
+    perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day,
+        'partial_cents',1400,'full_cents',2800));
     assert jsonb_array_length(public.ef_claims('list','accountant','{"search":"testziel","inbox":true,"status_filter":"submitted"}')) = 0;
     assert jsonb_array_length(public.ef_claims('list','manager','{"search":"testziel","inbox":true,"status_filter":"submitted"}')) = 1;
     begin
@@ -226,6 +268,10 @@ begin
     perform public.ef_reports('create_export','accountant',jsonb_build_object('id',v_export));
     perform public.ef_reports('create_export','accountant',jsonb_build_object('id',v_export));
     assert (select count(*) from export_entries where claim_id=v_claim) = 1;
+    perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day,
+        'partial_cents',1600,'full_cents',3200));
+    assert public.ef_claims('detail','employee',jsonb_build_object('id',v_claim))
+        ->'allowances'->0->>'cents' = '840', 'Released snapshot is stable';
     assert (select total_cents from export_entries where claim_id=v_claim) = 975;
     begin
         perform public.ef_reports('create_export','accountant',jsonb_build_object('id',gen_random_uuid()));
@@ -293,3 +339,5 @@ begin
 end $$;
 reset role;
 rollback;
+
+\ir allowance_seed.sql

@@ -1,5 +1,11 @@
 # Bereitstellung
 
+## Inlandssätze für Verpflegung
+
+Nach Freigabe den aktuellen Live-Bestand in `expenseflow.allowance_rates` und die Anzahl sowie Prüfsummen der gespeicherten Abrechnungen und Finanzexporte lesend erfassen. Anschließend [das versionierte SQL-Skript](../supabase/seeds/20261207_domestic_allowance_rates.sql) als Ganzes im SQL-Editor des Zielprojekts oder per `psql -v ON_ERROR_STOP=1 -f supabase/seeds/20261207_domestic_allowance_rates.sql` ausführen. Es ergänzt zwei amtliche Stichtage und korrigiert nur die vier dokumentierten Kombinationen aus Datum und alten Beträgen. Vorhandene korrekte Werte bleiben bestehen. Abweichende Werte im geprüften Zeitraum führen zum Abbruch der Transaktion. Das Skript kann erneut ausgeführt werden. Eine Migration und ein Worker-Deployment sind für die reine Stammdatenkorrektur entbehrlich.
+
+Danach die effektiven Inlandssätze je Tag im Zeitraum 01.01.2014 bis 31.12.2027, die offenen Vorschauen und die zuvor erfassten Prüfsummen vergleichen. Neue Testabrechnungen für den Live-Nachtest nur im Rahmen der Teamabnahme über die normalen Abläufe anlegen. Bestehende Teamvorgänge für den Nachweis lesend prüfen. Für Stammdatentests einen isolierten Stack und `tests/allowance_seed.sql` verwenden. [Bestandsaufnahme](TEST_REPORT.md#verpflegungspauschalen-am-07122026)
+
 Der Code enthält die Build- und Worker-Konfiguration für den Ziel-Worker.
 
 ## Release Candidate vom 06.12.2026
