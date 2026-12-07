@@ -211,11 +211,31 @@ def check_workflow_and_roles(stack):
     totals = checked(accounting, "GET", "/api/reports/costs" + date_filter).json()
     assert any(line["category"] == "other" and line["total_cents"] == 1299 for line in totals)
     download_csv(accounting, "/api/reports/costs" + date_filter + "&export=true")
+    boundary_contact, _ = signed_in(stack, "bench-297@example.test")
+    checked(admin, "POST", "/api/cost-centers", 201, json={"code": "QA8H", "name": "Acht-Stunden-Grenze"})
+    for offset, end, allowance in ((42, "16:59", 0), (43, "17:00", 0), (44, "17:01", 1400)):
+        day = today - timedelta(days=offset)
+        trip_limit = checked(boundary_contact, "POST", "/api/claims", 201, json={
+            "start_at": f"{day}T09:00:00Z", "end_at": f"{day}T{end}:00Z",
+            "destination": "Grenztest", "purpose": "Acht-Stunden-Grenze", "cost_center": "QA8H",
+            "overnight": False, "meals": {},
+        }).json()
+        assert sum(entry["cents"] for entry in trip_limit["allowances"]) == allowance
+        approved_limit = transition(manager, transition(boundary_contact, trip_limit, "submitted"), "approved")
+        released_limit = transition(accounting, approved_limit, "released")
+        assert sum(entry["cents"] for entry in released_limit["allowances"]) == allowance
+
     batch = {"id": str(uuid4())}
     checked(accounting, "POST", "/api/reports/exports", 201, json=batch)
     checked(accounting, "POST", "/api/reports/exports", 201, json=batch)
     export_path = "/api/reports/exports/" + batch["id"] + "/file"
-    assert download_csv(accounting, export_path) == download_csv(accounting, export_path)
+    export = download_csv(accounting, export_path)
+    assert export == download_csv(accounting, export_path)
+    rows = csv.DictReader(io.StringIO(export.decode("utf-8-sig")), delimiter=";")
+    boundary_totals = [row["Gesamtbetrag"] for row in rows
+                       if row["Kostenstelle"] == "QA8H"]
+    assert sorted(boundary_totals) == ["0,00", "0,00", "14,00"], boundary_totals
+    print("Acht-Stunden-Grenze: 0,00 / 0,00 / 14,00 EUR in API und Finanzexport", flush=True)
     checked(accounting, "POST", "/api/reports/exports", 409, json={"id": str(uuid4())})
     checked(peer, "GET", export_path, 403)
     privacy = checked(employee, "GET", "/api/privacy")

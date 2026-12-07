@@ -10,10 +10,11 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 class GatewayError(Exception):
-    def __init__(self, status: int, message: str):
+    def __init__(self, status: int, message: str, *, field: str | None = None):
         super().__init__(message)
         self.status = status
         self.message = message
+        self.fields = [{"field": field, "message": message}] if field else []
 
 
 class MissingStorageObject(GatewayError):
@@ -93,10 +94,22 @@ class Supabase:
         message = str(problem.get("message", ""))
         prefix, _, explanation = message.partition("|")
         if code == "P0001" and prefix in {"401", "403", "404", "409", "422"}:
-            raise GatewayError(int(prefix), explanation)
+            field = {
+                "Diese Kostenstellennummer ist bereits vergeben.": "code",
+                "Wähle eine aktive Kostenstelle.": "cost_center",
+                "Ordne eine aktive vorgesetzte Person zu.": "manager_id",
+                "Die Zuordnung der vorgesetzten Personen bildet einen Kreis.": "manager_id",
+            }.get(explanation)
+            raise GatewayError(int(prefix), explanation, field=field)
         if code == "23P01":
             raise GatewayError(409, "Der Zeitraum überschneidet sich mit einer vorhandenen Dienstreise.")
         if code == "23505":
+            if path == "/rest/v1/rpc/ef_admin":
+                constraint = message.partition('"')[2].partition('"')[0]
+                if constraint == "accounts_email_key":
+                    raise GatewayError(409, "Diese E-Mail-Adresse ist bereits vergeben.", field="email")
+                if constraint == "accounts_personnel_no_key":
+                    raise GatewayError(409, "Diese Personalnummer ist bereits vergeben.", field="personnel_no")
             raise GatewayError(409, "Dieser Eintrag ist bereits vorhanden. Prüfe auch Personalnummer und E-Mail-Adresse.")
         if code in {"23502", "23503", "23514", "22P02", "22008"}:
             raise GatewayError(422, "Die Angaben verletzen eine Datenregel. Prüfe die Eingaben.")

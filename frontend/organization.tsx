@@ -5,12 +5,17 @@ import {
 } from './api';
 import { confirmDiscard, focusFirstField, useTrackedForm } from './forms';
 
+type AdminForm = 'account' | 'center' | 'retention';
+
 export function Organization({ centers, refresh }: { centers: Center[]; refresh: () => Promise<void> }) {
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
+  const [now, setNow] = useState(Date.now);
   const [edit, setEdit] = useState<AdminAccount | 'new' | null>(null);
   const [centerEdit, setCenterEdit] = useState<Center | 'new' | null>(null);
   const [years, setYears] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [problem, setProblem] = useState<{ form: AdminForm; message: string } | null>(null);
+  const alertRef = useRef<HTMLParagraphElement>(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -24,16 +29,36 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
   useEffect(() => { if (edit) focusFirstField(accountForm.formRef.current); }, [edit, accountForm.formRef]);
   useEffect(() => { if (centerEdit) focusFirstField(centerForm.formRef.current); }, [centerEdit, centerForm.formRef]);
 
+  useEffect(() => {
+    if (problem && !alertRef.current?.closest('form')?.querySelector('[data-api-invalid]')) {
+      alertRef.current?.focus();
+    }
+  }, [problem]);
+
+  useEffect(() => {
+    const nextExpiry = Math.min(...accounts.flatMap(({ locked_until }) => {
+      const expiration = Date.parse(locked_until ?? '');
+      return expiration > now ? [expiration] : [];
+    }));
+    if (!Number.isFinite(nextExpiry)) return;
+    const timeout = window.setTimeout(() => setNow(Date.now()), Math.max(0, nextExpiry - Date.now()));
+    return () => window.clearTimeout(timeout);
+  }, [accounts, now]);
+
+  function actionFeedback(form: AdminForm) {
+    return problem?.form === form && <p ref={alertRef} role="alert" tabIndex={-1} className="error">{problem.message}</p>;
+  }
+
   function openAccount(event: MouseEvent<HTMLButtonElement>, account: AdminAccount | 'new') {
     if (busy || (edit === account) || !confirmDiscard()) return;
     accountTrigger.current = event.currentTarget;
-    setError(''); setNotice(''); setCenterEdit(null); setEdit(account);
+    setProblem(null); setNotice(''); setCenterEdit(null); setEdit(account);
   }
 
   function openCenter(event: MouseEvent<HTMLButtonElement>, center: Center | 'new') {
     if (busy || (centerEdit === center) || !confirmDiscard()) return;
     centerTrigger.current = event.currentTarget;
-    setError(''); setNotice(''); setEdit(null); setCenterEdit(center);
+    setProblem(null); setNotice(''); setEdit(null); setCenterEdit(center);
   }
 
   useEffect(() => {
@@ -50,14 +75,14 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
     return () => { active = false; };
   }, []);
 
-  async function save(work: () => Promise<void>, message: string, describe = showError) {
+  async function save(form: AdminForm, work: () => Promise<void>, message: string, describe = showError) {
     if (saving.current) return;
     saving.current = true;
     setBusy(true);
-    setError('');
+    setProblem(null);
     setNotice('');
     try { await work(); setNotice(message); }
-    catch (failure) { setError(describe(failure)); }
+    catch (failure) { setProblem({ form, message: describe(failure) }); }
     finally { saving.current = false; setBusy(false); }
   }
 
@@ -66,7 +91,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
     if (!edit || saving.current || !accountForm.begin()) return;
     const form = new FormData(event.currentTarget);
     const data = Object.fromEntries(form);
-    await save(async () => {
+    await save('account', async () => {
       const payload = { ...data, manager_id: data.manager_id || null, active: form.has('active') };
       const updated = await api<AdminAccount>(edit === 'new' ? '/accounts' : '/accounts/' + edit.id,
         edit === 'new' ? 'POST' : 'PUT', payload);
@@ -81,11 +106,11 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
 
   function deleteAccount(account: AdminAccount) {
     if (!window.confirm('Konto ' + account.name + ' und seine nicht aufzubewahrenden Abrechnungen löschen?')) return;
-    void save(async () => {
+    void save('account', async () => {
       await api('/accounts/' + account.id, 'DELETE');
       setAccounts(await api<AdminAccount[]>('/accounts'));
       setEdit(null);
-    }, 'Benutzerkonto gelöscht.');
+    }, 'Benutzerkonto gelöscht.', accountForm.showFailure);
   }
 
   async function saveCenter(event: FormEvent<HTMLFormElement>) {
@@ -93,7 +118,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
     if (!centerEdit || saving.current || !centerForm.begin()) return;
     const form = new FormData(event.currentTarget);
     const code = String(form.get('code'));
-    await save(async () => {
+    await save('center', async () => {
       await api(centerEdit === 'new' ? '/cost-centers' : '/cost-centers/' + encodeURIComponent(code),
         centerEdit === 'new' ? 'POST' : 'PUT', { code, name: form.get('name'), active: form.has('active') });
       centerForm.saved();
@@ -107,7 +132,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
     event.preventDefault();
     if (saving.current || !retentionForm.begin()) return;
     const form = new FormData(event.currentTarget);
-    await save(async () => {
+    await save('retention', async () => {
       const result = await api<{ retention_years: number }>('/retention', 'PUT', { years: Number(form.get('years')) });
       retentionForm.saved();
       setYears(result.retention_years);
@@ -131,13 +156,13 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
             <div className="muted">{account.email}</div></td>
           <td>{account.personnel_no}</td><td>{roleText[account.role]}</td>
           <td>{account.executive ? 'Geschäftsführung' : accounts.find((item) => item.id === account.manager_id)?.name ?? '–'}</td>
-          <td>{account.active ? 'Aktiv' : 'Administrativ deaktiviert'}
-            {account.locked_until &&
+          <td>{account.active ? 'Administrativ aktiv' : 'Administrativ deaktiviert'}
+            {account.locked_until && Date.parse(account.locked_until) > now &&
               <div className="muted">Anmeldung vorübergehend gesperrt bis {timeLabel(account.locked_until)} Uhr</div>}</td>
         </tr>)}</tbody>
       </table></div>}
       {edit && <form className="form inner-form" key={selected?.id ?? 'new'}
-        ref={accountForm.formRef} onChange={accountForm.updateDirty} onSubmit={saveAccount}>
+        id="admin-account-form" data-inline-errors ref={accountForm.formRef} onChange={accountForm.updateDirty} onSubmit={saveAccount}>
         <h3>{selected ? 'Konto bearbeiten' : 'Konto anlegen'}</h3>
         <div className="form-grid">
           <label>Name<input name="name" maxLength={120} required defaultValue={selected?.name} /></label>
@@ -162,10 +187,11 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
         <div className="actions"><button className="primary" disabled={busy}>Konto speichern</button>
           <button type="button" className="secondary" disabled={busy} onClick={() => {
             if (!confirmDiscard(accountForm.formRef.current)) return;
-            setEdit(null); accountTrigger.current?.focus();
+            setEdit(null); setProblem(null); accountTrigger.current?.focus();
           }}>Abbrechen</button>
           {selected && !selected.executive && <button type="button" className="text-button danger" disabled={busy}
             onClick={() => deleteAccount(selected)}>Konto löschen</button>}</div>
+        {actionFeedback('account')}
       </form>}
     </section>
     <section className="card">
@@ -177,7 +203,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
           <td>{center.name}</td><td>{center.active ? 'Aktiv' : 'Inaktiv'}</td>
         </tr>)}</tbody></table></div>
       {centerEdit && <form className="form inner-form" key={selectedCenter?.code ?? 'new'}
-        ref={centerForm.formRef} onChange={centerForm.updateDirty} onSubmit={saveCenter}>
+        id="admin-center-form" data-inline-errors ref={centerForm.formRef} onChange={centerForm.updateDirty} onSubmit={saveCenter}>
         <div className="form-grid">
           <label>Nummer<input name="code" defaultValue={selectedCenter?.code} readOnly={!!selectedCenter}
             maxLength={24} required /></label>
@@ -187,17 +213,19 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
         <div className="actions"><button className="primary" disabled={busy}>Kostenstelle speichern</button>
           <button className="secondary" type="button" disabled={busy} onClick={() => {
             if (!confirmDiscard(centerForm.formRef.current)) return;
-            setCenterEdit(null); centerTrigger.current?.focus();
+            setCenterEdit(null); setProblem(null); centerTrigger.current?.focus();
           }}>Abbrechen</button></div>
+        {actionFeedback('center')}
       </form>}
     </section>
     <section className="card">
       <h2>Aufbewahrung</h2>
-      <form className="form inline-form" key={years ?? 'unset'} ref={retentionForm.formRef}
+      <form className="form inline-form" key={years ?? 'unset'} id="admin-retention-form" data-inline-errors ref={retentionForm.formRef}
         onChange={retentionForm.updateDirty} onSubmit={saveRetention}>
         <label>Jahre ab Ende des Freigabejahres<input key={years ?? 'unset'} name="years" type="number" min={1} max={99}
           defaultValue={years ?? undefined} required /></label>
         <button className="primary" disabled={busy}>Frist speichern</button>
+        {actionFeedback('retention')}
       </form>
       {years === null && <p className="muted">Solange keine Frist gespeichert ist, werden keine freigegebenen Abrechnungen automatisch gelöscht.</p>}
     </section>

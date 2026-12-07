@@ -53,6 +53,9 @@ begin
         ('Wechsel des amtlichen Satzes', '2019-12-30 08:00+01', '2020-01-02 12:00+01',
          true, '{}', '[1200,2400,2800,1400]'),
         ('Jahreswechsel 2026/27', '2026-12-31 08:00+01', '2027-01-02 12:00+01', true, '{}', '[1400,2800,1400]'),
+        ('7 Stunden und 59 Minuten', '2026-10-20 09:00+02', '2026-10-20 16:59+02', false, '{}', '[]'),
+        ('Genau 8 Stunden', '2026-10-21 09:00+02', '2026-10-21 17:00+02', false, '{}', '[]'),
+        ('8 Stunden und 1 Minute', '2026-10-22 09:00+02', '2026-10-22 17:01+02', false, '{}', '[1400]'),
         ('Winterzeit genau acht Stunden', '2026-10-25 02:30+01', '2026-10-25 10:30+01', false, '{}', '[]'),
         ('Winterzeit neun Stunden', '2026-10-25 02:30+02', '2026-10-25 10:30+01', false, '{}', '[1400]')
     ) as cases(label, start_at, end_at, overnight, meals, expected)

@@ -1,5 +1,11 @@
 # Projektstatus
 
+## Abschlusskandidat am 07.12.2026
+
+Die menschliche Abnahme der vier Fachrollen ist dokumentiert. Max und Luca melden GO, Benny meldet 14 erfolgreiche Fälle, Lenn meldet Vorbehalte zur Darstellung von Fehlern und Sperrursachen. Die offenen Korrekturen und die Acht-Stunden-Prüfung sind im [Testbericht](TEST_REPORT.md#finale-menschliche-abnahme-am-07122026) dokumentiert. Frühere NO-GO- und Kandidatenstände unten sind historische Prüfungen.
+
+Ausgangspunkt ist `main` nach PR #5 (`0414e4f4da74d2cc6e1b2ee6acc4a84314a8985c`). Der letzte technische Kriterienstand beträgt [33/33 Akzeptanzkriterien und 3/4 nachgewiesene NFAs](REQUIREMENTS_TRACEABILITY.md). NFA-04 bleibt bis zur Messung in Cloudflare einschließlich Kaltstart teilweise nachgewiesen. Der Feature Freeze umfasst nur FINAL-01 bis FINAL-04, ihre Nachtests und die Abschlussdokumentation. Merge, Produktionsdeployment und finaler Tag erfordern die Freigabe. Die Korrekturen benötigen keine neue Migration oder Stammdatenanwendung. [Technische Übergabe](HANDOVER.md) · [Hochschulabgabe](SUBMISSION.md).
+
 ## Stammdatenkorrektur vom 07.12.2026
 
 Die Live-Abnahme hat eine unvollständige und fehlerhafte Konfiguration der Inlandssätze gezeigt. Die vorgesehenen Sätze sind ab 01.01.2014 12,00 € und 24,00 € sowie ab 01.01.2020 14,00 € und 28,00 €. Der aktuelle gesetzliche Satz gilt ohne jährlichen Neustart und deckt nach Rechtsstand 07.12.2026 auch 2027 ab. Für frühere Jahre liegt kein Testbedarf vor. [§ 9 Abs. 4a EStG](https://www.gesetze-im-internet.de/estg/__9.html) · [BMF zur Reform ab 2014](https://www.bundesfinanzministerium.de/Monatsberichte/2001-2016/Inhalte/Monatsbericht-Archiv-Downloads/2014/monatsbericht_2014_03_deutsch.pdf?__blob=publicationFile&v=1#page=40) · [BMF zur Erhöhung ab 2020](https://www.bundesfinanzministerium.de/Monatsberichte/2020/01/Inhalte/Kapitel-3-Analysen/3-1-steueraenderungen-2020_pdf.pdf?__blob=publicationFile&v=1#page=2)

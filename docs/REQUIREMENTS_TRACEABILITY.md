@@ -1,5 +1,9 @@
 # Anforderungsnachverfolgbarkeit
 
+## Abschluss der menschlichen Abnahme
+
+Die technische Referenz bestätigt 33/33 Akzeptanzkriterien und 3/4 NFAs. Für NFA-04 fehlt die Cloudflare-Zielmessung einschließlich Kaltstart. Die menschliche Abnahme ergänzt Rollenbefunde. Physisches Tablet und gemeinsamer Rollenablauf bleiben offen. Die Abschlussnachtests betreffen US-01.2, US-02.1, US-04.1, US-06.3, US-07.1–3 und NFA-01/03. [Nachtests und jeweiliger Prüfstand](TEST_REPORT.md#finale-menschliche-abnahme-am-07122026).
+
 Maßgeblich ist die Hochschulaufgabe „Thema Reengineering KI-generierter Software“, Fassung V10, Abschnitt 4. Das korrigierte Backlog aus den Screenshots umfasst neun User Stories mit 33 Akzeptanzkriterien und vier nicht-funktionale Anforderungen. Alle User Stories sind Must-Have. Die Abnahmebedingungen der NFAs stehen in der [Definition of Done](NFA_DEFINITION_OF_DONE.md).
 
 | Iteration | User Stories laut Backlog |

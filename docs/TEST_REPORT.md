@@ -1,5 +1,29 @@
 # Testbericht
 
+## Finale menschliche Abnahme am 07.12.2026
+
+Quelle sind die von der Projektleitung übermittelten Rückmeldungen der vier Personen zum veröffentlichten Stand vor den Abschlusskorrekturen. Browser, Versionen, genaue Abnahmezeiten und die geprüfte Worker-Versions-ID sind in den Rückmeldungen nicht angegeben.
+
+| Person / Rolle | Als erfolgreich gemeldeter Umfang | Geräte und Schlussbewertung |
+| --- | --- | --- |
+| Lenn / Administration und Authentifizierung | Kostenstellen, Konten, Rollen/Organisation, Initialpasswortwechsel, Eindeutigkeit von E-Mail und Personalnummer, Vorgesetztenregeln, administrative Sperre, fünf Fehlversuche, automatische Entsperrung nach 15 Minuten und Logout nach 30 Minuten | Laptop und Smartphone. Fehlerposition und Sperrtext beanstandet, Verdacht auf zusätzliche Sperre. Keine ausdrückliche Schlussbewertung übermittelt. |
+| Max / Mitarbeitende | Reiseanlage und -bearbeitung, ungültige Zeiträume und Überschneidungen, Belege und Dateivalidierung, Mehrwertsteuer, Pauschalen und Mahlzeiten, Schutz ungespeicherter Eingaben, Einreichung, Suche/Filter, Datenexport, Sommer- und Winterzeit | Gerät und Browser unbekannt. **GO**. Speicherbestätigung fehlt, Formulierung zur Acht-Stunden-Grenze zu prüfen. |
+| Benny / Vorgesetzte | Alle 14 Fälle erfolgreich gemeldet. Genehmigung, begründete Zurückweisung, Korrektur und erneute Einreichung, Verlauf, Übergabe an Buchhaltung, Selbstgenehmigungsverbot, unberechtigte Zugriffe, Direktlinks, Filter, Browsernavigation und Schutz nach Abmeldung | Gerät und Browser unbekannt. Keine Fehler oder gesonderte Schlussbewertung übermittelt. |
+| Luca / Buchhaltung | Genehmigte Abrechnungen und Belege, Selbstfreigabeverbot, Zurückweisung, Finanzexport und Wiederholungsdownload, Doppelexportschutz, Auswertungsfilter und ungültige Zeiträume, veraltete Ergebnisse/Downloadlinks, CSV-Abgleich und historische/aktuelle/künftige Pauschalen | Gerät und Browser unbekannt. **GO**. Physisches Tablet nicht getestet. Zurückweisung allein geprüft. |
+
+Keine kritische Sicherheitslücke oder schwerwiegende funktionale Fehlfunktion gemeldet. Ein vollständiger gemeinsamer Rollenablauf ist nicht belegt. Der physische Tablet-Test bleibt offen.
+
+### Technische Abschlussnachtests
+
+| Fall | Korrektur/Befund | Ausführbarer Nachtest |
+| --- | --- | --- |
+| FINAL-01 / P2 | Konten, Kostenstellen und Aufbewahrung zeigen Fehler im betroffenen Formular. Strukturierte Feldfehler stehen am Eingabefeld. | `qa/final-organization.mjs`, Playwright mit realem API-/DB-Stack bei 1440 × 900, 820 × 1180 und 390 × 844. Die Aufbewahrung nutzt einen simulierten 503. Belege und Pauschalensätze verwenden bereits lokale Formularfehler. |
+| FINAL-02 / P2 | Die administrative Deaktivierung greift vor dem Zähler. Eine vorhandene separate Sperre läuft bei Reaktivierung regulär aus. Der Login bietet einen einheitlichen Hinweis und die Administration zeigt beide Zustände getrennt. | `scripts/lockout_check.py`, HTTP und Datenbankzustand am isolierten Stack, einschließlich Echtzeitablauf und Vergleich der öffentlichen Antworten. |
+| FINAL-03 / P3 | Bestätigung nach erfolgreicher Reisebearbeitung, bei erneutem Öffnen zurückgesetzt. | `qa/final-dst.mjs`, echter HTTP 200 und simulierter Konflikt 409 mit erhaltenem Formular. |
+| FINAL-04 / P1-Prüfverdacht | V10 Abschnitt 4.3 US-04 fordert **mehr als 8 Stunden**. Die SQL-Bedingung verwendet strikt `> interval '8 hours'`, die API liefert die Berechnung und die UI stellt sie dar. Die Meldung „ab 8h“ ist als ungenaue Testformulierung eingeordnet. | `tests/allowance_seed.sql`, `qa/final-dst.mjs` und `scripts/acceptance_checks.py` prüfen 7:59 → 0,00 €, 8:00 → 0,00 €, 8:01 → 14,00 € in SQL, API, Browser und Finanzexport. Der Winterzeit-Test speichert nur den Anlass und vergleicht beide Zeitpunkte, 480 Minuten und 0,00 €. |
+
+Die Playwright-Läufe sind automatisierte Browserprüfungen in Viewports. Frühere KI-gestützte Browser-Stichproben und frühere automatisierte CI-Läufe beziehen sich auf die jeweils unten dokumentierten Versionen. Das Teamfeedback oben ist die menschliche Abnahme. Den Abschlusskandidaten im Pull Request anhand der aktuellen CI und des Echtzeitlaufs bewerten. Direkter Cloudflare-Cron, Zielperformance einschließlich Kaltstart, physisches Tablet und Dozentenzugriff bleiben gesonderte Nachweise.
+
 ## Verpflegungspauschalen am 07.12.2026
 
 Der öffentliche Worker antwortete auf `/api/health` mit `{"status":"ok"}`. GitHub führte `3ab4f148aa40554d65e8e4f044d6bc100ecfab7f` als `main`. Der Vergleich basiert auf dem Produktionsschema mit sieben angewandten Migrationen und auf US-04 und US-05 der DHBW-Spezifikation V10, Abschnitt 4.3. [DHBW-Spezifikation V10](https://chatgpt.com/library?file_id=libfile_d63a5e9b2f488191873651fda41b8748&account_id=personal)

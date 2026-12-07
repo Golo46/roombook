@@ -32,7 +32,7 @@ uv run --env-file .env uvicorn src.api:app --host 127.0.0.1 --port 8000
 npm run dev
 ~~~
 
-Öffne `http://localhost:5173` und melde dich mit dem beim Bootstrap vergebenen Initialpasswort an. Für eine fachliche Demo lege synthetische Konten und Kostenstellen an. Hinterlege über die Buchhaltung gültige Pauschalensätze und über die Administration die Aufbewahrungsfrist.
+Öffne `http://localhost:5173` und melde dich mit dem beim Bootstrap vergebenen Initialpasswort an. Für eine fachliche Demo lege synthetische Konten und Kostenstellen an. Initialisiere die Inlandssätze mit `psql -v ON_ERROR_STOP=1 -f supabase/seeds/20261207_domestic_allowance_rates.sql` gegen die lokale Datenbank. Die Aufbewahrungsfrist setzt die Administration.
 
 ## Prüfen und bereitstellen
 
@@ -50,3 +50,5 @@ npm run build
 - [Zuordnung der Anforderungen](docs/REQUIREMENTS_TRACEABILITY.md)
 - [Definition of Done der NFAs](docs/NFA_DEFINITION_OF_DONE.md)
 - [Projektstand](docs/PROJECT_STATUS.md)
+- [Sicherheitsprüfung](docs/SECURITY_REVIEW.md)
+- [Hochschulabgabe nach V10](docs/SUBMISSION.md)

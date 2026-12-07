@@ -1,5 +1,9 @@
 # Bereitstellung
 
+## Abschlussrelease nach menschlicher Abnahme
+
+Ausgangspunkt ist der Stand nach PR #5. Der Abschluss-PR enthält keine Migration. Die bereits angewandte Korrektur der Inlandssätze bleibt bestehen. Vor Merge CI und Echtzeitprüfung dem PR-Head zuordnen und die Freigabe für Merge und Deployment einholen. Die aktive Cloudflare-Version vor dem Wechsel als Rückfallversion erfassen. Nach dem Wechsel Git-Commit, Cloudflare-Build, Worker-Version, `/api/health`, `/api/openapi.json` und einen begrenzten Rollen-Smoke-Test dokumentieren. Live-Nachtests nur mit autorisierten synthetischen Konten durchführen. Danach den freigegebenen, veröffentlichten Commit mit einem eindeutigen Abgabetag markieren. Bei Rückfall die vorherige Worker-Version aktivieren. Versionswechsel bei Frontend und API zusammen prüfen.
+
 ## Inlandssätze für Verpflegung
 
 Die Live-Korrektur vom 07.12.2026 ist verifiziert. Die Prüfsummen und Migrationsversionen sind im [Testbericht](TEST_REPORT.md#verpflegungspauschalen-am-07122026) bewertet.

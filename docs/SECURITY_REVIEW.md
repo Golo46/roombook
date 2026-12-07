@@ -1,5 +1,9 @@
 # Sicherheitsprüfung
 
+## Anmeldung im Abschlusskandidaten
+
+Die API beantwortet unbekannte Konten, falsche Zugangsdaten, temporäre Sperren und administrativ deaktivierte Konten einheitlich mit HTTP 401 und Kontakt-Hinweis. Konkrete Sperrzeiten bleiben der authentifizierten Administration vorbehalten. `ef_identity` prüft administrative Deaktivierung vor dem Zugriff auf den Zähler und führt bei frühen Ablehnungen eine Dummy-bcrypt-Prüfung mit demselben Kostenfaktor aus. Das Ändern der administrativen Aktivität lässt die vorhandene temporäre Sperre unberührt. Deaktivierung widerruft bestehende Sitzungen. Der Echtzeitnachtest vergleicht Antworten und Datenbankzustand für diese Fälle. [Testbericht](TEST_REPORT.md#technische-abschlussnachtests) · [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#authentication-and-error-messages).
+
 ## Release Candidate am 06.12.2026
 
 Die Sitzungsprüfung im Kandidaten `cc0075c479d4a5693117048b6c164a42120d5508` beobachtet den auth-bestätigten Ablauf lokal und entfernt die geschützte React-Ansicht einschließlich ihrer Daten. Der Abgleich zwischen Tabs verwendet die lokale Sitzungsgeneration und den zuletzt bestätigten Ablaufzeitpunkt. Im Local Storage liegen weder Credentials noch fachliche Daten. Versteckte Tabs und das Aufwachen lösen keine automatische verlängernde Abfrage aus. Sobald ein geschützter Aufruf die serverseitige 401 liefert, werden die geschützte Ansicht und der lokale Status der Sitzung verworfen. Die Autorität über Ablauffrist, Widerruf, Admin-Deaktivierung, Passwortwechsel, Cookie und Kontosperre bleibt beim Server.
