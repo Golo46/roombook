@@ -1,5 +1,11 @@
 # Projektstatus
 
+## Stammdatenkorrektur vom 07.12.2026
+
+Die Live-Abnahme hat eine unvollständige und fehlerhafte Konfiguration der Inlandssätze gezeigt. Die vorgesehenen Sätze sind ab 01.01.2014 12,00 € und 24,00 € sowie ab 01.01.2020 14,00 € und 28,00 €. Der aktuelle gesetzliche Satz gilt ohne jährlichen Neustart und deckt nach Rechtsstand 07.12.2026 auch 2027 ab. Für frühere Jahre liegt kein Testbedarf vor. [§ 9 Abs. 4a EStG](https://www.gesetze-im-internet.de/estg/__9.html) · [BMF zur Reform ab 2014](https://www.bundesfinanzministerium.de/Monatsberichte/2001-2016/Inhalte/Monatsbericht-Archiv-Downloads/2014/monatsbericht_2014_03_deutsch.pdf?__blob=publicationFile&v=1#page=40) · [BMF zur Erhöhung ab 2020](https://www.bundesfinanzministerium.de/Monatsberichte/2020/01/Inhalte/Kapitel-3-Analysen/3-1-steueraenderungen-2020_pdf.pdf?__blob=publicationFile&v=1#page=2)
+
+Das Team verwendet für die gemeinsame Abnahme die stabilen Inlandssätze. Die Buchhaltung testet Satzpflege mit synthetischen Werten im isolierten Supabase-Stack. Dort sind abweichende Beträge und Stichtage reproduzierbar, ohne laufende Vorschauen anderer Teammitglieder zu beeinflussen. Die freigegebene Stammdatenkorrektur ist live. Die Projektgruppe kann die persönliche Abnahme fortsetzen. Bereits geöffnete Abrechnungsdetails einmal neu laden, damit die Vorschau die aktuellen Sätze verwendet. Für ältere Testreisen gilt weiterhin das reguläre Einreichungsfenster. [Live-Nachweis und Testumfang](TEST_REPORT.md#verpflegungspauschalen-am-07122026).
+
 Stand 06.12.2026. Maßgeblich ist Abschnitt 4 der DHBW-Spezifikation V10. Der verbindliche fachliche Umfang besteht aus neun User Stories, 33 Akzeptanzkriterien und vier nicht-funktionalen Anforderungen. Die Spezifikation regelt zusätzlich die technischen Vorgaben, den Repository-Zugang für den Dozenten und die Anforderungen an die Projektphasen.
 
 ## Bereitgestellter Stand

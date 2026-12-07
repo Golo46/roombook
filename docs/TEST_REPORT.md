@@ -1,5 +1,35 @@
 # Testbericht
 
+## Verpflegungspauschalen am 07.12.2026
+
+Der öffentliche Worker antwortete auf `/api/health` mit `{"status":"ok"}`. GitHub führte `3ab4f148aa40554d65e8e4f044d6bc100ecfab7f` als `main`. Der Vergleich basiert auf dem Produktionsschema mit sieben angewandten Migrationen und auf US-04 und US-05 der DHBW-Spezifikation V10, Abschnitt 4.3. [DHBW-Spezifikation V10](https://chatgpt.com/library?file_id=libfile_d63a5e9b2f488191873651fda41b8748&account_id=personal)
+
+| Gültigkeit vor der Korrektur | Teilsatz | Vollsatz | Befund |
+| --- | ---: | ---: | --- |
+| Bis 11.04.2026 | – | – | Kein Satz vorhanden |
+| 12.04.–30.06.2026 | 20,00 € | 50,00 € | Weicht vom amtlichen Inlandssatz ab |
+| 01.07.–31.07.2026 | 25,00 € | 55,00 € | Weicht vom amtlichen Inlandssatz ab |
+| 01.08.–15.12.2026 | 25,00 € | 55,00 € | Weicht vom amtlichen Inlandssatz ab |
+| Ab 16.12.2026 | 2,00 € | 43,00 € | Künftiger Satz zum Prüfzeitpunkt mit offenem Ende, weicht vom amtlichen Inlandssatz ab |
+
+Das jüngste Gültigkeitsdatum am jeweiligen Berliner Reisetag bestimmt den Satz. Der Primärschlüssel erzwingt eindeutige Startdaten. Ein Satz gilt bis zum nächsten Startdatum. Die Lücke liegt vor dem ersten Startdatum. Die Datenbank lässt kürzere Reisen ohne Anspruch ohne Satz berechnen. Bei anspruchsberechtigten Tagen mit fehlendem Satz liefert die Vorschau den jeweiligen Tag. Das Frontend sperrt die Einreichung und verweist an die Buchhaltung. Der Server prüft erneut und lehnt einen fehlenden Satz mit HTTP 409 ab.
+
+In der Live-Stichprobe hatten 19 Vorgänge den Status Entwurf oder zurückgewiesen. Ein Entwurf vom 06.–12.02.2026 war an sieben Tagen ohne Satz. Seine Einreichungsfrist endete am 12.08.2026. Am Prüfzeitpunkt lagen 11 offene Vorgänge im Einreichungsfenster, fünf hatten ein künftiges Reiseende und drei waren verfristet. Kein Vorgang im Einreichungsfenster hatte zu diesem Zeitpunkt einen fehlenden Satz. Eine Zuordnung der ursprünglichen Meldung zu einem konkreten Teamkonto ist aus dem aktuellen Datenstand nicht belegbar.
+
+Die lesende Simulation mit der produktiven Berechnungsfunktion und den vorgesehenen Sätzen änderte den Pauschalenbetrag bei 13 offenen Vorgängen, sechs davon im Einreichungsfenster. Sie beseitigte die fehlenden Februarsätze. Die Einreichungsfrist des Entwurfs blieb abgelaufen. Beide genehmigten und alle sieben freigegebenen, zugleich exportierten Vorgänge behielten ihre gespeicherten Pauschalen. Zum Prüfzeitpunkt gab es keinen Vorgang im Status eingereicht.
+
+| Verpflichtender Prüffall | Ausführbarer Nachweis |
+| --- | --- |
+| Januar, Juni und Dezember 2026 sowie historische Reise | `tests/allowance_seed.sql` mit 14,00 € bzw. 12,00 € |
+| Fehlender Satz, auch an einzelnen Tagen | `tests/allowance_seed.sql` und HTTP-409-Fachstatus in `tests/db.sql` |
+| Acht Stunden, mehr als acht Stunden, Winterzeit | `tests/allowance_seed.sql` mit beiden UTC-Offsets und `qa/final-dst.mjs` für die Anlassänderung im Browser |
+| Mehrtägige Reise, gestellte Mahlzeiten, Satzwechsel, Jahreswechsel | `tests/allowance_seed.sql` mit taggenauen Centwerten |
+| Einreichung innerhalb und außerhalb der Frist | `tests/db.sql` und `scripts/acceptance_checks.py` |
+| Satzänderung bei Entwurf, eingereichter, genehmigter, freigegebener und exportierter Abrechnung | `tests/db.sql` mit unverändertem Exportbetrag |
+| Parallele Nutzung und Genehmigung bis Buchhaltungsfreigabe | `scripts/benchmark.py`, `scripts/acceptance_checks.py` und Browser-Workflows der regulären CI |
+
+**Live-Nachweis.** Nach Freigabe und bestandenem isoliertem SQL-Test wurde das Stammdatenskript am 07.12.2026 ausgeführt. Die Prüfung aller 5.113 Kalendertage von 01.01.2014 bis 31.12.2027 ergab null Lücken und null abweichende Tagessätze. Alle 19 offenen Vorgänge haben vollständige Vorschauen. Elf liegen im Einreichungsfenster. Der Februar-Entwurf wird für alle sieben Tage berechnet und bleibt verfristet. Die Prüfsummen der genehmigten und freigegebenen Abrechnungen, Exportpositionen und Exportchargen sowie die sieben Migrationsversionen stimmten vor und nach der Korrektur überein. Live-Vorgänge wurden zur Prüfung lesend abgeglichen. Der isolierte Test deckt die tatsächlichen Statusübergänge ab. [CI mit isoliertem SQL-Test](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47771200036) · [Bereitstellung](DEPLOYMENT.md#inlandssätze-für-verpflegung).
+
 ## Prüfung des Release Candidate am 06.12.2026
 
 **Kandidat:** `cc0075c479d4a5693117048b6c164a42120d5508` auf `fix/final-release-candidate`. Der Ausgangsstand war Produktionscommit `6c4d7d3dd91122ea1f3713fd4f78f8dbd6d3ee14` mit identischem Anwendungsbaum aus `develop`. Die Ergänzungen des Prüfbranches wurden übernommen. Die historische NO-GO-Entscheidung weiter unten bezieht sich auf diesen veröffentlichten Stand.
