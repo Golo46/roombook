@@ -24,6 +24,13 @@ export function useTrackedForm() {
     if (!form) return;
     const changed = event?.target;
     if (isFormField(changed) && changed.hasAttribute('data-api-invalid')) {
+      const feedback = changed.nextElementSibling;
+      if (feedback?.hasAttribute('data-api-field-error')) {
+        const descriptions = (changed.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id && id !== feedback.id);
+        if (descriptions.length) changed.setAttribute('aria-describedby', descriptions.join(' '));
+        else changed.removeAttribute('aria-describedby');
+        feedback.remove();
+      }
       changed.setCustomValidity('');
       changed.removeAttribute('aria-invalid');
       changed.removeAttribute('data-api-invalid');
@@ -60,6 +67,20 @@ export function useTrackedForm() {
         const name = Object.hasOwn(fieldAliases, field) ? fieldAliases[field] : field;
         const control = form.elements.namedItem(name);
         if (!isFormField(control)) continue;
+        const label = control.closest('label');
+        if (label && form.hasAttribute('data-inline-errors')) {
+          const previous = control.nextElementSibling;
+          const feedback = previous?.hasAttribute('data-api-field-error') ? previous : document.createElement('span');
+          const id = form.id + '-' + name + '-error';
+          feedback.id = id;
+          feedback.className = 'error';
+          feedback.setAttribute('data-api-field-error', '');
+          feedback.textContent = message;
+          if (!feedback.parentElement) {
+            control.after(feedback);
+            control.setAttribute('aria-describedby', [control.getAttribute('aria-describedby'), id].filter(Boolean).join(' '));
+          }
+        }
         control.setCustomValidity(message);
         control.setAttribute('aria-invalid', 'true');
         control.setAttribute('data-api-invalid', '');

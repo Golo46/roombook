@@ -1,5 +1,9 @@
 # Technisches Entscheidungsprotokoll
 
+## Abschlusskorrekturen
+
+Organisationsformulare zeigen Fehler an der auslösenden Aktion und bei strukturierten Validierungsfehlern zusätzlich am Feld. Die vorhandene Formularverfolgung übernimmt Gültigkeit und Fokus. Die Anmeldung liefert einen öffentlichen Sammelhinweis und behält die technische Trennung zwischen administrativer Aktivität und temporärem Anmeldestopp. Die SQL-Berechnung der Acht-Stunden-Grenze entspricht US-04.1, daher werden nur die Regressionstests präzisiert. Dies sind technische Entscheidungen zum Abschlusskandidaten. Die Begründung der Design Patterns für das Hochschul-Reengineering ist in [SUBMISSION.md](SUBMISSION.md) als eigener Arbeitsstand erfasst.
+
 | Zeitpunkt | Herkunft | Entscheidung | Begründung und Auswirkung |
 | --- | --- | --- | --- |
 | 30.11.2026 | Projektgruppe | React, TypeScript und Vite, FastAPI, PostgreSQL in Supabase, Cloudflare Workers und GitHub | FastAPI bleibt die fachliche HTTP-Grenze. |

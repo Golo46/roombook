@@ -12,6 +12,24 @@ try {
   await page.getByRole('heading', { name: 'Meine Abrechnungen' }).waitFor();
   const api = context.request;
 
+  for (const [day, end, expected] of [
+    ['2026-10-20', '16:59', 0],
+    ['2026-10-21', '17:00', 0],
+    ['2026-10-22', '17:01', 1400],
+  ]) {
+    const result = await api.post(base + '/api/claims', {
+      headers: { Origin: base },
+      data: { start_at: day + 'T09:00:00+02:00', end_at: day + 'T' + end + ':00+02:00',
+        destination: 'Grenztest', purpose: 'Acht-Stunden-Grenze', cost_center: 'TEST', overnight: false, meals: {} },
+    });
+    assert.equal(result.status(), 201, await result.text());
+    const trip = await result.json();
+    assert.equal(trip.allowances.reduce((sum, day) => sum + day.cents, 0), expected);
+    await page.goto(base + '/abrechnungen/' + trip.id);
+    const total = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(expected / 100);
+    await page.locator('.total').filter({ hasText: total }).waitFor();
+  }
+
   const day = '2026-10-25';
   const response = await api.post(base + '/api/claims', {
     headers: { Origin: base },
@@ -48,4 +66,16 @@ try {
   assert.equal(after.end_at, before.end_at, 'EF-REG-01: preserve stored end');
   assert.equal(minutes(after), 480);
   assert.equal(cents(after), 0);
+  await page.getByRole('status').filter({ hasText: 'Änderungen erfolgreich gespeichert.' }).waitFor();
+  await page.getByRole('button', { name: 'Reisedaten bearbeiten' }).click();
+  assert.equal(await page.getByText('Änderungen erfolgreich gespeichert.').count(), 0);
+  await page.route('**/api/claims/' + before.id + '?*', async route => {
+    if (route.request().method() !== 'PUT') return route.continue();
+    await route.fulfill({ status: 409, json: { detail: 'Die Abrechnung wurde zwischenzeitlich geändert.' } });
+  });
+  await page.getByLabel('Anlass').fill('Neuer, noch ungespeicherter Anlass');
+  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+  await page.getByRole('alert').filter({ hasText: 'zwischenzeitlich geändert' }).waitFor();
+  assert.equal(await page.getByText('Änderungen erfolgreich gespeichert.').count(), 0);
+  assert.equal(await page.getByLabel('Anlass').inputValue(), 'Neuer, noch ungespeicherter Anlass');
 } finally { await browser.close(); }

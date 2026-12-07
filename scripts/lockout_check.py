@@ -56,6 +56,24 @@ def main():
     login(admin, "bench-admin@example.test")
     generic = login(browser, "not-registered@example.test", "Synthetische Falscheingabe", 401)
     assert state() == {"count": 0, "until": None, "remaining": None}
+    account = next(entry for entry in admin("/accounts") if entry["email"] == TEST_ACCOUNT)
+    fields = ("email", "name", "personnel_no", "cost_center", "manager_id", "role")
+
+    def change_activation(active):
+        updated = admin("/accounts/" + account["id"], method="PUT",
+                        body={key: account[key] for key in fields} | {"active": active})
+        assert updated["active"] is active
+        status = next(entry for entry in admin("/accounts") if entry["id"] == account["id"])
+        assert status["active"] is active
+        return status["locked_until"]
+
+    assert change_activation(False) is None
+    for _ in range(6):
+        assert login(browser, password="Synthetische Falscheingabe", expected=401) == generic
+    assert login(browser, expected=401) == generic
+    assert state() == {"count": 0, "until": None, "remaining": None}
+    assert change_activation(True) is None
+    assert login(browser)["email"] == TEST_ACCOUNT
     for attempt in range(1, 6):
         assert login(browser, password="Synthetische Falscheingabe", expected=401) == generic
         current = state()
@@ -69,6 +87,14 @@ def main():
     assert login(browser, expected=401) == generic
     assert login(browser, password="Synthetische Falscheingabe", expected=401) == generic
     assert state()["until"] == lock_end and state()["count"] == 5
+    assert datetime.fromisoformat(change_activation(False)) == datetime.fromisoformat(lock_end)
+    browser("/session", expected=401)
+    for _ in range(6):
+        assert login(browser, password="Synthetische Falscheingabe", expected=401) == generic
+    assert datetime.fromisoformat(change_activation(True)) == datetime.fromisoformat(lock_end)
+    assert login(browser, expected=401) == generic
+    assert state()["until"] == lock_end and state()["count"] == 5
+    print("Deaktivierung ohne neue Sperre; Reaktivierung mit und ohne bestehende Sperre geprüft", flush=True)
     print("Sperre nach genau fünf Fehlversuchen; Administration und unveränderte Frist geprüft", flush=True)
 
     remaining = float(state()["remaining"])
@@ -86,10 +112,7 @@ def main():
     assert next(entry for entry in admin("/accounts") if entry["id"] == account["id"])["locked_until"] is None
     print(f"Anmeldung nach realem Zeitablauf erfolgreich ({monotonic() - started:.1f} s seit Sperrprüfung)", flush=True)
 
-    fields = ("email", "name", "personnel_no", "cost_center", "manager_id", "role")
-    updated = admin("/accounts/" + account["id"], method="PUT",
-                    body={key: account[key] for key in fields} | {"active": False})
-    assert updated["active"] is False
+    assert change_activation(False) is None
     browser("/session", expected=401)
     assert login(browser, expected=401) == generic
     print("Administrative Deaktivierung und Sitzungswiderruf unabhängig von der temporären Sperre geprüft")

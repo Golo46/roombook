@@ -134,8 +134,8 @@ async def validate_request(_request, error):
 @app.exception_handler(GatewayError)
 async def handle_gateway(_request, error):
     content = {"detail": error.message}
-    if error.status == 422:
-        content["fields"] = []
+    if error.fields or error.status == 422:
+        content["fields"] = error.fields
     return JSONResponse(content, error.status)
 
 
@@ -188,7 +188,9 @@ async def login(body: Login, request: Request, response: Response):
     user = await service.rpc("identity", "login", session, **json_data(body))
     if not user or user.get("signed_in") is False:
         raise HTTPException(401, "Anmeldung fehlgeschlagen. Prüfe deine Zugangsdaten. "
-                            "Nach fünf Fehlversuchen ist der Zugang für 15 Minuten gesperrt.")
+                            "Nach fünf Fehlversuchen kann eine Sperre für 15 Minuten greifen. "
+                            "Bei anhaltenden Problemen oder einer administrativen Deaktivierung "
+                            "wende dich an die Administration.")
     response.set_cookie(
         COOKIE, session, httponly=True, secure=service.settings.secure_cookie, samesite="strict", path="/api"
     )

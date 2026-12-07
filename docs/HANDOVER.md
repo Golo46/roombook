@@ -41,4 +41,15 @@ Die Weboberfläche sendet bei Änderungen einer bestehenden Abrechnung die angez
 
 Die API-Gruppen stehen unter `/api/session`, `/api/claims`, `/api/accounts`, `/api/cost-centers`, `/api/allowance-rates`, `/api/reports`, `/api/privacy` und `/api/retention`. Die FastAPI-Schemata und Endpunkte definieren die OpenAPI-Dokumentation. Das GitHub-Ziel ist `develop` mit Übernahme nach `main`.
 
-Die Datenbank wurde im vorgesehenen Entwicklungsprojekt mit transaktionalen synthetischen Tests geprüft. CI baut Weboberfläche und Worker und prüft den Anwendungsablauf gegen einen isolierten Supabase-Dienst. [Entscheidungen](DECISIONS.md), [Deployment](DEPLOYMENT.md) und [Testbericht](TEST_REPORT.md) enthalten Konfiguration und geprüften Stand. Eine Live-Adresse ist noch nicht bestätigt.
+Die Datenbank wurde im vorgesehenen Entwicklungsprojekt mit transaktionalen synthetischen Tests geprüft. CI baut Weboberfläche und Worker und prüft den Anwendungsablauf gegen einen isolierten Supabase-Dienst. [Entscheidungen](DECISIONS.md), [Deployment](DEPLOYMENT.md) und [Testbericht](TEST_REPORT.md) enthalten Konfiguration und geprüften Stand. Die bisherige Anwendungsadresse steht unten. Der freigegebene Abgabestand wird nach Deployment durch Commit, Worker-Version und Git-Tag eindeutig referenziert.
+
+## Betriebskontrolle
+
+Bei Releases und regelmäßiger Wartung in Cloudflare Builds, Worker-Fehler, Antwortzeiten und Scheduled-Invocations prüfen. Supabase auf RPC-/Storage-Fehler, Kapazität und Rückstände bei der Beleglöschung prüfen. Bei Aufbewahrung gilt die administrativ gesetzte Frist ab Ende des Freigabejahres. Die Datenschutzfunktion liefert einen persönlichen JSON-Auszug. Zugangsdaten und personenbezogene Inhalte gehören ausschließlich in autorisierte Systeme. Konfiguration, Cron und Wiederherstellung stehen unter [Deployment](DEPLOYMENT.md).
+
+## Übergabe an den Dozenten
+
+- [ExpenseFlow](https://expenseflow.luz-bluemlein-24.workers.dev/) · [OpenAPI](https://expenseflow.luz-bluemlein-24.workers.dev/api/openapi.json) · [GitHub](https://github.com/luzBluemlein/ExpenseFlow).
+- Für die Übergabe je ein autorisiertes synthetisches Konto für Mitarbeitende, Vorgesetzte, Buchhaltung und Administration bereitstellen. Testmitarbeitende der Testführungskraft zuordnen, eine aktive Kostenstelle wählen und die Zugänge nach einem Anmeldetest separat übermitteln. Tatsächlicher Zugriff auf Anwendung und privates Repository ist noch zu bestätigen.
+- Demoablauf gemäß [Benutzeranleitung](USER_GUIDE.md). Als Mitarbeitende eine synthetische, innerhalb der letzten sechs Monate beendete Inlandsreise erfassen, einen Testbeleg anhängen und einreichen. Als zuständige Führungskraft zurückweisen, als Mitarbeitende korrigieren und erneut einreichen. Als Führungskraft genehmigen, als Buchhaltung freigeben und die Finanz-CSV herunterladen. In der Administration Kostenstelle und Hierarchie zeigen. Für den Export eine isolierte Demo mit ausschließlich synthetischen Vorgängen verwenden, da ein neuer Export alle freigegebenen, bisher unexportierten Abrechnungen erfasst.
+- Finalen Tag, Worker-Version und Freigabe nach erfolgreichem Deployment in den [Projektstatus](PROJECT_STATUS.md) eintragen. [Abgabeübersicht](SUBMISSION.md).

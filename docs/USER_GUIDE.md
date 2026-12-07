@@ -4,7 +4,11 @@
 
 Melde dich mit deiner E-Mail-Adresse und deinem Passwort an. Bei einem neuen Konto fordert ExpenseFlow dich zum Wechsel des Initialpassworts auf. Unter **Mein Konto** kannst du später das Passwort ändern und deine gespeicherten Daten als JSON herunterladen. Zum Beenden der Sitzung wähle **Abmelden**. Nach fünf falschen Anmeldeversuchen hintereinander ist die Anmeldung für 15 Minuten gesperrt. Eine inaktive Sitzung endet nach 30 Minuten.
 
+Bei wiederholten Anmeldeproblemen warte gegebenenfalls 15 Minuten und wende dich bei anhaltenden Problemen an die Administration. Diese kann administrative Deaktivierung und eine befristete Anmeldesperre getrennt prüfen.
+
 ## Eigene Dienstreisen
+
+Bei einer eintägigen Inlandsdienstreise ohne Übernachtung gilt die Teilpauschale bei **mehr als acht Stunden** tatsächlicher Abwesenheit. Nach erfolgreicher Bearbeitung erscheint in den Reisedaten eine Speicherbestätigung.
 
 1. Wähle unter **Meine Abrechnungen** die Schaltfläche **Neue Dienstreise**. Gib die deutschen Ortszeiten, Reiseziel, Anlass und Kostenstelle ein. Markiere gegebenenfalls die Übernachtung und gestellte Mahlzeiten.
 2. Öffne den Entwurf und wähle **Beleg hinzufügen**. Erfasse Belegdatum, Kategorie, Bruttobetrag und Steuersatz. Lade eine PDF-, JPG- oder PNG-Datei bis 5 MB hoch. Kennzeichne früh gekaufte Fahrkarten als **Fahrkarte**.

@@ -199,6 +199,7 @@ export function ClaimDetail({ claim, centers, user, onChange }: {
   claim: Claim; centers: Center[]; user: Account; onChange: (claim: Claim) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [tripSaved, setTripSaved] = useState(false);
   const [receiptEdit, setReceiptEdit] = useState<Receipt | 'new' | null>(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
@@ -245,11 +246,15 @@ export function ClaimDetail({ claim, centers, user, onChange }: {
   return <>
     <section className="card">
       <div className="card-head"><h2>Reisedaten</h2><StatusTag status={claim.status} /></div>
+      {tripSaved && <p className="notice" role="status">Änderungen erfolgreich gespeichert.</p>}
       {editing ? <TripForm claim={claim} centers={centers} user={user} onCancel={() => {
         setEditing(false);
         window.requestAnimationFrame(() => document.getElementById('edit-trip')?.focus());
       }}
-        onSaved={(updated) => { onChange(updated); setEditing(false); }} /> :
+        onSaved={(updated) => {
+          onChange(updated); setEditing(false); setTripSaved(true);
+          window.requestAnimationFrame(() => document.getElementById('edit-trip')?.focus());
+        }} /> :
         <><dl className="facts">
           <div><dt>Person</dt><dd>{claim.employee_name}</dd></div>
           <div><dt>Kostenstelle</dt><dd>{claim.cost_center}</dd></div>
@@ -258,7 +263,7 @@ export function ClaimDetail({ claim, centers, user, onChange }: {
           <div><dt>Anlass</dt><dd>{claim.purpose}</dd></div>
           <div><dt>Übernachtung</dt><dd>{claim.overnight ? 'Ja' : 'Nein'}</dd></div>
         </dl>{editable && <button id="edit-trip" className="secondary" disabled={busy || editorOpen}
-          onClick={() => setEditing(true)}>Reisedaten bearbeiten</button>}</>}
+          onClick={() => { setTripSaved(false); setEditing(true); }}>Reisedaten bearbeiten</button>}</>}
     </section>
     <section className="card">
       <div className="card-head"><h2>Belege</h2>

@@ -6,7 +6,7 @@ on:
     paths-ignore: ['docs/**']
   pull_request:
     branches: [main]
-    types: [opened, reopened, ready_for_review]
+    types: [opened, reopened, ready_for_review, synchronize]
   workflow_dispatch:
 
 permissions:
@@ -125,6 +125,7 @@ jobs:
           export EXPENSEFLOW_TEST_PUBLIC_KEY="$ef_public_key"
           export EXPENSEFLOW_E2E_PASSWORD="$(python -c 'from scripts.benchmark import BENCH_PASSWORD; print(BENCH_PASSWORD)')"
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/benchmark_seed.sql
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/seeds/20261207_domestic_allowance_rates.sql
           npm install --no-audit --no-fund
           npm run typecheck
           uv run uvicorn src.api:app --host 127.0.0.1 > "$RUNNER_TEMP/expenseflow-api.log" 2>&1 &
@@ -134,6 +135,7 @@ jobs:
           uv run python -m scripts.acceptance_checks
           npx playwright install --with-deps chromium firefox webkit
           node qa/final-dst.mjs
+          node qa/final-organization.mjs
           npm run test:e2e
 
   security:

@@ -1,5 +1,9 @@
 # Einstieg für einen KI-Entwicklungsagenten
 
+## Übergabestand nach menschlicher Abnahme
+
+Für den Abschluss gelten [Projektstatus](PROJECT_STATUS.md), [Testbericht](TEST_REPORT.md#finale-menschliche-abnahme-am-07122026) und [Abgabeübersicht](SUBMISSION.md). Keine fachliche Erweiterung nach FINAL-01 bis FINAL-04. `develop` lag beim Abgleich hinter `main`. Der Abschlusszweig basiert deshalb auf `main` nach PR #5. Vor einem späteren Arbeiten an `develop` muss der freigegebene Stand integriert werden. Keine Migration und keine Wiederholung der produktiven Stammdatenkorrektur für diesen Kandidaten.
+
 - Umfang aus Abschnitt 4 der DHBW-Spezifikation, Zuordnung zu Dateien in `REQUIREMENTS_TRACEABILITY.md`. Arbeitsstand in `PROJECT_STATUS.md`.
 - Einstieg lokal `src.api:app`, online `worker.py:Default`. `src/api.py` enthält die API-Grenze, `src/models.py` die Validierung. Frontend-Einstieg `frontend/main.tsx`, UI-Typen und REST-Helfer in `frontend/api.ts`.
 - Fachliche Sperren und transaktionale Regeln stehen in den Migrationen. RPCs `ef_identity`, `ef_claims`, `ef_admin`, `ef_reports` und `ef_retention` nehmen eine Aktion, Nutzlast und bei Benutzeroperationen einen Sitzungstoken entgegen.

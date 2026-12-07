@@ -23,7 +23,6 @@ type Filters = typeof emptyFilters;
 function LoginPage({ onSession, message }: { onSession: (account: Account) => void; message: string }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [failedAttempts, setFailedAttempts] = useState(0);
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -36,9 +35,6 @@ function LoginPage({ onSession, message }: { onSession: (account: Account) => vo
       onSession(account);
     } catch (failure) {
       setError(showError(failure));
-      if (failure instanceof ApiError && failure.status === 401) {
-        setFailedAttempts((previous) => Math.min(previous + 1, 5));
-      }
     } finally {
       setBusy(false);
     }
@@ -47,13 +43,11 @@ function LoginPage({ onSession, message }: { onSession: (account: Account) => vo
     <Brand /><h1>Anmelden</h1>
     <form className="form" onSubmit={signIn}>
       <label>E-Mail-Adresse<input name="email" type="email" autoComplete="username" required readOnly={busy}
-        onChange={() => { setFailedAttempts(0); setError(''); }} /></label>
+        onChange={() => setError('')} /></label>
       <label>Passwort<input name="password" type="password" autoComplete="current-password" required /></label>
       {!error && <p className="muted">Nach fünf fehlgeschlagenen Anmeldeversuchen wird der Zugang für 15 Minuten gesperrt. Die Sperre endet automatisch.</p>}
       {(error || message) && <div role="alert" className="error">
         <p>{error || message}</p>
-        {error && failedAttempts >= 5 && <p><strong>Fünf Anmeldeversuche sind in diesem Formular fehlgeschlagen.</strong>
-          {' '}Falls eine Sperre ausgelöst wurde, warte bis zum Ablauf der 15 Minuten, bevor du es erneut versuchst.</p>}
       </div>}
       <button className="primary" disabled={busy}>{busy ? 'Anmeldung läuft …' : 'Anmelden'}</button>
     </form>
