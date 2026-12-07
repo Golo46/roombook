@@ -133,6 +133,7 @@ jobs:
           uv run python -m scripts.benchmark
           uv run python -m scripts.acceptance_checks
           npx playwright install --with-deps chromium firefox webkit
+          node qa/final-dst.mjs
           npm run test:e2e
 
   security:

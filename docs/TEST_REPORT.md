@@ -22,13 +22,13 @@ Die lesende Simulation mit der produktiven Berechnungsfunktion und den vorgesehe
 | --- | --- |
 | Januar, Juni und Dezember 2026 sowie historische Reise | `tests/allowance_seed.sql` mit 14,00 € bzw. 12,00 € |
 | Fehlender Satz, auch an einzelnen Tagen | `tests/allowance_seed.sql` und HTTP-409-Fachstatus in `tests/db.sql` |
-| Acht Stunden, mehr als acht Stunden, Winterzeit | `tests/allowance_seed.sql` mit beiden UTC-Offsets und das bestehende Frontend-Regressionspaket |
+| Acht Stunden, mehr als acht Stunden, Winterzeit | `tests/allowance_seed.sql` mit beiden UTC-Offsets und `qa/final-dst.mjs` für die Anlassänderung im Browser |
 | Mehrtägige Reise, gestellte Mahlzeiten, Satzwechsel, Jahreswechsel | `tests/allowance_seed.sql` mit taggenauen Centwerten |
 | Einreichung innerhalb und außerhalb der Frist | `tests/db.sql` und `scripts/acceptance_checks.py` |
 | Satzänderung bei Entwurf, eingereichter, genehmigter, freigegebener und exportierter Abrechnung | `tests/db.sql` mit unverändertem Exportbetrag |
 | Parallele Nutzung und Genehmigung bis Buchhaltungsfreigabe | `scripts/benchmark.py`, `scripts/acceptance_checks.py` und Browser-Workflows der regulären CI |
 
-Die reguläre CI führt die SQL-Fälle im isolierten Supabase-Stack aus. Die Live-Freigabe für die Stammdaten und die persönliche Abnahme stehen aus. Die Prüfschritte für die Anwendung stehen in [Bereitstellung](DEPLOYMENT.md#inlandssätze-für-verpflegung).
+**Live-Nachweis.** Nach Freigabe und bestandenem isoliertem SQL-Test wurde das Stammdatenskript am 07.12.2026 ausgeführt. Die Prüfung aller 5.113 Kalendertage von 01.01.2014 bis 31.12.2027 ergab null Lücken und null abweichende Tagessätze. Alle 19 offenen Vorgänge haben vollständige Vorschauen. Elf liegen im Einreichungsfenster. Der Februar-Entwurf wird für alle sieben Tage berechnet und bleibt verfristet. Die Prüfsummen der genehmigten und freigegebenen Abrechnungen, Exportpositionen und Exportchargen sowie die sieben Migrationsversionen stimmten vor und nach der Korrektur überein. Live-Vorgänge wurden zur Prüfung lesend abgeglichen. Der isolierte Test deckt die tatsächlichen Statusübergänge ab. [CI mit isoliertem SQL-Test](https://github.com/luzBluemlein/ExpenseFlow/actions/runs/47771200036) · [Bereitstellung](DEPLOYMENT.md#inlandssätze-für-verpflegung).
 
 ## Prüfung des Release Candidate am 06.12.2026
 
