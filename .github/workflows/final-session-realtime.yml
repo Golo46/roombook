@@ -47,7 +47,7 @@ jobs:
           export EXPENSEFLOW_E2E_PASSWORD="$(python -c 'from scripts.benchmark import BENCH_PASSWORD; print(BENCH_PASSWORD)')"
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/benchmark_seed.sql
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -c "insert into expenseflow.allowance_rates (valid_from, partial_cents, full_cents) values ('2026-10-25', 2500, 5000) on conflict (valid_from) do update set partial_cents=excluded.partial_cents, full_cents=excluded.full_cents;"
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           uv run uvicorn src.api:app --host 127.0.0.1 > "$RUNNER_TEMP/expenseflow-api.log" 2>&1 &
           npm run dev > "$RUNNER_TEMP/expenseflow-vite.log" 2>&1 &
           curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 http://localhost:5173/api/health

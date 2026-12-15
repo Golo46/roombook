@@ -30,7 +30,7 @@ jobs:
         env:
           WORKERS_CI: '1'
         run: |
-          bun install
+          bun install --frozen-lockfile
           test -s dist/index.html
           test -e python_modules/fastapi/__init__.py
 
