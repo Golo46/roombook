@@ -144,6 +144,12 @@ stage_perf() {
     || log "Hinweis: k6-Schwellwert verletzt oder Fehler, siehe k6.log"
 }
 
+stage_ak() {
+  wait_for_app
+  log "Abnahmeprüfung der 33 Akzeptanzkriterien über die API (ak_tests.py)"
+  python3 "$AD/ak_tests.py" "$OUT" "$OUT/work" 2>&1 | tee "$OUT/ak.log" | tail -40
+}
+
 stage_zap() {
   wait_for_app
   log "ZAP Baseline-Scan (passiv) auf $APP_URL_DOCKER$ZAP_TARGET_PATH"

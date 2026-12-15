@@ -325,11 +325,24 @@ if q("bandit.json"):
 # --- Funktionale Eignung (manuell, optional) ----------------------------------------
 # ak-ergebnis.csv: Spalten AK;Ergebnis  (Ergebnis: E, T, N oder A)
 if q("ak-ergebnis.csv"):
-    erg = [r["Ergebnis"].strip().upper() for r in csv.DictReader(open(q("ak-ergebnis.csv")), delimiter=";")]
+    alle = [r["Ergebnis"].strip().upper() for r in csv.DictReader(open(q("ak-ergebnis.csv"), encoding="utf-8"), delimiter=";")]
+    erg = [e for e in alle if e]  # leere Zeilen = noch offen, zählen nicht in den Erfüllungsgrad
     for code in "ETNA":
         k[f"ak_{code}"] = erg.count(code)
+    k["ak_offen"] = len(alle) - len(erg)
     k["ak_gesamt"] = len(erg)
     k["ak_erfuellungsgrad_pct"] = round(100 * (erg.count("E") + 0.5 * erg.count("T")) / len(erg), 1) if erg else None
+
+# --- weitere ISO-25023-Maße aus der automatisierten Abnahmeprüfung (FCr-1-G, SCo-1-G, SAu-1-G, SAc-1-G) ---
+if q("ak-masse.json"):
+    for m, v in json.load(open(q("ak-masse.json"), encoding="utf-8")).items():
+        key = m.lower().replace("-", "_")
+        k[f"iso_{key}_x"] = v.get("X")
+        k[f"iso_{key}_b"] = v.get("B")
+        if v.get("nicht_ok"):
+            k[f"_iso_{key}_nicht_ok"] = v["nicht_ok"]
+if k.get("ak_erfuellungsgrad_pct") is not None:
+    k["iso_fcp_1_g_x"] = round(k["ak_erfuellungsgrad_pct"] / 100, 3)
 
 json.dump(k, open(os.path.join(out, "kennzahlen.json"), "w"), indent=2, ensure_ascii=False)
 
@@ -345,6 +358,8 @@ for key, val in k.items():
         md.append(f"| `{key}` | {val} |")
 if k.get("_zap_warnungen"):
     md += ["", "## ZAP-Warnungen", ""] + [f"- {n}" for n in k["_zap_warnungen"]]
+for key in sorted(x for x in k if x.startswith("_iso_") and x.endswith("_nicht_ok")):
+    md += ["", f"## {key[5:-8].upper().replace('_', '-')}: nicht erfüllte Prüfpunkte", ""] + [f"- {n}" for n in k[key]]
 if k.get("_osv_treffer"):
     md += ["", "## Abhängigkeiten mit bekannten Schwachstellen (OSV)", ""] + [f"- {n}" for n in k["_osv_treffer"]]
 if k.get("_komplexitaet_top"):
