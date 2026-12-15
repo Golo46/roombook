@@ -1,6 +1,6 @@
-# Messung `baseline-extern`
+# Messung `vorher`
 
-- Datum: 2026-12-15T10:32:10+0100
+- Datum: 2026-12-15T12:20:18+0100
 - App-Commit: `325e1a173164c91cf23a69ed6092f58e46d06801` · Messaufbau-Commit: `nicht-versioniert`
 - Adapter: `expenseflow`
 
@@ -14,59 +14,59 @@
 | `zap_warnungen_mittel` | 0 |
 | `zap_warnungen_niedrig` | 3 |
 | `zap_warnungen_info` | 3 |
-| `nfa04_auswertung_mittel_ms` | 37.8 |
-| `nfa04_auswertung_p95_ms` | 57.0 |
-| `nfa04_auswertung_max_ms` | 364.4 |
+| `nfa04_auswertung_mittel_ms` | 40.6 |
+| `nfa04_auswertung_p95_ms` | 65.0 |
+| `nfa04_auswertung_max_ms` | 220.5 |
 | `nfa04_auswertung_unter_limit_pct` | 100 |
-| `nfa04_auswertung_anfragen` | 1295 |
+| `nfa04_auswertung_anfragen` | 1173 |
 | `nfa04_auswertung_erfuellt` | True |
-| `nfa04_eigene_mittel_ms` | 30.0 |
-| `nfa04_eigene_p95_ms` | 45.4 |
-| `nfa04_eigene_max_ms` | 345.3 |
+| `nfa04_eigene_mittel_ms` | 32.9 |
+| `nfa04_eigene_p95_ms` | 52.9 |
+| `nfa04_eigene_max_ms` | 201.0 |
 | `nfa04_eigene_unter_limit_pct` | 100 |
-| `nfa04_eigene_anfragen` | 1295 |
+| `nfa04_eigene_anfragen` | 1173 |
 | `nfa04_eigene_erfuellt` | True |
-| `nfa04_eigene_entwuerfe_mittel_ms` | 29.6 |
-| `nfa04_eigene_entwuerfe_p95_ms` | 48.7 |
-| `nfa04_eigene_entwuerfe_max_ms` | 336.5 |
+| `nfa04_eigene_entwuerfe_mittel_ms` | 32.8 |
+| `nfa04_eigene_entwuerfe_p95_ms` | 56.6 |
+| `nfa04_eigene_entwuerfe_max_ms` | 187.5 |
 | `nfa04_eigene_entwuerfe_unter_limit_pct` | 100 |
-| `nfa04_eigene_entwuerfe_anfragen` | 1295 |
+| `nfa04_eigene_entwuerfe_anfragen` | 1173 |
 | `nfa04_eigene_entwuerfe_erfuellt` | True |
-| `nfa04_einreichen_mittel_ms` | 37.8 |
-| `nfa04_einreichen_p95_ms` | 59.8 |
-| `nfa04_einreichen_max_ms` | 68.0 |
+| `nfa04_einreichen_mittel_ms` | 50.2 |
+| `nfa04_einreichen_p95_ms` | 154.3 |
+| `nfa04_einreichen_max_ms` | 204.0 |
 | `nfa04_einreichen_unter_limit_pct` | 100 |
 | `nfa04_einreichen_anfragen` | 42 |
 | `nfa04_einreichen_erfuellt` | True |
-| `nfa04_freigeben_mittel_ms` | 31.6 |
-| `nfa04_freigeben_p95_ms` | 48.0 |
-| `nfa04_freigeben_max_ms` | 359.2 |
+| `nfa04_freigeben_mittel_ms` | 35.5 |
+| `nfa04_freigeben_p95_ms` | 59.1 |
+| `nfa04_freigeben_max_ms` | 211.9 |
 | `nfa04_freigeben_unter_limit_pct` | 100 |
-| `nfa04_freigeben_anfragen` | 1295 |
+| `nfa04_freigeben_anfragen` | 1173 |
 | `nfa04_freigeben_erfuellt` | True |
-| `nfa04_genehmigen_mittel_ms` | 32.2 |
-| `nfa04_genehmigen_p95_ms` | 49.3 |
-| `nfa04_genehmigen_max_ms` | 95.5 |
+| `nfa04_genehmigen_mittel_ms` | 36.2 |
+| `nfa04_genehmigen_p95_ms` | 61.8 |
+| `nfa04_genehmigen_max_ms` | 179.0 |
 | `nfa04_genehmigen_unter_limit_pct` | 100 |
-| `nfa04_genehmigen_anfragen` | 1295 |
+| `nfa04_genehmigen_anfragen` | 1173 |
 | `nfa04_genehmigen_erfuellt` | True |
-| `nfa04_postfach_bh_mittel_ms` | 32.0 |
-| `nfa04_postfach_bh_p95_ms` | 48.6 |
-| `nfa04_postfach_bh_max_ms` | 96.2 |
+| `nfa04_postfach_bh_mittel_ms` | 35.3 |
+| `nfa04_postfach_bh_p95_ms` | 59.3 |
+| `nfa04_postfach_bh_max_ms` | 220.4 |
 | `nfa04_postfach_bh_unter_limit_pct` | 100 |
-| `nfa04_postfach_bh_anfragen` | 1295 |
+| `nfa04_postfach_bh_anfragen` | 1173 |
 | `nfa04_postfach_bh_erfuellt` | True |
-| `nfa04_postfach_vg_mittel_ms` | 31.1 |
-| `nfa04_postfach_vg_p95_ms` | 46.9 |
-| `nfa04_postfach_vg_max_ms` | 101.0 |
+| `nfa04_postfach_vg_mittel_ms` | 33.7 |
+| `nfa04_postfach_vg_p95_ms` | 55.7 |
+| `nfa04_postfach_vg_max_ms` | 102.4 |
 | `nfa04_postfach_vg_unter_limit_pct` | 100 |
-| `nfa04_postfach_vg_anfragen` | 1295 |
+| `nfa04_postfach_vg_anfragen` | 1173 |
 | `nfa04_postfach_vg_erfuellt` | True |
-| `nfa04_fehlerquote_pct` | 0.1 |
-| `nfa04_anfragen` | 9122 |
-| `nfa04_durchsatz_req_s` | 151.7 |
+| `nfa04_fehlerquote_pct` | 0.06 |
+| `nfa04_anfragen` | 8268 |
+| `nfa04_durchsatz_req_s` | 137.5 |
 | `nfa04_unter_limit_gesamt_pct` | 100 |
-| `nfa04_fachlich_abgelehnt_409` | 6 |
+| `nfa04_fachlich_abgelehnt_409` | 7 |
 | `nfa04_alle_vorgaenge_max_unter_limit` | True |
 | `nfa04_checks_ok_pct` | 99.9 |
 | `nfa04_messung_gueltig` | True |
@@ -104,7 +104,7 @@
 | `abdeckung_frontend_zeilen_pct` | 78.3 |
 | `regeln_python_verstoesse` | 8 |
 | `regeln_typescript_verstoesse` | 0 |
-| `regeln_module_ohne_verstoss_pct` | 100.0 |
+| `regeln_module_ohne_verstoss_pct` | 76.9 |
 | `regeln_verstoesse_pro_kloc` | 3.63 |
 | `duplikate_bloecke` | 2 |
 | `duplikate_zeilen` | 16 |
@@ -112,6 +112,22 @@
 | `bandit_high` | 0 |
 | `bandit_medium` | 0 |
 | `bandit_low` | 0 |
+| `ak_E` | 33 |
+| `ak_T` | 0 |
+| `ak_N` | 0 |
+| `ak_A` | 0 |
+| `ak_offen` | 0 |
+| `ak_gesamt` | 33 |
+| `ak_erfuellungsgrad_pct` | 100.0 |
+| `iso_fcr_1_g_x` | 1.0 |
+| `iso_fcr_1_g_b` | 19 |
+| `iso_sco_1_g_x` | 1.0 |
+| `iso_sco_1_g_b` | 20 |
+| `iso_sau_1_g_x` | 1.0 |
+| `iso_sau_1_g_b` | 15 |
+| `iso_sac_1_g_x` | 1.0 |
+| `iso_sac_1_g_b` | 27 |
+| `iso_fcp_1_g_x` | 1.0 |
 
 ## ZAP-Warnungen
 

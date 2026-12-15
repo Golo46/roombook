@@ -1,6 +1,6 @@
 # Ist-Architektur ExpenseFlow (Baseline `325e1a1`)
 
-> Rekonstruiert am 15.12.2026 **aus dem Quellcode** (nicht aus der Systemdokumentation D05 der Erstellergruppe), KI-unterstützt (Claude). Grundlagen: Import-Graph (`messung-baseline-extern/kopplung.json`), Routen in `src/api.py`, Aufrufe in `src/gateway.py`, Funktionen in `supabase/migrations/`, `worker.py`, `wrangler.jsonc`.
+> Rekonstruiert am 15.12.2026 **aus dem Quellcode** (nicht aus der Systemdokumentation D05 der Erstellergruppe), KI-unterstützt (Claude). Grundlagen: Import-Graph (`messung-vorher/kopplung.json`), Routen in `src/api.py`, Aufrufe in `src/gateway.py`, Funktionen in `supabase/migrations/`, `worker.py`, `wrangler.jsonc`.
 > Diagramm in Mermaid (rendert direkt auf GitHub). Für Bericht/Folien als Bild exportieren.
 
 ## Komponenten und Abhängigkeiten

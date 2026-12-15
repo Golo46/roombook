@@ -1,0 +1,27 @@
+{
+  "FCr-1-G": {
+    "B": 19,
+    "A_ok": 19,
+    "X": 1.0,
+    "nicht_ok": []
+  },
+  "SCo-1-G": {
+    "B": 20,
+    "A_ok": 20,
+    "X": 1.0,
+    "nicht_ok": []
+  },
+  "SAu-1-G": {
+    "B": 15,
+    "A_ok": 15,
+    "X": 1.0,
+    "nicht_ok": []
+  },
+  "SAc-1-G": {
+    "A": 27,
+    "B": 27,
+    "eintraege": 27,
+    "zurueckweisungen_ohne_grund": 0,
+    "X": 1.0
+  }
+}

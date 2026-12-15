@@ -1,0 +1,34 @@
+AK;Ergebnis;Begruendung
+AK-01.1;E;ok: Hash im bcrypt-Format ($2a$/$2b$), kein Klartext
+AK-01.2;E;ok: nach 5 Fehlversuchen gesperrt (auch mit richtigem Passwort), Sperrdauer 15 min (DB: 15 min), nach Ablauf wieder möglich (Zeit in DB vorgestellt), nur aufeinanderfolgende Fehlversuche zählen
+AK-01.3;E;ok: Sitzung nach 29 min Inaktivität gültig, nach 31 min beendet, Abmeldung möglich, alte Sitzung nach Abmeldung ungültig
+AK-02.1;E;ok: Anlass 2 Zeichen abgewiesen (422 + Feldmeldung), Anlass 3 Zeichen akzeptiert, Anlass 200 Zeichen akzeptiert, Anlass 201 Zeichen abgewiesen, Reiseziel fehlt abgewiesen, unbekannte Kostenstelle abgewiesen
+AK-02.2;E;ok: Ende = Beginn abgewiesen, Ende < Beginn abgewiesen, genau 30 Tage akzeptiert, 30 Tage + 1 min abgewiesen | Info Zeitumstellung: 30 Kalendertage + 1 min über Sommerzeitbeginn -> HTTP 201 (Dauer wird absolut, 720 h, gemessen)
+AK-02.3;E;ok: überlappende Reise derselben Person abgewiesen, andere Person im selben Zeitraum erlaubt | Grenzfall angrenzende Reise: HTTP 201 (laut Doku zulässig)
+AK-02.4;E;ok: neue Reise erzeugt Abrechnung im Status Entwurf, Reise und Abrechnung sind ein Objekt (keine API für zweite Abrechnung)
+AK-03.1;E;ok: Kategorie transport, Kategorie lodging, Kategorie other, MwSt 16 % abgewiesen, unbekannte Kategorie abgewiesen, Betrag 0 abgewiesen, Betrag -100 abgewiesen
+AK-03.2;E;ok: Übernachtung vor Reisebeginn abgewiesen, Fahrkarte 90 Tage vorher akzeptiert, Fahrkarte 91 Tage vorher abgewiesen, Beleg nach Reiseende abgewiesen
+AK-03.3;E;ok: b.pdf akzeptiert, b.jpg akzeptiert, b.png akzeptiert, 5,1 MB abgewiesen, 4,9 MB akzeptiert, Textdatei mit Endung .pdf abgewiesen, GIF abgewiesen, Beleg ohne Datei abgewiesen
+AK-03.4;E;ok: 10.00 € @19 % -> netto 8.40 / MwSt 1.60, 0.05 € @7 % -> netto 0.05 / MwSt 0.00, 1.07 € @7 % -> netto 1.00 / MwSt 0.07, 0.01 € @19 % -> netto 0.01 / MwSt 0.00, Speicherung ganzzahlig in Cent (Typ bigint)
+AK-04.1;E;ok: eintägig 8:00 h -> 0 € (ist 0), eintägig 8:01 h -> 14 € (ist 1400), Mo 14:00 – Mi 10:00 -> 14+28+14 = 56 € (ist 5600)
+AK-04.2;E;ok: Satzwechsel in der Reise: 14 (alt) + 32 + 16 (neu) = 62 € (ist 6200), Sätze von Buchhaltung mit Gültigkeitsdatum pflegbar
+AK-04.3;E;ok: voller Tag mit Frühstück 28 − 5,60 = 22,40 € (ist 2240), Anreisetag mit Mittag+Abend: 14 − 22,40 -> 0 € (ist 0), Summe 36,40 € (ist 3640)
+AK-04.4;E;ok: 17:00–03:00 ohne Übernachtung (10 h) -> 14 € (ist 1400), dem Tag mit überwiegender Abwesenheit zugerechnet (2026-10-31)
+AK-05.1;E;ok: Einreichen vor Reiseende abgewiesen, Einreichen > 6 Monate nach Reiseende abgewiesen, Einreichen nach Reiseende innerhalb 6 Monaten möglich
+AK-05.2;E;ok: Entwurf -> Genehmigt verboten, Entwurf -> Freigegeben verboten, Eingereicht -> Zurückgewiesen, Zurückgewiesen -> Genehmigt verboten, Zurückgewiesen -> Eingereicht (erneut), Eingereicht -> Genehmigt, Genehmigt -> Zurückgewiesen, Genehmigt -> Freigegeben, Freigegeben -> Zurückgewiesen verboten, Freigegeben -> Eingereicht verboten
+AK-05.3;E;ok: Genehmigung durch andere Mitarbeitende abgewiesen, Genehmigung durch Buchhaltung abgewiesen, Genehmigung durch Administration/GF (nicht direkt) abgewiesen, Selbstgenehmigung (API) abgewiesen, direkte Vorgesetzte darf genehmigen, Vorgesetzte genehmigt eigene Abrechnung nicht, Buchhaltung gibt eigene Abrechnung nicht frei, Geschäftsführung: keine Selbstgenehmigung, Buchhaltung genehmigt
+AK-05.4;E;ok: Zurückweisung ohne Begründung abgewiesen, Begründung nur Leerzeichen abgewiesen, Verlauf vollständig (8 Einträge für 8 Wechsel), jeder Eintrag mit Zeitpunkt und Person, Zurückweisungen mit Begründung im Verlauf
+AK-05.5;E;ok: Reise im Status Eingereicht nicht änderbar, Beleg im Status Eingereicht nicht hinzufügbar, Beleg im Status Eingereicht nicht löschbar, Reise im Status Freigegeben nicht änderbar, Entwurf änderbar, Zurückgewiesen änderbar
+AK-06.1;E;ok: Buchhaltung sieht genehmigte Abrechnung fremder Teams im Postfach, Buchhaltung kann Abrechnung öffnen, Buchhaltung kann Belegdatei öffnen, fremde Mitarbeitende erhält Belegdatei nicht
+AK-06.2;E;ok: Zurückweisung durch Buchhaltung ohne Begründung abgewiesen, Zurückweisung mit Begründung, Freigabe zur Auszahlung
+AK-06.3;E;"ok: Spalten Personalnummer/Kostenstelle/Gesamtbetrag/MwSt je Satz (Personalnummer;Kostenstelle;Gesamtbetrag;MwSt 0 %;MwSt 7 %;MwSt 19 %), freigegebene Abrechnungen von MA1 im 1. Export (2), 2. Export enthält sie nicht erneut (HTTP 409, 0 Zeilen), neue Freigabe bei parallelem Export genau einmal (1)"
+AK-07.1;E;ok: doppelte E-Mail (andere Schreibweise) abgewiesen, Initialpasswort-Kennzeichen bei Erstanmeldung, Nutzung vor Wechsel gesperrt, Wechsel möglich und danach Nutzung
+AK-07.2;E;ok: doppelte Personalnummer abgewiesen, zweites Konto ohne Vorgesetzte abgewiesen, Kreis VG -> MA1 -> VG abgewiesen, Selbstzuordnung abgewiesen, Konto hat Personalnummer, Kostenstelle, Vorgesetzte
+AK-07.3;E;ok: Sperren möglich, gesperrtes Konto kann sich nicht anmelden, bestehende Sitzung des gesperrten Kontos beendet, wartende Abrechnung geht an dessen Vorgesetzte (GF genehmigt)
+AK-07.4;E;ok: einziges Admin-Konto deaktivieren abgewiesen, Rolle des einzigen Admin-Kontos entziehen abgewiesen, danach weiterhin aktives Admin-Konto (1)
+AK-08.1;E;"ok: Summen je Kostenstelle und Kategorie, Verpflegungspauschale eigene Kategorie, nur freigegebene Belege (10083 = 10083; mit nicht freigegebenen wären es 87783)"
+AK-08.2;E;ok: Abrechnung nicht im Zeitraum ihrer Reise, wenn dort nicht freigegeben, Abrechnung im Zeitraum ihres Freigabedatums
+AK-08.3;E;ok: CSV-Datei als Download, Kopfzeile vorhanden, Kostenstelle des Tests enthalten | Öffnen in Excel (Umlaute, Trennzeichen) manuell bestätigen
+AK-09.1;E;ok: JSON-Datei abrufbar, eigene Kontodaten enthalten, eigene Abrechnungen enthalten, keine fremden Kontodaten
+AK-09.2;E;ok: Frist konfigurierbar (1 Jahr gesetzt), Freigabe 2024: nach Ablauf Ende 2025 gelöscht, Freigabe 2025: Frist läuft bis Ende 2026, bleibt, Belegdatei im Speicher gelöscht (Objekte: 0)
+AK-09.3;E;ok: Löschen mit aufzubewahrender Abrechnung abgewiesen, Sperren stattdessen möglich
