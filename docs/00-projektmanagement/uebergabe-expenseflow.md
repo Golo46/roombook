@@ -35,14 +35,23 @@ Abgebend: Gruppe ExpenseFlow, Ansprechpartner Luzian Blümlein. Übernehmend: Gr
 - `app`: Docker Compose → **lokale Umgebung** (`supabase start` + Uvicorn + Vite‑Build). Messung gegen die Cloud ist nicht identisch wiederholbar (Kaltstarts, Edge-Standort LAS/AMS/PRG schwankt) → im Bewertungsrahmen begründen.
 - `perf`, `zap`, `summary`: bleiben, nur Adapter anpassen.
 
-## 3. Import in unser Repo (einmalig, dann eingefroren)
+## 3. Import in unser Repo (erledigt 15.12.2026)
 
-- [ ] GitHub-Benutzername `Golo46` an Luzian geben → Transfer von `ExpenseFlow-Uebergabe`, E-Mail **innerhalb eines Tages** bestätigen
-- [ ] Nach Transfer prüfen: `git rev-parse "expenseflow-baseline-v1.0.0^{commit}"` = `325e1a17…6801`
-- [ ] Code nach `app/` unseres Repos (eigene RoomBook-Baseline vorher als Tag `v0-baseline` sichern)
-- [ ] Branch `baseline` + Tag `v0-baseline-extern` auf den unveränderten Import → nie mehr ändern
-- [ ] Prompt-Protokoll der anderen Gruppe nach `docs/02-prompt-protokoll/extern/`
-- [ ] Herkunftsvermerk im README
+- [x] Repo `luzBluemlein/ExpenseFlow-Uebergabe` von Luca lokal geklont (Lesezugriff vorhanden), als Git-Bundle übernommen
+- [x] Baseline-Tag geprüft: `expenseflow-baseline-v1.0.0^{commit}` = `325e1a173164c91cf23a69ed6092f58e46d06801` ✔ (Sollwert D01/D06)
+- [x] In unserem Repo: Branch `baseline` + Tag `v0-baseline-extern` auf `325e1a1` (volle Historie der anderen Gruppe, 51 Commits auf `main`) → **nie mehr ändern**
+- [ ] Transfer des Repos an `Golo46` (D01) steht noch aus – für unsere Arbeit nicht mehr nötig, nur als Herkunftsnachweis
+- [ ] Eigene RoomBook-Baseline als Tag `v0-baseline` sichern, dann ExpenseFlow-Code nach `app/` (Entscheidung Ordnerstruktur im Team)
+
+**Achtung:** `main` der anderen Gruppe steht nicht auf der Baseline, sondern 2 Commits weiter (`3798a7a`, PR #2 „docs: Baseline und Übergabe dokumentieren“, 09.12.2026). Der Unterschied betrifft **nur `README.md` und `docs/`** (12 Dateien), keinen Code. Maßgeblich für Bewertung und Vorher-Messung ist der Tag.
+
+**Weitere Branches im Repo** (nicht Teil der Baseline, nur zur Info): `develop`, `fix/final-acceptance`, `fix/domestic-allowance-rates`, `hotfix/cloudflare-supabase-login`, `qa/*`, `release-smoke-20261203`, `docs/*`.
+
+### Was im Repo zur KI-Nutzung steht (für Reflexion und Bewertung)
+
+- KI-Werkzeug: **OpenAI Codex**, Modellversion „nicht verlässlich verfügbar“ (`docs/AI_DEVELOPMENT_LOG.md`).
+- Prompt-Protokoll: nur Zusammenfassung je Meilenstein; der vollständige Verlauf werde „separat gesichert“. Die Gruppe bewertet die Lieferung selbst als „teilweise vorhanden“ (`docs/SUBMISSION.md`).
+- Die Historie zeigt viele Release-, Hotfix- und QA-Zweige sowie eine „menschliche Abnahme“ durch vier Personen (`docs/PROJECT_STATUS.md`). Ob Korrekturen ausschließlich per Prompt entstanden, ist aus Git nicht prüfbar → F-2.
 
 ## 4. Infrastruktur (Supabase/Cloudflare) – Entscheidung offen
 
@@ -65,8 +74,17 @@ Für Bewertung und Reengineering reicht eine **lokale** Installation (Neuinstall
 | F-4 | Welche Teile der Spezifikation sind bewusst abweichend umgesetzt? (D05 nennt z. B. 720 h statt 30 Tage, Gleichstandsregel Mitternacht, Löschen von Konten mit Unterstellten) | | |
 | F-5 | Wann erfolgt der Repo-Transfer, wer ist Ansprechpartner bei Startproblemen? | | |
 
-## 6. Start-Test (nach Erhalt des Codes)
+## 6. Start-Test (15.12.2026, Stand `325e1a1`, Cloud-Arbeitsumgebung, KI-unterstützt)
 
-- [ ] Lokaler Start aus frischem Klon nach Projekt-README möglich? ja / nein, Abweichungen:
-- [ ] Mitgelieferte Tests: Anzahl grün/rot
+| Schritt (laut README) | Ergebnis |
+|---|---|
+| `uv sync` (Python 3.13) | ✔ |
+| `uv run python -m unittest discover -s tests -p 'test_*.py'` | ✔ 21 Tests grün (0,2 s) |
+| `npm install` + `npm run build` | ✔ Build ok, JS-Bundle 244 kB |
+| `node --experimental-transform-types --test tests/frontend.test.mjs` | ✔ 5/5 grün |
+| `supabase start` + Migrationen + Bootstrap + Uvicorn + Vite (Gesamtstart) | **offen** – braucht Docker (in der Prüfumgebung kein Docker-Daemon). Auf einem Team-Rechner mit Docker wiederholen. |
+| SQL-Suite `tests/db.sql`, Playwright, Lasttest | offen, braucht laufendes Supabase |
+
+Umfang (Zeilen, ohne Doku): Python `src/` + `worker.py` ≈ 990, Frontend `frontend/` ≈ 1.550, SQL-Migrationen ≈ 1.230, Tests ≈ 790 + QA-Skripte. **Die Fachlogik liegt zu einem großen Teil in PL/pgSQL** – das muss der Bewertungsrahmen bei Wartbarkeit berücksichtigen.
+
 - [ ] Probleme → an die andere Gruppe, **nicht selbst fixen** (Baseline bleibt Baseline)
