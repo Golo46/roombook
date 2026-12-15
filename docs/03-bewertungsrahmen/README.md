@@ -35,19 +35,19 @@ W = werkzeuggestützt, M = manuell (Testfall-Protokoll). Zielwerte sind **Vorsch
 
 | # | Merkmal / Teilmerkmal | Maß (ISO/IEC 25023) | Operationalisierung (Formel, Datenquelle) | Erhebung | Zielwert |
 |---|---|---|---|---|---|
-| 1 | Funktionale Eignung / Vollständigkeit | **FCp-1-G** Funktionale Abdeckung | X = (E + 0,5·T) / 33 über alle AK; E/T/N/A nach [Abnahme-Testfällen](../04-bewertungsbericht/abnahme-testfaelle.md); A (abweichend) zählt 0 | M | ≥ 0,95 |
-| 2 | Funktionale Eignung / Korrektheit | **FCr-1-G** Funktionale Korrektheit | X = 1 − A/B; B = Testfälle mit festem Sollwert (Beträge, Pauschalen, Rundung, Fristen: AK-03.4, AK-04.1–04.4, AK-06.3, AK-08.1–08.2, AK-09.2), A = davon mit falschem Ergebnis | M (später als API-Test W) | 1,0 |
+| 1 | Funktionale Eignung / Vollständigkeit | **FCp-1-G** Funktionale Abdeckung | X = (E + 0,5·T) / 33 über alle AK; E/T/N/A nach [Abnahme-Testfällen](../04-bewertungsbericht/abnahme-testfaelle.md); A (abweichend) zählt 0 | W `ak_tests.py` | ≥ 0,95 |
+| 2 | Funktionale Eignung / Korrektheit | **FCr-1-G** Funktionale Korrektheit | X = 1 − A/B; B = Testfälle mit festem Sollwert (Beträge, Pauschalen, Rundung, Fristen: AK-03.4, AK-04.1–04.4, AK-06.3, AK-08.1–08.2, AK-09.2), A = davon mit falschem Ergebnis | W `ak_tests.py` (19 Prüfpunkte) | 1,0 |
 | 3 | Wartbarkeit / Modularität | **MMo-1-G** Kopplung von Komponenten | X = A/B; B = Module (Python + TypeScript), A = Module ohne Abhängigkeitszyklus und mit Fan-out ≤ 5 (Import-Graph) | W `kopplung.py` | ≥ 0,9 |
 | 4 | Wartbarkeit / Modularität | **MMo-2-S** Angemessenheit der zyklomatischen Komplexität | X = 1 − A/B; B = Funktionen (Python, TypeScript **und SQL-Funktionen**), A = Funktionen mit CCN > 10 | W lizard + `sql_komplexitaet.py` | ≥ 0,95 und keine Funktion > 20 |
 | 5 | Wartbarkeit / Wiederverwendbarkeit | **MRe-2-S** Konformität mit Codierregeln | X = A/B; B = Quellmodule, A = Module ohne Verstoß gegen festen Regelsatz (Ruff `config/ruff.toml`, ESLint `tools/node/eslint.config.mjs`) | W Ruff, ESLint | ≥ 0,9 |
-| 6 | Sicherheit / Vertraulichkeit | **SCo-1-G** Zugriffskontrollierbarkeit | X = A/B; B = Berechtigungsprüfungen per API (fremde Abrechnung lesen/ändern/genehmigen/freigeben, fremde Belegdatei, fremder Datenexport, Admin-Funktionen ohne Rolle, Selbstgenehmigung), A = korrekt abgewiesen | M (API) | 1,0 |
-| 7 | Sicherheit / Authentizität | **SAu-1-G** Hinlänglichkeit der Authentifizierungsmechanismen | X = A/B; B = geforderte Mechanismen (Hash bcrypt/Argon2, Sperre nach 5 Fehlversuchen/15 min, Timeout 30 min, Abmeldung, Initialpasswortwechsel, Sperre gesperrter Konten), A = korrekt umgesetzt | M | 1,0 |
-| 8 | Sicherheit / Verantwortlichkeit | **SAc-1-G** Vollständigkeit des Audit-Trails | X = A/B; B = durchgeführte Statuswechsel im Testlauf, A = davon in `claim_history` mit Zeit, Person, ggf. Begründung | M (SQL-Abfrage nach Testlauf) | 1,0 |
+| 6 | Sicherheit / Vertraulichkeit | **SCo-1-G** Zugriffskontrollierbarkeit | X = A/B; B = Berechtigungsprüfungen per API (fremde Abrechnung lesen/ändern/genehmigen/freigeben, fremde Belegdatei, fremder Datenexport, Admin-Funktionen ohne Rolle, Selbstgenehmigung), A = korrekt abgewiesen | W `ak_tests.py` (20 Prüfpunkte) | 1,0 |
+| 7 | Sicherheit / Authentizität | **SAu-1-G** Hinlänglichkeit der Authentifizierungsmechanismen | X = A/B; B = geforderte Mechanismen (Hash bcrypt/Argon2, Sperre nach 5 Fehlversuchen/15 min, Timeout 30 min, Abmeldung, Initialpasswortwechsel, Sperre gesperrter Konten), A = korrekt umgesetzt | W `ak_tests.py` (15 Prüfpunkte) | 1,0 |
+| 8 | Sicherheit / Verantwortlichkeit | **SAc-1-G** Vollständigkeit des Audit-Trails | X = A/B; B = durchgeführte Statuswechsel im Testlauf, A = davon in `claim_history` mit Zeit, Person, ggf. Begründung | W `ak_tests.py` (SQL-Abgleich) | 1,0 |
 | 9 | Leistungseffizienz / Zeitverhalten | **PTb-1-G** Mittlere Antwortzeit | X = Σ Antwortzeiten / n je Vorgang (Übersichten, Statuswechsel) bei 300 Konten / 10.000 Abrechnungen | W k6 | < 500 ms |
 | 10 | Leistungseffizienz / Zeitverhalten | **PTb-2-G** Angemessenheit der Antwortzeit | X = Anteil Antworten ≤ 1.000 ms (NFA-04) je Vorgang und gesamt | W k6 | 1,0 (jede Antwort < 1 s, wie DoD der Erstellergruppe) |
 | 11 | Leistungseffizienz / Kapazität | **PTb-5-G** Mittlerer Durchsatz | X = erfolgreiche Anfragen / s bei 5 parallelen Nutzern | W k6 | dokumentieren, keine Vorgabe |
 
-**Anteil werkzeuggestützt: 6 von 11 Maßen (55 %)** → Vorgabe „mindestens die Hälfte“ erfüllt. Nr. 2, 6, 7, 8 können in Phase 3 als automatisierte Tests nachgezogen werden.
+**Anteil werkzeuggestützt: 11 von 11 Maßen (100 %)** → Vorgabe „mindestens die Hälfte“ erfüllt. Die zunächst manuell geplanten Maße 1, 2, 6, 7, 8 werden seit 15.12.2026 durch die automatisierte Abnahmeprüfung `messung/adapter/expenseflow/ak_tests.py` erhoben (E-011): Sie prüft alle 33 AK über die REST-API, wie ein Client; Zeitabläufe (15-min-Sperre, 30-min-Timeout, Aufbewahrungsfrist) werden durch gezieltes Zurücksetzen von Zeitstempeln in der lokalen Test-DB geprüft statt durch Warten. Ausnahme: Öffnen der CSV in Excel (AK-08.3) und NFA-01 (Darstellung Tablet) bleiben Sichtprüfungen.
 
 ### Ergänzende Kennzahlen (Werkzeuge, kein eigenes 25023-Maß, dienen dem Schwachstellenkatalog)
 
@@ -95,6 +95,6 @@ Festlegungen, die Vorher und Nachher gleich halten:
 - Testdaten NFA-04: `adapter/expenseflow/seed.sql` (300 Konten, 10.000 Abrechnungen, eingefrorene Kopie aus der Baseline), Lastprofil `perf.js`: 5 parallele Nutzer, 60 s, Vorgänge eigene Liste, Postfach Vorgesetzte, Postfach Buchhaltung, Auswertung, Einreichen, Genehmigen, Freigeben.
 - Jede Messung schreibt App-Commit, Messaufbau-Commit, Datum und Werkzeugversionen in `meta.txt` / `werkzeuge.txt`.
 - Wiederholbarkeit geprüft: zwei statische Läufe am 15.12.2026 lieferten identische Werte. Ausnahme bewusst: OSV-Datenbank wächst mit der Zeit (Messdatum angeben).
-- Manuelle Maße (Nr. 1, 2, 6, 7, 8): gleiche Testfälle, gleiche Testdaten, Ergebnis als `ak-ergebnis.csv` im Ergebnisordner.
+- Maße 1, 2, 6, 7, 8: Stufe `ak` (`ak_tests.py`), schreibt `ak-ergebnis.csv` und `ak-masse.json` in den Ergebnisordner; Testkonten pro Lauf mit eigener Lauf-ID, nur synthetische Daten.
 
 Bekannte Grenzen: Kopplung zwischen Python und SQL-Funktionen (Aufruf per RPC-Name) erfasst der Import-Graph nicht. Frontend-Abdeckung bezieht sich nur auf die von `tests/frontend.test.mjs` geladenen Module. Die Messung läuft auf einem Entwicklerrechner (Apple Silicon); absolute Zeiten sind nur innerhalb desselben Rechners vergleichbar → Vorher und Nachher auf demselben Gerät messen.

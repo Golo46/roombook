@@ -98,6 +98,11 @@ stage_app() {
   [ -d "$OUT/work" ] || stage_static
   local W="$OUT/work"
   stage_stop
+  # Ports müssen frei sein, sonst würde unbemerkt eine App aus einem früheren Lauf gemessen
+  if curl -s -o /dev/null "http://127.0.0.1:$API_PORT/" || curl -s -o /dev/null "http://127.0.0.1:$UI_PORT/"; then
+    log "FEHLER: Port $API_PORT oder $UI_PORT ist belegt (App aus früherem Lauf?). Erst beenden: run.sh <app> <altes-label> stop"
+    return 1
+  fi
   log "Supabase lokal frisch starten (Datenbank nur aus Migrationen)"
   (cd "$W" && supabase start && supabase db reset --local) > "$OUT/supabase.log" 2>&1 || { log "FEHLER: Supabase, siehe supabase.log"; return 1; }
   local DB; DB=$(docker ps --format '{{.Names}}' | grep -m1 '^supabase_db_')

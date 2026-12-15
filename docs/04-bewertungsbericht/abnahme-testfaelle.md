@@ -1,6 +1,7 @@
 # Abnahme-Testfälle ExpenseFlow (funktionale Eignung)
 
 > **Status:** Entwurf 15.12.2026, KI-unterstützt (Claude) aus Abschnitt 4 der Aufgabenstellung abgeleitet. Vor der Prüfung durch den Product Owner (Fabian) abnehmen lassen.
+> **Automatisiert** in `messung/adapter/expenseflow/ak_tests.py` (Stufe `ak` des Messaufbaus). Testdaten dort leicht angepasst (Konten werden je Lauf neu angelegt, Lasttest-Konten aus `seed.sql` als Administration/GF und Buchhaltung).
 > Prüfmaßstab ist **ausschließlich** die ExpenseFlow-Spezifikation (Thema V10, Abschnitt 4). Jedes AK wird gegen die übernommene Baseline (`v0-baseline-extern`) und nach dem Reengineering mit **denselben** Testfällen geprüft.
 
 ## Bewertungsskala

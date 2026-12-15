@@ -11,6 +11,11 @@ Jede projektrelevante Entscheidung mit Datum, Begründung und Status. (Bewertung
 | E-005 | 25.11.2026 | PM-Methode: Scrum (angepasst), Sprint = Phase | beschlossen |
 | E-006 | 25.11.2026 | Product Owner: Fabian Groß | beschlossen |
 | E-007 | 25.11.2026 | Tauschpartner: die andere Gruppe (ExpenseFlow). Ab 15.12. bewerten und reengineeren wir **ExpenseFlow**. Unser Projekt-Repo wird nicht weitergegeben, nur `app/` + Prompt-Protokoll. Vorarbeiten speziell für ExpenseFlow erst nach Erhalt der Baseline. | beschlossen |
+| E-008 | 15.12.2026 | Messung und Reengineering **lokal** (Supabase CLI + Uvicorn), nicht in der Cloud der anderen Gruppe; kein Transfer von Supabase/Cloudflare | **Vorschlag**, Beschluss Team offen |
+| E-009 | 15.12.2026 | Viertes Qualitätsmerkmal: **Leistungseffizienz** (Begründung im Bewertungsrahmen, Abschnitt 2) | **Vorschlag**, Beschluss Team offen |
+| E-010 | 15.12.2026 | Zielwerte der 11 Maße wie im Bewertungsrahmen, Abschnitt 3 | **Vorschlag**, Beschluss Team offen |
+| E-011 | 15.12.2026 | Akzeptanzkriterien werden **automatisiert** über die API geprüft (`messung/adapter/expenseflow/ak_tests.py`), damit Vorher/Nachher identisch sind; Testfälle bleiben in `abnahme-testfaelle.md` | **Vorschlag**, Abnahme durch PO (Fabian) offen |
+| E-012 | 15.12.2026 | Schwachstellenkatalog B-001 – B-011 als Issues #40 – #50 (Label `befund`, Milestone Sprint 3), Priorisierung Schwere × Aufwand als Vorschlag | **Vorschlag**, Priorisierung durch PO offen |
 
 ## E-003 Tech-Stack (beschlossen 25.11.2026)
 
