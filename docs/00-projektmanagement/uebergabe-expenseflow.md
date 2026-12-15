@@ -74,16 +74,29 @@ Für Bewertung und Reengineering reicht eine **lokale** Installation (Neuinstall
 | F-4 | Welche Teile der Spezifikation sind bewusst abweichend umgesetzt? (D05 nennt z. B. 720 h statt 30 Tage, Gleichstandsregel Mitternacht, Löschen von Konten mit Unterstellten) | | |
 | F-5 | Wann erfolgt der Repo-Transfer, wer ist Ansprechpartner bei Startproblemen? | | |
 
-## 6. Start-Test (15.12.2026, Stand `325e1a1`, Cloud-Arbeitsumgebung, KI-unterstützt)
+## 6. Start-Test (15.12.2026, Stand `325e1a1`) – **bestanden**
 
-| Schritt (laut README) | Ergebnis |
+Durchgeführt auf Lucas MacBook (Apple Silicon) mit Docker 29.9.3, Supabase CLI 3.6.0, Node 22.24.0, npm 10.9.9, uv 0.13.15 (Python 3.13). Komplett lokal, keine Cloud-Dienste der anderen Gruppe.
+Skript: [`nachweise/starttest-baseline.sh`](../04-bewertungsbericht/nachweise/starttest-baseline.sh) · Log: [`nachweise/starttest-baseline_2026-12-15.log`](../04-bewertungsbericht/nachweise/starttest-baseline_2026-12-15.log) (lokale Schlüssel entfernt)
+
+| Schritt (laut README der Baseline) | Ergebnis |
 |---|---|
-| `uv sync` (Python 3.13) | ✔ |
-| `uv run python -m unittest discover -s tests -p 'test_*.py'` | ✔ 21 Tests grün (0,2 s) |
-| `npm install` + `npm run build` | ✔ Build ok, JS-Bundle 244 kB |
-| `node --experimental-transform-types --test tests/frontend.test.mjs` | ✔ 5/5 grün |
-| `supabase start` + Migrationen + Bootstrap + Uvicorn + Vite (Gesamtstart) | **offen** – braucht Docker (in der Prüfumgebung kein Docker-Daemon). Auf einem Team-Rechner mit Docker wiederholen. |
-| SQL-Suite `tests/db.sql`, Playwright, Lasttest | offen, braucht laufendes Supabase |
+| Checkout Tag, Commit = Sollwert `325e1a1…` | ✔ |
+| `npm install`, `uv sync` | ✔ |
+| `supabase start` + `supabase db reset --local` (DB vollständig aus den 7 Migrationen) | ✔ |
+| SQL-Testsuite `tests/db.sql` (inkl. `allowance_seed.sql`, Rollback) | ✔ |
+| Pauschalen-Seed `supabase/seeds/20261207_domestic_allowance_rates.sql` | ✔ |
+| Bootstrap erstes Admin-Konto (synthetisch `admin@expenseflow.test`) | ✔ |
+| Python-Unittests | ✔ 21/21 |
+| Frontend-Tests `tests/frontend.test.mjs` | ✔ 5/5 |
+| `npm run build` (Typecheck + Vite) | ✔ |
+| API (Uvicorn): `/api/health`, `/api/openapi.json`, Login Admin | ✔ 200 / 200 / 200 |
+| Playwright-Browsertests, Lasttest | offen – folgt mit dem Messaufbau |
+
+Anmerkungen:
+- Erster Lauf zeigte bei `tests/db.sql` einen Fehler. Ursache war **unser** Skript (SQL per stdin ohne Ordnerkontext, `\ir`-Includes nicht auflösbar), nicht die Baseline. Skript korrigiert, zweiter Lauf vollständig grün.
+- An der Baseline wurde nichts geändert. `.env` und `dist/` entstehen lokal und sind in der Baseline per `.gitignore` ausgeschlossen.
+- Die lokale Umgebung bleibt für Messungen bestehen (`supabase stop` beendet sie).
 
 Umfang (Zeilen, ohne Doku): Python `src/` + `worker.py` ≈ 990, Frontend `frontend/` ≈ 1.550, SQL-Migrationen ≈ 1.230, Tests ≈ 790 + QA-Skripte. **Die Fachlogik liegt zu einem großen Teil in PL/pgSQL** – das muss der Bewertungsrahmen bei Wartbarkeit berücksichtigen.
 
