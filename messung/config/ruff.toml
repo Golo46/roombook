@@ -1,0 +1,10 @@
+# Fester Ruff-Regelsatz (Python) für Vorher- UND Nachher-Messung. Nicht ändern.
+# E/W pycodestyle, F pyflakes, B bugbear, UP pyupgrade, SIM vereinfachen, C90 McCabe (> 10)
+line-length = 120
+target-version = "py313"
+
+[lint]
+select = ["E", "W", "F", "B", "UP", "SIM", "C90"]
+
+[lint.mccabe]
+max-complexity = 10

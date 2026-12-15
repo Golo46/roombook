@@ -60,7 +60,29 @@ Allgemein und für jede Java/Maven-App nutzbar: `static`, `deps`, `zap`, `sonar`
 | `seed.sql` | Testdaten für NFA-04 (50 Räume, 10.000 Buchungen) passend zum Datenbankschema |
 | `perf.js` | API-Aufrufe für Suche und Buchung |
 
-Für die fremde Baseline: `adapter/roombook-baseline` kopieren (z. B. `adapter/extern`), anpassen, in `config/messung.conf` `ADAPTER=extern` setzen. **Der Adapter wird dann für Vorher und Nachher identisch verwendet.** Nutzt die fremde Baseline Python statt Java, müssen `static` und `deps` ersetzt werden (z. B. radon, coverage.py, pip-audit). Das ist im Bewertungsrahmen zu begründen.
+Für die fremde Baseline: `adapter/roombook-baseline` kopieren (z. B. `adapter/extern`), anpassen, in `config/messung.conf` `ADAPTER=extern` setzen. Umgesetzt als `adapter/expenseflow` (siehe unten). **Der Adapter wird dann für Vorher und Nachher identisch verwendet.** Nutzt die fremde Baseline Python statt Java, müssen `static` und `deps` ersetzt werden (z. B. radon, coverage.py, pip-audit). Das ist im Bewertungsrahmen zu begründen.
+
+## Adapter `expenseflow` (ab 15.12.2026, aktiv)
+
+Die übernommene Baseline ExpenseFlow ist Python/FastAPI + React/TypeScript + Supabase (Fachlogik in SQL-Funktionen). Der Adapter ersetzt deshalb die Java-Stufen über `adapter/expenseflow/stages.sh`:
+
+| Stufe | Inhalt |
+|---|---|
+| `static` | Kopie der App, `uv sync --frozen` + `npm ci` (eingefrorene Lock-Dateien, falls die App keine hat), Python-Tests + coverage.py, Frontend-Tests + lcov, lizard (Python/TS), `tools/sql_komplexitaet.py` (SQL-Funktionen), `tools/kopplung.py`, Ruff, ESLint, jscpd, Bandit |
+| `deps` | `uv export` + `package-lock.json` gegen OSV (`tools/osv_lock.py`) |
+| `app` | Supabase lokal frisch (`supabase db reset`), SQL-Testsuite der App, Testdaten (300 Konten / 10.000 Abrechnungen), API (Uvicorn :8000) + Build-Oberfläche (`vite preview` :4173) |
+| `perf` | k6 gegen `host.docker.internal:4173`, Vorgänge siehe `perf.js` |
+| `zap` | ZAP-Baseline gegen die Oberfläche |
+| `stop` | API/Oberfläche beenden, `supabase stop --no-backup` |
+
+Voraussetzungen: Docker (Desktop), Supabase CLI, uv, Node 22, Python 3. Aufruf (macOS/Linux):
+
+```bash
+bash messung/run.sh <pfad-zum-expenseflow-klon> baseline-extern
+```
+
+Ohne Stufenangabe laufen `static deps app perf zap stop summary` (`STAGES_DEFAULT` im Adapter). Dauer ca. 5 min.
+Probelauf 15.12.2026 (`static deps summary`, Cloud-Umgebung): zwei Läufe mit identischen Werten.
 
 ## Probelauf (25.11.2026)
 

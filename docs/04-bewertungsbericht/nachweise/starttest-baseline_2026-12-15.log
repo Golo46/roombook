@@ -1,0 +1,105 @@
+
+=== [09:59:51] Werkzeuge
+git       git version 2.50.1 (Apple Git-155)
+docker    Docker version 29.9.3, build 5457199
+node      v22.24.0
+npm       10.9.9
+uv        uv 0.13.15 (Homebrew 2026-12-12 aarch64-apple-darwin)
+supabase  3.6.0
+
+=== [09:59:53] Baseline-Stand auschecken
+325e1a173164c91cf23a69ed6092f58e46d06801
+ERGEBNIS: Commit = Sollwert -> OK
+
+=== [09:59:54] Abhaengigkeiten
+ERGEBNIS: npm install -> OK
+ERGEBNIS: uv sync -> OK
+
+=== [09:59:55] Supabase lokal starten (erster Start laedt Images, dauert einige Minuten)
+supabase start is already running.
+supabase local development setup is running.
+
+╭──────────────────────────────────────╮
+│ 🔧 Development Tools                 │
+├─────────┬────────────────────────────┤
+│ Studio  │ http://127.0.0.1:54323     │
+│ Mailpit │ http://127.0.0.1:54324     │
+│ MCP     │ http://127.0.0.1:54321/mcp │
+╰─────────┴────────────────────────────╯
+
+╭──────────────────────────────────────────────────────╮
+│ 🌐 APIs                                              │
+├────────────────┬─────────────────────────────────────┤
+│ Project URL    │ http://127.0.0.1:54321              │
+│ REST           │ http://127.0.0.1:54321/rest/v1      │
+│ GraphQL        │ http://127.0.0.1:54321/graphql/v1   │
+│ Edge Functions │ http://127.0.0.1:54321/functions/v1 │
+╰────────────────┴─────────────────────────────────────╯
+
+╭───────────────────────────────────────────────────────────────╮
+│ ⛁ Database                                                    │
+├─────┬─────────────────────────────────────────────────────────┤
+│ URL │ postgresql://postgres:postgres@127.0.0.1:54322/postgres │
+╰─────┴─────────────────────────────────────────────────────────╯
+
+╭──────────────────────────────────────────────────────────────╮
+│ 🔑 Authentication Keys                                       │
+├─────────────┬────────────────────────────────────────────────┤
+│ Publishable │ sb_publishable_<entfernt> │
+│ Secret      │ sb_secret_<entfernt>      │
+╰─────────────┴────────────────────────────────────────────────╯
+
+╭───────────────────────────────────────────────────────────────────────────────╮
+│ 📦 Storage (S3)                                                               │
+├────────────┬──────────────────────────────────────────────────────────────────┤
+│ URL        │ http://127.0.0.1:54321/storage/v1/s3                             │
+│ Access Key │ <entfernt>                                 │
+│ Secret Key │ <entfernt> │
+│ Region     │ local                                                            │
+╰────────────┴──────────────────────────────────────────────────────────────────╯
+ERGEBNIS: supabase start -> OK
+Warning: --local isn't needed (local is the default) and will be removed in v4
+Target: local stack (127.0.0.1:54322)
+Resetting local database...
+Recreating database...
+Initialising schema...
+Seeding globals from roles.sql...
+Applying migration 20261130145908_identity.sql...
+Applying migration 20261130150246_claims.sql...
+Applying migration 20261130150317_administration.sql...
+Applying migration 20261130150332_reports.sql...
+Applying migration 20261130150340_identity_message_encoding.sql...
+Applying migration 20261203150632_allowance_days_and_history.sql...
+Applying migration 20261203150727_claim_revision_and_organization_status.sql...
+Restarting containers...
+Finished supabase db reset.
+ERGEBNIS: Datenbank frisch aus Migrationen (db reset) -> OK
+DB-Container: supabase_db_expenseflow
+
+=== [10:00:17] SQL-Testsuite tests/db.sql (Rollback, hinterlaesst nichts)
+ERGEBNIS: tests/db.sql -> OK
+
+=== [10:00:24] Pauschalensaetze einspielen
+ERGEBNIS: Seed Pauschalen -> OK
+
+=== [10:00:24] .env erzeugen (nur lokale Schluessel)
+ERGEBNIS: .env -> OK
+
+=== [10:00:25] Erstes Admin-Konto (synthetisch)
+Admin-ID 357efb71-766b-4dbb-af6e-1cd15a717d02
+ERGEBNIS: Bootstrap -> OK
+
+=== [10:00:26] Python- und Frontend-Tests, Build
+Ran 21 tests in 0.144s
+
+OK
+# pass 5
+# fail 0
+ERGEBNIS: npm run build -> OK
+
+=== [10:00:32] API starten und pruefen
+health: 200
+openapi: 200
+login admin: 200
+
+=== [10:00:38] Fertig. Supabase laeuft weiter (stoppen: cd "/Users/lbader/Downloads/bergabe_-_ExpenseFlow/ExpenseFlow-Uebergabe" && supabase stop). Log: /Users/lbader/Downloads/bergabe_-_ExpenseFlow/starttest.log

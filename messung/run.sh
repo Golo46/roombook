@@ -12,7 +12,10 @@
 #   perf     Lasttest NFA-04 (k6)
 #   zap      passiver Sicherheitsscan (OWASP ZAP Baseline)
 #   sonar    SonarQube-Analyse (optional, braucht ~3 GB RAM)
+#   stop     laufende App beenden (nur Adapter mit eigener App-Stufe, z. B. expenseflow)
 #   summary  Kennzahlen zusammenfassen -> ergebnisse/<label>/zusammenfassung.md
+#
+# Adapter mit anderem Stack liefern adapter/<name>/stages.sh, das einzelne Stufen ersetzt (siehe README).
 #
 # Die Anwendung selbst wird NICHT verändert: Analysen laufen auf einer Kopie unter ergebnisse/<label>/work.
 # Umgebungsvariablen: MVN_SETTINGS (optional, eigene settings.xml), SKIP_APP_START=1 (App läuft schon).
@@ -22,12 +25,16 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 APP_DIR="$(cd "${1:?App-Ordner fehlt}" && pwd)"
 LABEL="${2:?Label fehlt (z. B. baseline-extern, nachher)}"
 shift 2
-STAGES=("$@"); [ ${#STAGES[@]} -eq 0 ] && STAGES=(static deps app perf zap summary)
+STAGES=("$@")
 
 set -a
 source "$HERE/config/messung.conf"
 source "$HERE/adapter/$ADAPTER/adapter.conf"
 set +a
+# Standard-Stufen: aus dem Adapter (STAGES_DEFAULT), sonst wie bisher
+if [ ${#STAGES[@]} -eq 0 ]; then
+  read -r -a STAGES <<< "${STAGES_DEFAULT:-static deps app perf zap summary}"
+fi
 
 OUT="$HERE/ergebnisse/$LABEL"
 mkdir -p "$OUT"
@@ -38,7 +45,7 @@ log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$OUT/ablauf.log"; }
 meta() {
   {
     echo "label=$LABEL"
-    echo "datum=$(date -Iseconds)"
+    echo "datum=$(date +%Y-%m-%dT%H:%M:%S%z)"
     echo "app_dir=$APP_DIR"
     echo "app_commit=$(git -C "$APP_DIR" rev-parse HEAD 2>/dev/null || echo unbekannt)"
     echo "messung_commit=$(git -C "$HERE" rev-parse HEAD 2>/dev/null || echo unbekannt)"
@@ -150,10 +157,16 @@ stage_sonar() {
   docker rm -f rb-sonar > /dev/null
 }
 
+# Adapter mit anderem Technologie-Stack ersetzen hier einzelne Stufen (z. B. ExpenseFlow: Python/TS/SQL).
+# Muss nach allen Standard-Stufen stehen, damit die Funktionen des Adapters gewinnen.
+ADAPTER_STAGES="$HERE/adapter/$ADAPTER/stages.sh"
+
 stage_summary() {
   log "Zusammenfassung"
   python3 "$HERE/tools/auswertung.py" "$OUT" "$CC_THRESHOLD" "$NFA04_LIMIT_MS"
 }
+
+[ -f "$ADAPTER_STAGES" ] && source "$ADAPTER_STAGES"
 
 meta
 for s in "${STAGES[@]}"; do "stage_$s"; done
