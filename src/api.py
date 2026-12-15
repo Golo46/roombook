@@ -16,7 +16,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .domain import MAX_RECEIPT_BYTES, STATUS_LABELS, make_csv, money, receipt_type, spreadsheet_text
 from .gateway import GatewayError, Settings, Supabase
 from .models import (
-    Account, AccountResponse, AdminAccountResponse, Center, ClaimResponse, ClaimStatus, ClaimSummary, CostTotal, ErrorResponse, ExportRequest,
+    Account, AccountResponse, AdminAccountResponse, Center, ClaimResponse, ClaimStatus, ClaimSummary, CostTotal,
+    ErrorResponse, ExportRequest,
     FinanceBatch, Login, NewAccount, PasswordChange, Rate, Receipt, Retention, RetentionResponse, Transition,
     Trip, ValidationResponse,
 )
@@ -68,7 +69,8 @@ class RequestSizeLimit:
         limit = MAX_MULTIPART_BYTES if multipart else 65_536
         length = headers.get("content-length")
         detail = "Die Anfrage ist zu groß."
-        if length is not None and (len(length) > 10 or not length.isascii() or not length.isdecimal() or int(length) > limit):
+        invalid = length is not None and (len(length) > 10 or not length.isascii() or not length.isdecimal())
+        if length is not None and (invalid or int(length) > limit):
             await JSONResponse({"detail": detail}, 413, headers=API_HEADERS)(scope, receive, send)
             return
         received = 0
@@ -293,14 +295,16 @@ async def add_receipt(claim_id: UUID, request: Request, metadata: Annotated[str,
 
 
 @app.put("/api/claims/{claim_id}/receipts/{receipt_id}", response_model=ClaimResponse)
-async def edit_receipt(claim_id: UUID, receipt_id: UUID, request: Request, metadata: Annotated[str, Form(max_length=4096)],
+async def edit_receipt(claim_id: UUID, receipt_id: UUID, request: Request,
+                       metadata: Annotated[str, Form(max_length=4096)],
                        file: Annotated[UploadFile | None, File()] = None, revision: Revision = None):
     return await save_receipt(claim_id, request, metadata, file, receipt_id, revision)
 
 
 @app.delete("/api/claims/{claim_id}/receipts/{receipt_id}", response_model=ClaimResponse)
 async def remove_receipt(claim_id: UUID, receipt_id: UUID, request: Request, revision: Revision = None):
-    return await action(request, "claims", "delete_receipt", id=str(claim_id), receipt_id=str(receipt_id), revision=revision)
+    return await action(request, "claims", "delete_receipt", id=str(claim_id), receipt_id=str(receipt_id),
+                        revision=revision)
 
 
 def attachment(content, name, media_type):
@@ -403,7 +407,8 @@ async def create_finance_export(body: ExportRequest, request: Request):
     return await action(request, "reports", "create_export", id=str(body.id))
 
 
-@app.get("/api/reports/exports/{export_id}/file", response_class=Response, responses={200: {"content": {"text/csv": {}}}})
+@app.get("/api/reports/exports/{export_id}/file", response_class=Response,
+         responses={200: {"content": {"text/csv": {}}}})
 async def finance_csv(export_id: UUID, request: Request):
     rows = await action(request, "reports", "download_export", id=str(export_id))
     csv = make_csv(("Personalnummer", "Kostenstelle", "Gesamtbetrag", "MwSt 0 %", "MwSt 7 %", "MwSt 19 %"), (

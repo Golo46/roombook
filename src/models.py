@@ -2,7 +2,9 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, field_serializer, field_validator, model_validator
+from pydantic import (
+    BaseModel, ConfigDict, Field, StrictBool, StringConstraints, field_serializer, field_validator, model_validator,
+)
 
 from .domain import berlin_local_time, normalized_email, password_size
 

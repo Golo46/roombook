@@ -68,59 +68,31 @@ class Supabase:
         self.transport = transport
 
     async def request(self, path, method, body=None, content_type=None, allowed=()):
-        parsed = urlsplit(self.settings.url)
-        local = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1"}
-        if (not self.settings.secret or not parsed.hostname or parsed.username is not None or
-                parsed.password is not None or parsed.query or parsed.fragment or parsed.path not in ("", "/") or
-                (parsed.scheme != "https" and not local)):
-            raise GatewayError(503, "Der Datendienst ist noch nicht konfiguriert.")
+        headers = self._headers(content_type)
+        status, data = await self.transport(self.settings.url.rstrip("/") + path, method, headers, body)
+        if 200 <= status < 300 or status in allowed:
+            return data
+        raise self._error(path, status, data)
 
+    def _headers(self, content_type):
+        """Prüft die Verbindungskonfiguration und baut die Kopfzeilen für den Datendienst."""
+        if not self.settings.secret or not _valid_service_url(self.settings.url):
+            raise GatewayError(503, "Der Datendienst ist noch nicht konfiguriert.")
         headers = {"apikey": self.settings.secret}
         if self.settings.secret.startswith("eyJ"):
             headers["Authorization"] = f"Bearer {self.settings.secret}"
         if content_type:
             headers["Content-Type"] = content_type
+        return headers
 
-        status, data = await self.transport(self.settings.url.rstrip("/") + path, method, headers, body)
-        if 200 <= status < 300 or status in allowed:
-            return data
-        try:
-            problem = json.loads(data)
-        except (ValueError, TypeError):
-            problem = {}
-        if not isinstance(problem, dict):
-            problem = {}
+    def _error(self, path, status, data) -> Exception:
+        """Übersetzt eine Fehlerantwort des Datendienstes in eine fachliche Ausnahme."""
+        problem = _problem(data)
         code = problem.get("code")
         message = str(problem.get("message", ""))
-        prefix, _, explanation = message.partition("|")
-        if code == "P0001" and prefix in {"401", "403", "404", "409", "422"}:
-            field = {
-                "Diese Kostenstellennummer ist bereits vergeben.": "code",
-                "Wähle eine aktive Kostenstelle.": "cost_center",
-                "Ordne eine aktive vorgesetzte Person zu.": "manager_id",
-                "Die Zuordnung der vorgesetzten Personen bildet einen Kreis.": "manager_id",
-            }.get(explanation)
-            raise GatewayError(int(prefix), explanation, field=field)
-        if code == "23P01":
-            raise GatewayError(409, "Der Zeitraum überschneidet sich mit einer vorhandenen Dienstreise.")
-        if code == "23505":
-            if path == "/rest/v1/rpc/ef_admin":
-                constraint = message.partition('"')[2].partition('"')[0]
-                if constraint == "accounts_email_key":
-                    raise GatewayError(409, "Diese E-Mail-Adresse ist bereits vergeben.", field="email")
-                if constraint == "accounts_personnel_no_key":
-                    raise GatewayError(409, "Diese Personalnummer ist bereits vergeben.", field="personnel_no")
-            raise GatewayError(409, "Dieser Eintrag ist bereits vorhanden. Prüfe auch Personalnummer und E-Mail-Adresse.")
-        if code in {"23502", "23503", "23514", "22P02", "22008"}:
-            raise GatewayError(422, "Die Angaben verletzen eine Datenregel. Prüfe die Eingaben.")
-        if path.startswith("/storage/"):
-            legacy_not_found = (str(problem.get("statusCode")) == "404"
-                                and "object" in message.lower() and "not found" in message.lower())
-            if code == "NoSuchKey" or legacy_not_found:
-                raise MissingStorageObject()
-            if status == 404:
-                raise GatewayError(404, "Die Belegdatei wurde nicht gefunden.")
-        raise GatewayError(502, "Der Datendienst konnte die Anfrage nicht verarbeiten.")
+        return (_business_error(code, message) or _constraint_error(code, message, path)
+                or _storage_error(path, status, code, message, problem)
+                or GatewayError(502, "Der Datendienst konnte die Anfrage nicht verarbeiten."))
 
     async def rpc(self, area: str, action: str, token: str | None = None, **payload):
         arguments = {"p_action": action, "p_data": payload}
@@ -161,3 +133,69 @@ class Supabase:
         if len(removed) != len(paths):
             raise GatewayError(502, "Die Löschung wurde für einige Belegdateien noch nicht bestätigt.")
         return len(removed)
+
+
+FIELD_BY_MESSAGE = {
+    "Diese Kostenstellennummer ist bereits vergeben.": "code",
+    "Wähle eine aktive Kostenstelle.": "cost_center",
+    "Ordne eine aktive vorgesetzte Person zu.": "manager_id",
+    "Die Zuordnung der vorgesetzten Personen bildet einen Kreis.": "manager_id",
+}
+UNIQUE_FIELDS = {
+    "accounts_email_key": ("Diese E-Mail-Adresse ist bereits vergeben.", "email"),
+    "accounts_personnel_no_key": ("Diese Personalnummer ist bereits vergeben.", "personnel_no"),
+}
+
+
+def _valid_service_url(url) -> bool:
+    """HTTPS-Basis-URL ohne Zugangsdaten, Pfad, Query oder Fragment; HTTP nur für lokale Entwicklung."""
+    parsed = urlsplit(url)
+    if not parsed.hostname or parsed.username is not None or parsed.password is not None:
+        return False
+    if parsed.query or parsed.fragment or parsed.path not in ("", "/"):
+        return False
+    local = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1"}
+    return parsed.scheme == "https" or local
+
+
+def _problem(data) -> dict:
+    try:
+        problem = json.loads(data)
+    except (ValueError, TypeError):
+        return {}
+    return problem if isinstance(problem, dict) else {}
+
+
+def _business_error(code, message):
+    """Fachliche Fehler aus den SQL-Funktionen: 'Status|Meldung' mit SQLSTATE P0001."""
+    prefix, _, explanation = message.partition("|")
+    if code == "P0001" and prefix in {"401", "403", "404", "409", "422"}:
+        return GatewayError(int(prefix), explanation, field=FIELD_BY_MESSAGE.get(explanation))
+    return None
+
+
+def _constraint_error(code, message, path):
+    """Verletzte Datenbankregeln (Ausschluss, Eindeutigkeit, Prüfbedingungen)."""
+    if code == "23P01":
+        return GatewayError(409, "Der Zeitraum überschneidet sich mit einer vorhandenen Dienstreise.")
+    if code == "23505":
+        constraint = message.partition('"')[2].partition('"')[0]
+        if path == "/rest/v1/rpc/ef_admin" and constraint in UNIQUE_FIELDS:
+            text, field = UNIQUE_FIELDS[constraint]
+            return GatewayError(409, text, field=field)
+        return GatewayError(409, "Dieser Eintrag ist bereits vorhanden. Prüfe auch Personalnummer und E-Mail-Adresse.")
+    if code in {"23502", "23503", "23514", "22P02", "22008"}:
+        return GatewayError(422, "Die Angaben verletzen eine Datenregel. Prüfe die Eingaben.")
+    return None
+
+
+def _storage_error(path, status, code, message, problem):
+    if not path.startswith("/storage/"):
+        return None
+    legacy_not_found = (str(problem.get("statusCode")) == "404"
+                        and "object" in message.lower() and "not found" in message.lower())
+    if code == "NoSuchKey" or legacy_not_found:
+        return MissingStorageObject()
+    if status == 404:
+        return GatewayError(404, "Die Belegdatei wurde nicht gefunden.")
+    return None
