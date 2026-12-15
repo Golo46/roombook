@@ -1,0 +1,6 @@
+uv=uv 0.13.15 (Homebrew 2026-12-12 aarch64-apple-darwin)
+node=v22.24.0
+supabase=3.6.0
+docker=Docker version 29.9.3, build 5457199
+lizard=1.26.1 ruff=0.17.7 bandit=1.9.4 coverage=7.18.0
+eslint/jscpd=siehe tools/node/package-lock.json

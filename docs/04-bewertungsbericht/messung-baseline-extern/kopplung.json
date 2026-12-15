@@ -1,0 +1,141 @@
+{
+  "module": 13,
+  "abhaengigkeiten": 18,
+  "module_im_zyklus": 0,
+  "zyklen": [],
+  "fan_out_max": 5,
+  "mmo1_x": 0.923,
+  "fan_out_mittel": 1.38,
+  "details": [
+    {
+      "modul": "frontend/api.ts",
+      "fan_out": 1,
+      "fan_in": 4,
+      "instabilitaet": 0.2,
+      "im_zyklus": false,
+      "nutzt": [
+        "frontend/session.ts"
+      ]
+    },
+    {
+      "modul": "frontend/claims.tsx",
+      "fan_out": 2,
+      "fan_in": 1,
+      "instabilitaet": 0.67,
+      "im_zyklus": false,
+      "nutzt": [
+        "frontend/api.ts",
+        "frontend/forms.ts"
+      ]
+    },
+    {
+      "modul": "frontend/forms.ts",
+      "fan_out": 1,
+      "fan_in": 3,
+      "instabilitaet": 0.25,
+      "im_zyklus": false,
+      "nutzt": [
+        "frontend/api.ts"
+      ]
+    },
+    {
+      "modul": "frontend/main.tsx",
+      "fan_out": 6,
+      "fan_in": 0,
+      "instabilitaet": 1.0,
+      "im_zyklus": false,
+      "nutzt": [
+        "frontend/api.ts",
+        "frontend/claims.tsx",
+        "frontend/forms.ts",
+        "frontend/navigation.ts",
+        "frontend/organization.tsx",
+        "frontend/session.ts"
+      ]
+    },
+    {
+      "modul": "frontend/navigation.ts",
+      "fan_out": 0,
+      "fan_in": 1,
+      "instabilitaet": 0.0,
+      "im_zyklus": false,
+      "nutzt": []
+    },
+    {
+      "modul": "frontend/organization.tsx",
+      "fan_out": 2,
+      "fan_in": 1,
+      "instabilitaet": 0.67,
+      "im_zyklus": false,
+      "nutzt": [
+        "frontend/api.ts",
+        "frontend/forms.ts"
+      ]
+    },
+    {
+      "modul": "frontend/session.ts",
+      "fan_out": 0,
+      "fan_in": 2,
+      "instabilitaet": 0.0,
+      "im_zyklus": false,
+      "nutzt": []
+    },
+    {
+      "modul": "src/__init__.py",
+      "fan_out": 0,
+      "fan_in": 0,
+      "instabilitaet": 0.0,
+      "im_zyklus": false,
+      "nutzt": []
+    },
+    {
+      "modul": "src/api.py",
+      "fan_out": 3,
+      "fan_in": 1,
+      "instabilitaet": 0.75,
+      "im_zyklus": false,
+      "nutzt": [
+        "src/domain.py",
+        "src/gateway.py",
+        "src/models.py"
+      ]
+    },
+    {
+      "modul": "src/domain.py",
+      "fan_out": 0,
+      "fan_in": 2,
+      "instabilitaet": 0.0,
+      "im_zyklus": false,
+      "nutzt": []
+    },
+    {
+      "modul": "src/gateway.py",
+      "fan_out": 0,
+      "fan_in": 2,
+      "instabilitaet": 0.0,
+      "im_zyklus": false,
+      "nutzt": []
+    },
+    {
+      "modul": "src/models.py",
+      "fan_out": 1,
+      "fan_in": 1,
+      "instabilitaet": 0.5,
+      "im_zyklus": false,
+      "nutzt": [
+        "src/domain.py"
+      ]
+    },
+    {
+      "modul": "worker.py",
+      "fan_out": 2,
+      "fan_in": 0,
+      "instabilitaet": 1.0,
+      "im_zyklus": false,
+      "nutzt": [
+        "src/api.py",
+        "src/gateway.py"
+      ]
+    }
+  ]
+}

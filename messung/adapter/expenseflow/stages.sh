@@ -153,7 +153,15 @@ stage_zap() {
 }
 
 stage_stop() {
-  for p in api ui; do [ -f "$OUT/$p.pid" ] && { pkill -P "$(cat "$OUT/$p.pid")" 2>/dev/null; kill "$(cat "$OUT/$p.pid")" 2>/dev/null; rm -f "$OUT/$p.pid"; }; done
+  # "|| true": pkill liefert 1, wenn der Prozess keine Kindprozesse hat; mit set -e brach run.sh sonst still ab
+  for p in api ui; do
+    if [ -f "$OUT/$p.pid" ]; then
+      pkill -P "$(cat "$OUT/$p.pid")" 2>/dev/null || true
+      kill "$(cat "$OUT/$p.pid")" 2>/dev/null || true
+      rm -f "$OUT/$p.pid"
+    fi
+  done
+  log "App gestoppt"
   [ -d "$OUT/work" ] && (cd "$OUT/work" && supabase stop --no-backup > /dev/null 2>&1) || true
 }
 
