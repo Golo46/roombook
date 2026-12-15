@@ -1,9 +1,111 @@
-# Reengineeringkonzept (Phase 3)
+# Reengineeringkonzept ExpenseFlow (Phase 3)
 
-1. Zielarchitektur (Diagramm) – **vor** der Umsetzung
-2. Begründete Abweichungen Ist → Soll
-3. Design Patterns (≥ 3, begründet): Pattern · Problem/Befund · Ort im Code · Nutzen
-4. Maßnahmenplan entlang Schwachstellenkatalog (jede Maßnahme ↔ Befund ↔ PR)
-5. Teststrategie
+> **Status:** Entwurf 15.12.2026, KI-unterstützt (Claude). Vor der Umsetzung im Team beschließen (E-014). Grundlage: [Bewertungsbericht](../04-bewertungsbericht/README.md), [Ist-Architektur](../04-bewertungsbericht/ist-architektur.md), Befunde #40 – #50.
+> Regeln aus der Aufgabenstellung: **keine Neuentwicklung von Grund auf**, **alle Sicherheitsmängel beheben**, jede Maßnahme ist über einen PR auf einen Befund zurückführbar, Wirkung wird mit demselben Messaufbau nachgewiesen.
 
-Wichtig: Keine Neuentwicklung von Grund auf. Alle Sicherheitsmängel werden behoben.
+## 1. Ziel in einem Satz
+
+Die Fachlogik bleibt in der Datenbank (dort sichern Constraints, Sperren und Transaktionen die Integrität – eine Stärke der Baseline), aber sie wird **in kleine, einzeln aufrufbare Operationen zerlegt** und auf Anwendungsseite **typisiert** angesprochen; die Oberfläche wird in testbare Bausteine geteilt.
+
+Begründung gegen „Fachlogik nach Python verschieben“: würde Statusautomat, Rechte, Pauschalen und Fristen neu schreiben (Neuentwicklung), Integrität und Parallelitätssicherheit der DB-Lösung gefährden und Regeln verdoppeln (B-009 verschärft). Die Messung zeigt, dass die Logik **funktional korrekt** ist (33/33 AK) – das Problem ist ihre **Form** (Wartbarkeit).
+
+## 2. Zielarchitektur
+
+```mermaid
+flowchart TB
+    subgraph Browser["React SPA"]
+        pages["Seiten (dünn): Workspace, ClaimDetail, Organization"]
+        hooks["Hooks: useSession, useClaims, useClaim, useOrganization"]
+        views["Präsentationskomponenten: ClaimHeader, ReceiptList,<br/>StatusActions, TripForm, AccountTable …"]
+        client["api-Client (typisierte Funktionen je Endpunkt)"]
+        pages --> hooks & views
+        hooks --> client
+    end
+
+    subgraph API["FastAPI (src/)"]
+        routes["api.py · Routen (unverändert nach außen)"]
+        cmds["commands/ · je Anwendungsfall ein Command<br/>SubmitClaim, DecideClaim, ReleaseClaim, AddReceipt …"]
+        repo["repositories/ · ClaimRepository, AdminRepository,<br/>IdentityRepository (typisierte RPC-Aufrufe)"]
+        gw["gateway.py · Transport + Fehlerübersetzung<br/>(Chain of Responsibility)"]
+        routes --> cmds --> repo --> gw
+    end
+
+    subgraph DB["Supabase / PostgreSQL"]
+        ops["je Operation eine Funktion:<br/>ef_claim_list, ef_claim_create, ef_claim_transition,<br/>ef_receipt_add, ef_account_create, ef_rate_save …"]
+        shared["gemeinsame Regeln (bestehend):<br/>actor(), may_read(), may_approve(), allowances(), assert_editable()"]
+        data[("Tabellen + Constraints + Sperren (unverändert)")]
+        ops --> shared --> data
+    end
+
+    client -- "/api/* (unverändert)" --> routes
+    gw -- "rpc/ef_<operation>" --> ops
+```
+
+### Abweichungen Ist → Soll (begründet)
+
+| Bereich | Ist | Soll | Befund | Begründung |
+|---|---|---|---|---|
+| SQL-Fachlogik | 5 Dispatcher-Funktionen, `ef_claims`/`ef_admin` mit je 10 Aktionen (CCN 37/26) | eine Funktion je Operation, Dispatcher entfällt | B-001 #40, B-007 #46 | Komplexität je Funktion ≤ 10, Änderungen lokal, Fehlerbehandlung je Operation eindeutig |
+| Python ↔ SQL | `rpc(area, action, **jsonb)` als Text | Repository-Methoden mit Pydantic-Ein-/Ausgabe | B-008 #47 | Vertragsfehler beim Test statt zur Laufzeit; Kopplung sichtbar |
+| API-Schicht | Routen rufen Gateway direkt | Commands kapseln je Anwendungsfall Validierung + Aufruf | B-008 #47 | ein Ort je Anwendungsfall, unit-testbar mit Fake-Repository |
+| Gateway | `request()` CCN 31 | Transport + Übersetzerkette | B-003 #42 | **umgesetzt** (s. u.) |
+| Oberfläche | 3 Komponenten mit CCN 34 – 48 | Seiten + Hooks + Präsentationskomponenten | B-002 #41, B-010 #49 | testbar, Komplexität ≤ 10 |
+| Build/Lieferkette | keine Lock-Dateien | `uv.lock`, `package-lock.json`, `bun.lock`, CI frozen | B-005 #44 | **umgesetzt** |
+| Sicherheitsheader | ohne Permissions-/Cross-Origin-Policy | ergänzt | B-006 #45 | **umgesetzt** |
+| Doppelte Regeln | 30 Tage in Python **und** SQL | SQL = Quelle der Wahrheit, Python nur Eingabeform; Test prüft Gleichlauf | B-009 #48 | eine Stelle zum Ändern |
+
+Unverändert bleiben bewusst: REST-API nach außen (OpenAPI-Pfade), Datenmodell/Tabellen, Statusautomat-Regeln, Sicherheitsmodell (`actor()`/RLS), Cloudflare-Betrieb.
+
+## 3. Design Patterns (≥ 3)
+
+| # | Pattern | Problem / Befund | Ort im Code | Nutzen (messbar) |
+|---|---|---|---|---|
+| P1 | **Command** | eine Funktion mit 10 Aktionen über Text-Schalter (B-001, B-008) | Python `src/commands/*.py` je Anwendungsfall; SQL je Operation eine Funktion | MMo-2-S SQL 0,79 → ≥ 0,95; jede Operation einzeln testbar |
+| P2 | **Repository** | untypisierte RPC-Schnittstelle (B-008, IA-3) | `src/repositories/claims.py`, `admin.py`, `identity.py` | Vertragsfehler als Test-Fehler; Kopplung im Import-Graph sichtbar (MMo-1-G) |
+| P3 | **Chain of Responsibility** | Fehlerübersetzung in einer Methode (B-003) | `src/gateway.py`: `_business_error` → `_constraint_error` → `_storage_error` → Fallback | **umgesetzt**: CCN 31 → ≤ 10, Verhalten nachweislich gleich |
+| P4 | **Container/Presentational + Custom Hooks** | UI-Komponenten mischen Laden, Zustand, Darstellung (B-002) | `frontend/hooks/*.ts`, `frontend/components/*.tsx` | MMo-2-S TS: keine Funktion > 20; Frontend-Tests für Hooks (B-010) |
+| P5 | **State** (optional) | erlaubte Folgeaktionen werden in UI und SQL getrennt hergeleitet | `frontend/claimStatus.ts`: je Status erlaubte Aktionen/Beschriftung | eine Tabelle für die Anzeige, SQL bleibt verbindlich |
+
+## 4. Maßnahmenplan (Reihenfolge, Vorschlag)
+
+Jede Maßnahme = eigener Branch `fix/B-<nr>-<kurz>` bzw. `refactor/B-<nr>-<kurz>` vom Arbeitsbranch `reengineering` (basiert auf `baseline`), PR mit Verweis auf das Issue, AK-Prüfung grün vor dem Merge.
+
+| Schritt | Befund | Maßnahme | Aufwand | Verantwortlich (Vorschlag) | Status |
+|---|---|---|---|---|---|
+| 1 | B-005 #44 | Lock-Dateien + CI frozen | S | Luca | ✅ umgesetzt (`0f01ea1`) |
+| 2 | B-006 #45 | Sicherheitsheader | S | Luca | ✅ umgesetzt (`2be6c03`) |
+| 3 | B-003 #42, B-004 #43 | Gateway zerlegen, Ruff-Verstöße | S | Luca | ✅ umgesetzt (`035870a`), Regressionstests `tests/test_gateway.py` |
+| 4 | B-001 #40 + B-007 #46 | `ef_claims` in Einzelfunktionen (neue Migration, alte bleibt als Historie); `transition` meldet 409 bei bereits bearbeitetem Vorgang | L | Luca | offen |
+| 5 | B-001 #40 | `ef_admin` analog | M | Luca | offen |
+| 6 | B-008 #47 | Repositories + Commands in Python | M | Luca | offen |
+| 7 | B-002 #41 | `Workspace`, `ClaimDetail`, `Organization` zerlegen (Hooks + Komponenten) | M | Lucas | offen |
+| 8 | B-010 #49 | Tests für Hooks, Commands, parallele Statuswechsel | M | Fabian (QA) + Lucas | offen |
+| 9 | B-009 #48 | doppelte Regeln dokumentieren/abgleichen, Gleichlauf-Test | S | Fabian | offen |
+| 10 | B-011 #50 | im Bericht einordnen (Betrieb), keine Codeänderung | S | Robin | offen |
+| 11 | – | Nachher-Messung `nachher` + Vergleich | S | Fabian | offen |
+
+## 5. Teststrategie
+
+| Ebene | Werkzeug | Wann |
+|---|---|---|
+| Abnahme (alle 33 AK, Rechte, Audit) | `messung/adapter/expenseflow/ak_tests.py` | vor jedem Merge in `reengineering`; Regressionstest gegen die Baseline-Ergebnisse (33 × E) |
+| SQL-Regeln | `tests/db.sql` der Baseline (erweitern um neue Funktionen) | jede SQL-Änderung |
+| Python-Einheit | `unittest` (+ neue Tests für Gateway, Commands mit Fake-Repository) | jede Änderung |
+| Frontend-Einheit | `node:test` (+ Hooks, Statusanzeige) | jede UI-Änderung |
+| Parallelität | neuer Test: zwei gleichzeitige Genehmigungen → genau 1× 200, 1× 409, nie 404 | B-007 |
+| Last/Sicherheit | Messaufbau `perf`, `zap` | vor der Nachher-Messung |
+
+Nachweis der Wirkung: `messung/run.sh <app> nachher` auf **demselben Rechner**, danach `messung/tools/vergleich.py docs/04-bewertungsbericht/messung-vorher messung/ergebnisse/nachher`.
+
+## 6. Erwartete Wirkung auf die Maße (Ziel nach Reengineering)
+
+| Maß | Vorher | Ziel |
+|---|---|---|
+| MMo-2-S Komplexität | 0,953 (SQL 0,792; 6 Funktionen > 20) | ≥ 0,97, SQL ≥ 0,95, keine Funktion > 20 |
+| MRe-2-S Codierregeln | 0,769 | 1,0 (Zwischenstand nach Schritt 3: Ruff 0 Verstöße) |
+| MMo-1-G Kopplung | 0,923 | ≥ 0,9 trotz mehr Modulen (keine Zyklen) |
+| FCp/FCr/SCo/SAu/SAc | je 1,0 | unverändert 1,0 (Regression ausgeschlossen) |
+| PTb-1/2 | 33–50 ms, 100 % < 1 s | gleich oder besser, 100 % < 1 s |
+| ZAP niedrig | 3 (davon 1 Werkzeug) | ≤ 1 (nur „ZAP is Out of Date“) |
+| Abhängigkeiten | 0 bekannte Schwachstellen, nicht gesperrt | 0, gesperrt |
+| Fehlercodes bei Parallelität | 5× 404 im Lasttest | 0× 404 |
