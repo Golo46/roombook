@@ -147,7 +147,9 @@ stage_perf() {
 stage_ak() {
   wait_for_app
   log "Abnahmeprüfung der 33 Akzeptanzkriterien über die API (ak_tests.py)"
-  python3 "$AD/ak_tests.py" "$OUT" "$OUT/work" 2>&1 | tee "$OUT/ak.log" | tail -40
+  # Fehler im Prüfskript dürfen den Messlauf nicht abbrechen (set -e/pipefail); Ergebnis steht dann als "offen" in der CSV
+  python3 "$AD/ak_tests.py" "$OUT" "$OUT/work" > "$OUT/ak.log" 2>&1 || log "WARNUNG: Abnahmeprüfung mit Abbruch, siehe ak.log / ak-nachweis.log"
+  tail -40 "$OUT/ak.log"
 }
 
 stage_zap() {

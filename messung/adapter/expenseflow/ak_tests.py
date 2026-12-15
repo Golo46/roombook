@@ -24,6 +24,7 @@ import subprocess
 import sys
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from datetime import date, datetime, timedelta
@@ -71,16 +72,17 @@ class Client:
         req = urllib.request.Request(BASE + "/api" + path, body, method=method, headers=h)
         try:
             with self.op.open(req, timeout=30) as r:
-                status, content, rh = r.status, r.read(), dict(r.headers)
+                status, content, ctype_r = r.status, r.read(), r.headers.get("Content-Type", "")
         except urllib.error.HTTPError as e:
-            status, content, rh = e.code, e.read(), dict(e.headers)
+            status, content, ctype_r = e.code, e.read(), e.headers.get("Content-Type", "")
+        # Header-Namen case-insensitiv lesen (Uvicorn liefert klein geschriebene Namen)
         try:
-            parsed = json.loads(content) if content and "json" in rh.get("Content-Type", "") else content
+            parsed = json.loads(content) if content and "json" in (ctype_r or "") else content
         except json.JSONDecodeError:
             parsed = content
         if method == "POST" and path.endswith("/transitions") and status == 200:
             TRANSITIONS_OK.append(path.split("/")[2])
-        shown = parsed if not isinstance(parsed, bytes) else f"<{len(parsed)} Bytes {rh.get('Content-Type')}>"
+        shown = parsed if not isinstance(parsed, bytes) else f"<{len(parsed)} Bytes {ctype_r}>"
         log(f"[{self.label}] {method} {path} -> {status} {str(shown)[:400]}")
         return status, parsed
 
@@ -301,10 +303,18 @@ p.append(("Ende < Beginn abgewiesen", s == 422))
 d30 = past(300)
 s, _ = ma1.call("POST", "/claims", trip(iso(d30 - timedelta(days=30), 0), iso(d30, 0), overnight=True))
 p.append(("genau 30 Tage akzeptiert", s == 201))
-d31 = past(240)
-s, _ = ma1.call("POST", "/claims", trip(iso(d31 - timedelta(days=30), 0), iso(d31, 0, 1), overnight=True))
+# ohne Zeitumstellung im Zeitraum und mit einer Person ohne andere Reisen in dem Zeitraum (VG)
+d31 = past(60)
+s, _ = vg.call("POST", "/claims", trip(iso(d31 - timedelta(days=30), 0), iso(d31, 0, 1), overnight=True))
 p.append(("30 Tage + 1 min abgewiesen", s == 422))
+# Grenzfall Zeitumstellung (Info, keine Wertung): 30 Kalendertage + 1 min über den Wechsel auf Sommerzeit
+dst = date(TODAY.year, 3, 31)
+while dst.weekday() != 6:
+    dst -= timedelta(days=1)  # letzter Sonntag im März
+s_dst, _ = vg.call("POST", "/claims", trip(iso(dst - timedelta(days=10), 0), iso(dst + timedelta(days=20), 0, 1), overnight=True))
+DST_NOTE = f" | Info Zeitumstellung: 30 Kalendertage + 1 min über Sommerzeitbeginn -> HTTP {s_dst} (Dauer wird absolut, 720 h, gemessen)"
 check("AK-02.2", p)
+RESULTS["AK-02.2"] = (RESULTS["AK-02.2"][0], RESULTS["AK-02.2"][1] + DST_NOTE)
 
 d = past(100)
 p = []
@@ -325,7 +335,8 @@ check("AK-02.4", p)
 
 # ------------------------------------------------------------------ US-03
 d = past(30)
-s, R = ma1.call("POST", "/claims", trip(iso(d, 8), iso(d + timedelta(days=1), 18), overnight=True, dest="Berlin"))
+DEST = f"Berlin {RUN}"
+s, R = ma1.call("POST", "/claims", trip(iso(d, 8), iso(d + timedelta(days=1), 18), overnight=True, dest=DEST))
 RID = R["id"]
 p = []
 for cat in ("transport", "lodging", "other"):
@@ -356,9 +367,9 @@ meta = {"receipt_date": str(d), "category": "other", "gross_cents": 100, "vat_ra
 for fn, content, ct in (("b.pdf", PDF, "application/pdf"), ("b.jpg", JPG, "image/jpeg"), ("b.png", PNG, "image/png")):
     s, _ = ma1.upload(RID, meta, fn, content, ct)
     p.append((f"{fn} akzeptiert", s == 201))
-s, _ = ma1.upload(RID, meta, "gross.pdf", PDF + b"0" * 5_100_000, "application/pdf")
+s, _ = ma1.upload(RID, meta, "gross.pdf", b"%PDF-1.4\n" + b"0" * 5_100_000 + b"\n%%EOF\n", "application/pdf")
 p.append(("5,1 MB abgewiesen", s in (413, 422)))
-s, _ = ma1.upload(RID, meta, "fast5mb.pdf", PDF + b"0" * 4_900_000, "application/pdf")
+s, _ = ma1.upload(RID, meta, "fast5mb.pdf", b"%PDF-1.4\n" + b"0" * 4_900_000 + b"\n%%EOF\n", "application/pdf")
 p.append(("4,9 MB akzeptiert", s == 201))
 s, _ = ma1.upload(RID, meta, "fake.pdf", b"nur Text, kein PDF", "application/pdf")
 p.append(("Textdatei mit Endung .pdf abgewiesen", s == 422))
@@ -432,9 +443,16 @@ check("AK-05.1", p)
 
 
 def fresh_claim(client, n, label="x"):
-    dd = past(n)
-    s, c = client.call("POST", "/claims", trip(iso(dd, 8), iso(dd, 18), purpose=f"Status {label}"))
-    return c["id"]
+    """Eintägige Reise vor n Tagen. Bei Überschneidung (z. B. Lasttest-Konten aus früheren Läufen in derselben DB)
+    wird der nächste freie Tag genommen (bis 60 Tage weiter, bleibt in der 6-Monats-Frist)."""
+    for k in range(60):
+        dd = past(n + k)
+        s, c = client.call("POST", "/claims", trip(iso(dd, 8), iso(dd, 18), purpose=f"Status {label}"))
+        if s == 201:
+            return c["id"]
+        if s != 409:
+            break
+    raise RuntimeError(f"Reise für {label} nicht anlegbar: {s} {c}")
 
 
 p = []
@@ -509,7 +527,7 @@ check("AK-05.4", p)
 p = []
 s, det = ma1.call("GET", f"/claims/{RID}")
 rec = det["receipts"][0]
-s, _ = ma1.call("PUT", f"/claims/{RID}", trip(iso(d, 8), iso(d + timedelta(days=1), 19), overnight=True, dest="Berlin"))
+s, _ = ma1.call("PUT", f"/claims/{RID}", trip(iso(d, 8), iso(d + timedelta(days=1), 19), overnight=True, dest=DEST))
 p.append(("Reise im Status Eingereicht nicht änderbar", is_err(s)))
 s, _ = ma1.upload(RID, {"receipt_date": str(d), "category": "other", "gross_cents": 300, "vat_rate": 19}, "b.pdf", PDF, "application/pdf")
 p.append(("Beleg im Status Eingereicht nicht hinzufügbar", is_err(s)))
@@ -529,7 +547,7 @@ check("AK-05.5", p)
 # ------------------------------------------------------------------ US-06
 vg.call("POST", f"/claims/{RID}/transitions", {"status": "approved"})
 p = []
-s, inbox = bh.call("GET", "/claims?inbox=true&status=approved&limit=100&search=MA1%20Test")
+s, inbox = bh.call("GET", f"/claims?inbox=true&status=approved&limit=100&search={urllib.parse.quote(DEST)}")
 s_d, _ = bh.call("GET", f"/claims/{RID}")
 p.append(("Buchhaltung sieht genehmigte Abrechnung fremder Teams im Postfach",
           s == 200 and isinstance(inbox, list) and any(x["id"] == RID for x in inbox)))
@@ -551,9 +569,10 @@ check("AK-06.2", p)
 
 
 def export():
+    """Liefert (status, csv-text). 409 = nichts mehr zu exportieren -> leerer Text."""
     s, r = bh.call("POST", "/reports/exports", {"id": str(uuid.uuid4())})
     if s != 201:
-        return s, []
+        return s, ""
     s2, body = bh.call("GET", f"/reports/exports/{r['id']}/file")
     text = body.decode("utf-8-sig") if isinstance(body, bytes) else str(body)
     return s2, text
@@ -575,7 +594,7 @@ par_lines = sum(len(mine(t)) for _, t in par)
 check("AK-06.3", mass=(), parts=[(f"Spalten Personalnummer/Kostenstelle/Gesamtbetrag/MwSt je Satz ({header[:90]})",
                    all(k in header for k in ("Personalnummer", "Kostenstelle", "Gesamtbetrag", "MwSt"))),
                   (f"freigegebene Abrechnungen von MA1 im 1. Export ({len(mine(e1))})", len(mine(e1)) >= 2),
-                  (f"2. Export enthält sie nicht erneut ({len(mine(e2))})", len(mine(e2)) == 0),
+                  (f"2. Export enthält sie nicht erneut (HTTP {s2}, {len(mine(e2))} Zeilen)", len(mine(e2)) == 0),
                   (f"neue Freigabe bei parallelem Export genau einmal ({par_lines})", par_lines == 1, "FCr-1-G")])
 
 # ------------------------------------------------------------------ US-07
@@ -624,6 +643,10 @@ check("AK-07.3", [("Sperren möglich", s_lock == 200), ("gesperrtes Konto kann s
 
 # ------------------------------------------------------------------ US-08
 since, until = str(past(400)), str(TODAY)
+# Gegenprobe: Beleg in einer NICHT freigegebenen Abrechnung derselben Kostenstelle darf nicht mitzählen
+cn = fresh_claim(ma2, 31, "nicht freigegeben")
+ma2.upload(cn, {"receipt_date": sql(f"select (start_at at time zone 'Europe/Berlin')::date from expenseflow.claims where id='{cn}'"),
+                "category": "lodging", "gross_cents": 77700, "vat_rate": 7}, "n.pdf", PDF, "application/pdf")
 s, rep = bh.call("GET", f"/reports/costs?since={since}&until={until}")
 ours = {r["category"]: r["total_cents"] for r in (rep if isinstance(rep, list) else []) if r["cost_center"] == CC}
 exp_q = sql(f"""select coalesce(sum(r.gross_cents),0) from expenseflow.receipts r join expenseflow.claims c on c.id=r.claim_id
@@ -633,7 +656,8 @@ exp_all = sql(f"""select coalesce(sum(r.gross_cents),0) from expenseflow.receipt
 got = sum(v for k, v in ours.items() if k != "allowance")
 check("AK-08.1", [("Summen je Kostenstelle und Kategorie", s == 200 and bool(ours)),
                   ("Verpflegungspauschale eigene Kategorie", "allowance" in ours),
-                  (f"nur freigegebene Belege ({got} = {exp_q}; alle Status wären {exp_all})", str(got) == exp_q, "FCr-1-G")])
+                  (f"nur freigegebene Belege ({got} = {exp_q}; mit nicht freigegebenen wären es {exp_all})",
+                   str(got) == exp_q and exp_q != exp_all, "FCr-1-G")])
 
 rel_day = sql(f"select (released_at at time zone 'Europe/Berlin')::date from expenseflow.claims where id='{RID}'")
 sql(f"update expenseflow.claims set released_at = released_at - interval '200 days' where id='{RID}'")
