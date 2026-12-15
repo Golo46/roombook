@@ -35,9 +35,9 @@ export const options = {
 
 const H = { 'Content-Type': 'application/json', Origin: ORIGIN };
 
-// je VU drei Sitzungen mit eigenem Cookie-Jar: Mitarbeitende/r, Vorgesetzte, Buchhaltung
-const jars = { ma: http.cookieJar(), vg: new http.CookieJar(), bh: new http.CookieJar() };
-let angemeldet = false;
+// je VU drei Sitzungen mit eigenem Cookie-Jar: Mitarbeitende/r, Vorgesetzte, Buchhaltung.
+// Jars dürfen in k6 erst in der VU-Phase angelegt werden, nicht im Init-Kontext.
+let jars = null;
 
 function login(jar, email) {
   const r = http.post(`${BASE}/api/session`, JSON.stringify({ email, password: PW }),
@@ -72,12 +72,12 @@ function datum(tageZurueck) {
 }
 
 export default function () {
-  if (!angemeldet) {
+  if (!jars) {
+    jars = { ma: new http.CookieJar(), vg: new http.CookieJar(), bh: new http.CookieJar() };
     // Mitarbeitende bench-3 .. bench-299, je VU eine andere Person
     login(jars.ma, `${__ENV.PERF_EMPLOYEE_PREFIX}${3 + ((__VU - 1) % 297)}@example.test`);
     login(jars.vg, __ENV.PERF_MANAGER);
     login(jars.bh, __ENV.PERF_ACCOUNTING);
-    angemeldet = true;
   }
   const off = Math.floor(Math.random() * 20) * 25;
 

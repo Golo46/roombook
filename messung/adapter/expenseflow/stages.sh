@@ -15,8 +15,16 @@ node_tools() {
 copy_app() {
   log "Kopiere App nach $OUT/work"
   rm -rf "$OUT/work" && mkdir -p "$OUT/work"
-  (cd "$APP_DIR" && tar --exclude=./node_modules --exclude=./.venv --exclude=./dist --exclude=./.git \
-     --exclude=./.env --exclude=./supabase/.temp --exclude=./supabase/.branches -cf - .) | (cd "$OUT/work" && tar -xf -)
+  if git -C "$APP_DIR" rev-parse --verify -q HEAD > /dev/null; then
+    # Genau der eingecheckte Stand (HEAD), ohne lokal erzeugte Dateien wie .env, Lock-Dateien, dist/
+    git -C "$APP_DIR" archive --format=tar HEAD | (cd "$OUT/work" && tar -xf -)
+    echo "app_kopie=git-archive HEAD" >> "$OUT/meta.txt"
+    git -C "$APP_DIR" status --porcelain --untracked-files=no | grep -q . && log "HINWEIS: App-Ordner hat uneingecheckte Änderungen, gemessen wird HEAD"
+  else
+    (cd "$APP_DIR" && tar --exclude=./node_modules --exclude=./.venv --exclude=./dist --exclude=./.git \
+       --exclude=./.env --exclude=./supabase/.temp --exclude=./supabase/.branches -cf - .) | (cd "$OUT/work" && tar -xf -)
+    echo "app_kopie=ordner" >> "$OUT/meta.txt"
+  fi
   # Baseline hat keine Lock-Dateien -> eingefrorene Auflösung vom 15.12.2026 verwenden, damit Vorher/Nachher
   # dieselben Paketversionen haben. Liefert die App selbst Lock-Dateien mit, gelten diese.
   for f in uv.lock package-lock.json; do

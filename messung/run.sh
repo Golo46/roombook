@@ -48,7 +48,14 @@ meta() {
     echo "datum=$(date +%Y-%m-%dT%H:%M:%S%z)"
     echo "app_dir=$APP_DIR"
     echo "app_commit=$(git -C "$APP_DIR" rev-parse HEAD 2>/dev/null || echo unbekannt)"
-    echo "messung_commit=$(git -C "$HERE" rev-parse HEAD 2>/dev/null || echo unbekannt)"
+    if git -C "$HERE" ls-files --error-unmatch run.sh > /dev/null 2>&1; then
+      echo "messung_commit=$(git -C "$HERE" rev-parse HEAD)"
+    else
+      echo "messung_commit=nicht-versioniert"
+    fi
+    # Fingerabdruck des Messaufbaus (alle Skripte/Konfigurationen), belegt identischen Aufbau auch ohne Git
+    echo "messung_sha256=$(cd "$HERE" && find run.sh config tools adapter -type f ! -path '*/node_modules/*' ! -path 'tools/lib/*' \
+      -print0 | LC_ALL=C sort -z | xargs -0 cat | (shasum -a 256 2>/dev/null || sha256sum) | cut -c1-16)"
     echo "adapter=$ADAPTER"
     echo "java=$(java -version 2>&1 | grep -m1 version)"
     echo "maven=$(mvn -v 2>/dev/null | head -1)"
