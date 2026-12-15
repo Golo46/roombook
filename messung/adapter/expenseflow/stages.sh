@@ -116,16 +116,25 @@ stage_app() {
   KEY=$(cd "$W" && supabase status -o env 2>/dev/null | grep -E '^(SECRET_KEY|SERVICE_ROLE_KEY)=' | head -1 | cut -d= -f2- | tr -d '"')
   printf 'SUPABASE_URL=http://127.0.0.1:54321\nSUPABASE_SECRET_KEY=%s\nAPP_ORIGIN=%s\nCOOKIE_SECURE=false\n' "$KEY" "$EF_APP_ORIGIN" > "$W/.env"
 
-  log "API (Uvicorn) und gebaute Oberfläche (vite preview) starten"
+  log "API (Uvicorn) und gebaute Oberfläche (tools/webserver.py, wie Cloudflare-Auslieferung) starten"
   (cd "$W" && npm run build) > "$OUT/build.log" 2>&1 || log "WARNUNG: Build mit Fehlern, siehe build.log"
   (cd "$W" && nohup uv run --env-file .env uvicorn src.api:app --host 127.0.0.1 --port "$API_PORT" > "$OUT/api.log" 2>&1 & echo $! > "$OUT/api.pid")
-  (cd "$W" && nohup npx vite preview --host 0.0.0.0 --port "$UI_PORT" --strictPort > "$OUT/ui.log" 2>&1 & echo $! > "$OUT/ui.pid")
+  (nohup python3 "$HERE/tools/webserver.py" "$W/dist" "http://127.0.0.1:$API_PORT" "$UI_PORT" > "$OUT/ui.log" 2>&1 & echo $! > "$OUT/ui.pid")
   wait_for_app
-  curl -s -o /dev/null -w 'health %{http_code}\n' "$APP_URL/api/health" | tee -a "$OUT/ablauf.log"
+  # Rauchtest: Login einer Lasttest-Person über denselben Weg wie k6 (Host host.docker.internal) muss 200 liefern
+  local code
+  code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: ${APP_URL_DOCKER#http://}" -H "Origin: $EF_APP_ORIGIN" \
+    -H 'Content-Type: application/json' -d "{\"email\":\"$PERF_MANAGER\",\"password\":\"$PERF_PASSWORD\"}" "$APP_URL/api/session")
+  log "Rauchtest Login über Messweg: HTTP $code"
+  echo "$code" > "$OUT/rauchtest-login.txt"
+  [ "$code" = "200" ] || log "FEHLER: Login über Messweg nicht möglich – Lasttest wäre ungültig"
 }
 
 stage_perf() {
   wait_for_app
+  if [ -f "$OUT/rauchtest-login.txt" ] && [ "$(cat "$OUT/rauchtest-login.txt")" != "200" ]; then
+    log "Lasttest übersprungen: Rauchtest fehlgeschlagen"; return 0
+  fi
   log "Lasttest k6 ($K6_VUS VUs, $K6_DURATION)"
   docker run --rm --add-host=host.docker.internal:host-gateway --user "$(id -u):$(id -g)" \
     -v "$AD:/scripts:ro" -v "$OUT:/out" \

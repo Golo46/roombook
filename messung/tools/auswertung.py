@@ -151,6 +151,10 @@ if q("k6-summary.json"):
         n = m.get(f"http_reqs{{name:{name}}}")
         if n is not None:
             k[f"nfa04_{name}_anfragen"] = n["count"]
+        anzahl = n["count"] if n is not None else None
+        if anzahl == 0:
+            k[f"nfa04_{name}_erfuellt"] = None  # Vorgang nicht ausgeführt -> keine Aussage
+            continue
         k[f"nfa04_{name}_erfuellt"] = d["max"] < nfa_limit
         alle_ok = alle_ok and d["max"] < nfa_limit
     if "http_req_failed" in m:
@@ -163,6 +167,12 @@ if q("k6-summary.json"):
     if "fachlich_abgelehnt" in m:
         k["nfa04_fachlich_abgelehnt_409"] = m["fachlich_abgelehnt"]["count"]
     k["nfa04_alle_vorgaenge_max_unter_limit"] = alle_ok
+    # Messung nur gültig, wenn (fast) alle Anfragen fachlich erfolgreich waren
+    fq = k.get("nfa04_fehlerquote_pct")
+    chk = m.get("checks", {})
+    chk_rate = chk.get("value", chk.get("rate"))
+    k["nfa04_checks_ok_pct"] = round(100 * chk_rate, 1) if chk_rate is not None else None
+    k["nfa04_messung_gueltig"] = (fq is not None and fq <= 1.0) and (chk_rate is None or chk_rate >= 0.99)
 
 # --- SonarQube (optional) ---------------------------------------------------------
 if q("sonar-measures.json"):

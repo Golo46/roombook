@@ -35,6 +35,9 @@ export const options = {
 
 const H = { 'Content-Type': 'application/json', Origin: ORIGIN };
 
+// 409 (Vorgang parallel schon bearbeitet) ist fachlich korrekt und zählt nicht als fehlgeschlagene Anfrage
+http.setResponseCallback(http.expectedStatuses({ min: 200, max: 299 }, 409));
+
 // je VU drei Sitzungen mit eigenem Cookie-Jar: Mitarbeitende/r, Vorgesetzte, Buchhaltung.
 // Jars dürfen in k6 erst in der VU-Phase angelegt werden, nicht im Init-Kontext.
 let jars = null;

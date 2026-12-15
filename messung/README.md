@@ -70,7 +70,7 @@ Die übernommene Baseline ExpenseFlow ist Python/FastAPI + React/TypeScript + Su
 |---|---|
 | `static` | Kopie der App, `uv sync --frozen` + `npm ci` (eingefrorene Lock-Dateien, falls die App keine hat), Python-Tests + coverage.py, Frontend-Tests + lcov, lizard (Python/TS), `tools/sql_komplexitaet.py` (SQL-Funktionen), `tools/kopplung.py`, Ruff, ESLint, jscpd, Bandit |
 | `deps` | `uv export` + `package-lock.json` gegen OSV (`tools/osv_lock.py`) |
-| `app` | Supabase lokal frisch (`supabase db reset`), SQL-Testsuite der App, Testdaten (300 Konten / 10.000 Abrechnungen), API (Uvicorn :8000) + Build-Oberfläche (`vite preview` :4173) |
+| `app` | Supabase lokal frisch (`supabase db reset`), SQL-Testsuite der App, Testdaten (300 Konten / 10.000 Abrechnungen), API (Uvicorn :8000) + Build-Oberfläche über `tools/webserver.py` :4173 (statisch + `/api`-Weiterleitung + `_headers`, wie Cloudflare; `vite preview` blockt fremde Host-Namen aus Docker) |
 | `perf` | k6 gegen `host.docker.internal:4173`, Vorgänge siehe `perf.js` |
 | `zap` | ZAP-Baseline gegen die Oberfläche |
 | `stop` | API/Oberfläche beenden, `supabase stop --no-backup` |
