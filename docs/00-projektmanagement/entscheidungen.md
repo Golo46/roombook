@@ -16,6 +16,7 @@ Jede projektrelevante Entscheidung mit Datum, Begründung und Status. (Bewertung
 | E-010 | 15.12.2026 | Zielwerte der 11 Maße wie im Bewertungsrahmen, Abschnitt 3 | **Vorschlag**, Beschluss Team offen |
 | E-011 | 15.12.2026 | Akzeptanzkriterien werden **automatisiert** über die API geprüft (`messung/adapter/expenseflow/ak_tests.py`), damit Vorher/Nachher identisch sind; Testfälle bleiben in `abnahme-testfaelle.md` | **Vorschlag**, Abnahme durch PO (Fabian) offen |
 | E-012 | 15.12.2026 | Schwachstellenkatalog B-001 – B-011 als Issues #40 – #50 (Label `befund`, Milestone Sprint 3), Priorisierung Schwere × Aufwand als Vorschlag | **Vorschlag**, Priorisierung durch PO offen |
+| E-013 | 15.12.2026 | Ramona Sommerfeld scheidet aus der Gruppe aus. Ihre Aufgaben: Bewertungsrahmen/-bericht (Text) → Robin, technische Doku + Benutzerdoku → Fabian | beschlossen (Luca, 15.12.) – Dozent informieren (Robin) |
 
 ## E-003 Tech-Stack (beschlossen 25.11.2026)
 

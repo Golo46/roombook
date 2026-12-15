@@ -17,12 +17,13 @@ Anpassungen für ein Studienprojekt:
 | Person | Projektrolle | Scrum-Zuordnung |
 |---|---|---|
 | Robin Burkert | Teamsprecher, Doku | Scrum Master (moderiert, Protokolle, Kontakt Dozent) |
-| Ramona Sommerfeld | Doku | Development Team (Doku-Schwerpunkt) |
 | Luca Bader | Development | Development Team |
 | Lucas Ringer | Development | Development Team |
 | Fabian Groß | Finisher | **Product Owner** (E-006) – pflegt/priorisiert Backlog, nimmt Akzeptanzkriterien ab, prüft Lieferobjekte vor Abgabe |
 
 Verantwortungsbereiche (muss jede Person in der Abschlusspräsentation erklären können) siehe README.
+
+**Änderung 15.12.2026 (E-013):** Ramona Sommerfeld ist ausgeschieden. Bewertungsrahmen/-bericht (Text) → Robin, technische Doku + Benutzerdoku → Fabian. Gruppe jetzt 4 Personen.
 
 ## 2. Sprints
 
