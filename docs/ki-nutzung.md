@@ -17,3 +17,4 @@ Kennzeichnung im Repo:
 | 25.11.2026 | 0 | Claude | Vorrecherche ISO 25010/25023, Fragenliste Dozent, Prompt-Protokoll-Verfahren, Phase-1-Startprompt (Entwurf) | Quellen am Normtext prüfen | #33 |
 | 25.11.2026 | 1 | Claude (frische Sitzung) | **Generierung der Baseline (P-001)**, vor formeller Freigabe durch Dozent | Gegenprüfung Build/Start, keine Codeänderung | phase1/baseline |
 | 25.11.2026 | 1 | Claude | Entwurf der Abgabe-PDFs (Baseline-Beschreibung, Prompt-Protokoll) aus Repo-Material | Inhalt vor Abgabe durch Team prüfen | docs/phase1-abgabe |
+| 15.12.2026 | 2 | Claude | Entwurf Abnahme-Testfälle ExpenseFlow (33 AK aus Spezifikation Abschnitt 4, inkl. Grenzwerte und Rechenbeispiele), CSV-Vorlage, Übernahme-Checkliste | Testfälle und Sollwerte durch PO (Fabian) prüfen und abnehmen | docs/expenseflow-phase2-start |
