@@ -14,10 +14,10 @@ Begründung gegen „Fachlogik nach Python verschieben“: würde Statusautomat,
 ```mermaid
 flowchart TB
     subgraph Browser["React SPA"]
-        pages["Seiten (dünn): Workspace, ClaimDetail, Organization"]
-        hooks["Hooks: useSession, useClaims, useClaim, useOrganization"]
-        views["Präsentationskomponenten: ClaimHeader, ReceiptList,<br/>StatusActions, TripForm, AccountTable …"]
-        client["api-Client (typisierte Funktionen je Endpunkt)"]
+        pages["Container: Workspace, ClaimDetail, Organization"]
+        hooks["Hooks: useAppSession, useWorkspaceRoute,<br/>useClaimRows, useClaimLoader, useAdminSave …"]
+        views["Darstellung: Sidebar, TripSection, ReceiptsSection,<br/>DecisionAction, AccountTable … · Regeln: claimRules.ts"]
+        client["api.ts · HTTP-Client und Typen"]
         pages --> hooks & views
         hooks --> client
     end
