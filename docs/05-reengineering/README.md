@@ -75,14 +75,14 @@ Jede Maßnahme = eigener Branch `fix/B-<nr>-<kurz>` bzw. `refactor/B-<nr>-<kurz>
 | 1 | B-005 #44 | Lock-Dateien + CI frozen | S | Luca | ✅ umgesetzt (`0f01ea1`) |
 | 2 | B-006 #45 | Sicherheitsheader | S | Luca | ✅ umgesetzt (`2be6c03`) |
 | 3 | B-003 #42, B-004 #43 | Gateway zerlegen, Ruff-Verstöße | S | Luca | ✅ umgesetzt (`035870a`), Regressionstests `tests/test_gateway.py` |
-| 4 | B-001 #40 + B-007 #46 | `ef_claims` in Einzelfunktionen (neue Migration, alte bleibt als Historie); `transition` meldet 409 bei bereits bearbeitetem Vorgang | L | Luca | PR #52 (lokal grün, AK-Lauf offen) |
-| 5 | B-001 #40 | `ef_admin` analog | M | Luca | PR #53 (lokal grün, AK-Lauf offen) |
-| 6 | B-008 #47 | Repositories + Commands in Python | M | Luca | PR #54 (lokal grün, AK-Lauf offen) |
-| 7 | B-002 #41 | `Workspace`, `ClaimDetail`, `Organization` zerlegen (Hooks + Komponenten) | M | Lucas | offen |
-| 8 | B-010 #49 | Tests für Hooks, Commands, parallele Statuswechsel | M | Fabian (QA) + Lucas | offen |
-| 9 | B-009 #48 | doppelte Regeln dokumentieren/abgleichen, Gleichlauf-Test | S | Fabian | offen |
-| 10 | B-011 #50 | im Bericht einordnen (Betrieb), keine Codeänderung | S | Robin | offen |
-| 11 | – | Nachher-Messung `nachher` + Vergleich | S | Fabian | offen |
+| 4 | B-001 #40 + B-007 #46 | `ef_claims` in Einzelfunktionen (neue Migration, alte bleibt als Historie); `transition` meldet 409 bei bereits bearbeitetem Vorgang | L | Luca | gemergt (PR #52) |
+| 5 | B-001 #40 | `ef_admin` analog | M | Luca | gemergt (PR #53) |
+| 6 | B-008 #47 | Repositories + Commands in Python | M | Luca | gemergt (PR #54) |
+| 7 | B-002 #41 | `Workspace`, `ClaimDetail`, `Organization` zerlegen (Hooks + Komponenten) | M | Lucas | gemergt (PR #55) |
+| 8 | B-010 #49 | Tests für Hooks, Commands, parallele Statuswechsel | M | Fabian (QA) + Lucas | gemergt (PR #54–#56) |
+| 9 | B-009 #48 | doppelte Regeln dokumentieren/abgleichen, Gleichlauf-Test | S | Fabian | gemergt (PR #56) |
+| 10 | B-011 #50 | im Bericht einordnen (Betrieb), keine Codeänderung | S | Robin | Textbaustein in `06-abschluss`, Issue nach Teamfreigabe schließen |
+| 11 | – | Nachher-Messung `nachher-1..3` + Vergleich | S | Fabian | läuft (17.12.) |
 
 ## 5. Teststrategie
 
@@ -118,6 +118,8 @@ Gleicher Messaufbau, gleicher Rechner wie `vorher`. Rohdaten in [`messungen/`](m
 |---|---|---|
 | `wiederholung-baseline` (17.12., 09:45) | `325e1a1` (Baseline) | versehentlich auf der Baseline gestartet; dient als **Wiederholungsmessung** der Baseline |
 | `zwischen-1` (17.12., 10:05) | `035870a` | Wirkung von #42–#45 |
+| `zwischen-2` (17.12., 11:35) | `8c89d7b` | Freigabe PR #52, #53 (B-001, B-007) |
+| `zwischen-3` (17.12., 14:55) | `6c4c4a7` | Freigabe PR #54–#56 (alle übrigen Maßnahmen); identisch mit `reengineering` nach dem Merge |
 
 | Maß | vorher | wiederholung-baseline | zwischen-1 |
 |---|---|---|---|
