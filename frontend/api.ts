@@ -74,30 +74,50 @@ export class ApiError extends Error {
   }
 }
 
+type FieldError = { field: string; message: string };
+
+// B-003 (#42): Der Aufruf ist in kleine Schritte zerlegt (Anfrage bauen, Fehler übersetzen, Sitzung pflegen).
+// Verhalten unverändert; jeder Schritt ist einzeln lesbar und testbar.
+function requestOptions(method: string, data: unknown): RequestInit {
+  const options: RequestInit = { method, credentials: 'same-origin' };
+  if (data === undefined) return options;
+  const multipart = data instanceof FormData;
+  options.body = multipart ? data : JSON.stringify(data);
+  if (!multipart) options.headers = { 'Content-Type': 'application/json' };
+  return options;
+}
+
+function isLogin(path: string, method: string) {
+  return path === '/session' && method === 'POST';
+}
+
+function labelled({ field, message }: FieldError) {
+  const label = Object.hasOwn(fieldLabels, field) ? fieldLabels[field] : undefined;
+  return label ? `${label}: ${message}` : message;
+}
+
+/** Übersetzt die Fehlerantwort der API in eine verständliche Meldung (Feldfehler mit deutscher Bezeichnung). */
+export function errorFromResponse(status: number, error: unknown): ApiError {
+  const body = (error ?? {}) as { detail?: unknown; fields?: FieldError[] };
+  const detail = body.detail as { fields?: FieldError[]; message?: string } | string | undefined;
+  const fields: FieldError[] = body.fields ?? (typeof detail === 'object' ? detail?.fields : undefined) ?? [];
+  if (fields.length) return new ApiError(status, fields.map(labelled).join(' '), fields);
+  const text = typeof detail === 'string' ? detail : detail?.message;
+  return new ApiError(status, text ?? 'Die Anfrage konnte nicht verarbeitet werden.', fields);
+}
+
+async function failure(response: Response, path: string, method: string, sessionId: string | null) {
+  if (response.status === 401 && isCurrentSession(sessionId) && !isLogin(path, method)) {
+    window.dispatchEvent(new Event(sessionExpired));
+  }
+  return errorFromResponse(response.status, await response.json().catch(() => null));
+}
+
 export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
   const sessionId = attachedSession();
   const startedAt = Date.now();
-  const multipart = data instanceof FormData;
-  const options: RequestInit = { method, credentials: 'same-origin' };
-  if (data !== undefined) {
-    options.body = multipart ? data : JSON.stringify(data);
-    if (!multipart) options.headers = { 'Content-Type': 'application/json' };
-  }
-  const response = await fetch(root + path, options);
-  if (!response.ok) {
-    if (response.status === 401 && isCurrentSession(sessionId) && !(path === '/session' && method === 'POST')) {
-      window.dispatchEvent(new Event(sessionExpired));
-    }
-    const error = await response.json().catch(() => null);
-    const detail = error?.detail;
-    const fields: { field: string; message: string }[] = error?.fields ?? detail?.fields ?? [];
-    const message = fields.length ? fields.map(({ field, message }) => {
-      const label = Object.hasOwn(fieldLabels, field) ? fieldLabels[field] : undefined;
-      return label ? `${label}: ${message}` : message;
-    }).join(' ')
-      : (typeof detail === 'string' ? detail : detail?.message) ?? 'Die Anfrage konnte nicht verarbeitet werden.';
-    throw new ApiError(response.status, message, fields);
-  }
+  const response = await fetch(root + path, requestOptions(method, data));
+  if (!response.ok) throw await failure(response, path, method, sessionId);
   if (!(path === '/session' && (method === 'POST' || method === 'DELETE'))) {
     recordSessionActivity(sessionId, startedAt);
   }
