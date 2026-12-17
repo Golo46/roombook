@@ -72,9 +72,25 @@ class TestGateway(unittest.TestCase):
         service = Supabase(Settings("https://example.test", "sb_secret_fixture"), transport)
         result = run_without_io(service.rpc("claims", "create", "session", purpose="Test"))
         self.assertEqual(result, {"status": "draft"})
-        self.assertEqual(calls[0][0], "https://example.test/rest/v1/rpc/ef_claims")
+        # B-001 (#40): eine SQL-Funktion je Operation statt Dispatcher mit p_action
+        self.assertEqual(calls[0][0], "https://example.test/rest/v1/rpc/ef_claim_create")
         self.assertEqual(calls[0][2]["apikey"], "sb_secret_fixture")
-        self.assertEqual(calls[0][3], {"p_action": "create", "p_token": "session", "p_data": {"purpose": "Test"}})
+        self.assertEqual(calls[0][3], {"p_token": "session", "p_data": {"purpose": "Test"}})
+
+    def test_unsplit_areas_still_use_their_dispatcher(self):
+        calls = []
+
+        async def transport(url, method, headers, payload):
+            calls.append((url, json.loads(payload)))
+            return 200, b"[]"
+
+        service = Supabase(Settings("https://example.test", "sb_secret_fixture"), transport)
+        run_without_io(service.rpc("reports", "exports", "session"))
+        run_without_io(service.rpc("retention", "due"))
+        self.assertEqual(calls[0], ("https://example.test/rest/v1/rpc/ef_reports",
+                                    {"p_action": "exports", "p_token": "session", "p_data": {}}))
+        self.assertEqual(calls[1], ("https://example.test/rest/v1/rpc/ef_retention",
+                                    {"p_action": "due", "p_data": {}}))
 
     def test_constraint_error_translation(self):
         async def transport(*_):
