@@ -146,7 +146,7 @@ UNIQUE_FIELDS = {
 
 
 # B-001 (#40): Bereiche, deren SQL-Dispatcher in eine Funktion je Operation zerlegt wurde.
-OPERATION_PREFIX = {"claims": "ef_claim_"}
+OPERATION_PREFIX = {"claims": "ef_claim_", "admin": "ef_admin_"}
 
 
 def _rpc_call(area, action, token, payload):
@@ -192,7 +192,7 @@ def _constraint_error(code, message, path):
         return GatewayError(409, "Der Zeitraum überschneidet sich mit einer vorhandenen Dienstreise.")
     if code == "23505":
         constraint = message.partition('"')[2].partition('"')[0]
-        if path == "/rest/v1/rpc/ef_admin" and constraint in UNIQUE_FIELDS:
+        if path.startswith("/rest/v1/rpc/ef_admin") and constraint in UNIQUE_FIELDS:
             text, field = UNIQUE_FIELDS[constraint]
             return GatewayError(409, text, field=field)
         return GatewayError(409, "Dieser Eintrag ist bereits vorhanden. Prüfe auch Personalnummer und E-Mail-Adresse.")
