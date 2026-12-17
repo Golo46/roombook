@@ -1,66 +1,22 @@
+// Organisationsverwaltung, Pauschalensätze, Auswertung. B-002 (#41): Organization ist zerlegt in Datenladen
+// (useOrganizationData), Sperrzeit-Uhr (useLockClock), Speichern mit Rückmeldung (useAdminSave) und die
+// Darstellungs-Komponenten in adminForms.tsx. AllowanceRates hat eine eigene Tabellenkomponente bekommen.
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import {
-  api, categoryText, cents, dateLabel, money, roleText, showError, timeInput, timeLabel,
-  type AdminAccount, type Center, type CostTotal, type FinanceBatch, type Rate, type Role,
+  api, categoryText, cents, dateLabel, money, showError, timeInput, timeLabel,
+  type AdminAccount, type Center, type CostTotal, type FinanceBatch, type Rate,
 } from './api';
+import { AccountForm, AccountTable, CenterForm, CenterTable, RetentionSection } from './adminForms';
 import { confirmDiscard, focusFirstField, useTrackedForm } from './forms';
 
 type AdminForm = 'account' | 'center' | 'retention';
 
-export function Organization({ centers, refresh }: { centers: Center[]; refresh: () => Promise<void> }) {
+/** Konten und Aufbewahrungsfrist laden; Fehler beider Anfragen gemeinsam melden. */
+function useOrganizationData() {
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
-  const [now, setNow] = useState(Date.now);
-  const [edit, setEdit] = useState<AdminAccount | 'new' | null>(null);
-  const [centerEdit, setCenterEdit] = useState<Center | 'new' | null>(null);
   const [years, setYears] = useState<number | null>(null);
   const [error, setError] = useState('');
-  const [problem, setProblem] = useState<{ form: AdminForm; message: string } | null>(null);
-  const alertRef = useRef<HTMLParagraphElement>(null);
-  const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const accountForm = useTrackedForm();
-  const centerForm = useTrackedForm();
-  const retentionForm = useTrackedForm();
-  const saving = useRef(false);
-  const accountTrigger = useRef<HTMLButtonElement>(null);
-  const centerTrigger = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => { if (edit) focusFirstField(accountForm.formRef.current); }, [edit, accountForm.formRef]);
-  useEffect(() => { if (centerEdit) focusFirstField(centerForm.formRef.current); }, [centerEdit, centerForm.formRef]);
-
-  useEffect(() => {
-    if (problem && !alertRef.current?.closest('form')?.querySelector('[data-api-invalid]')) {
-      alertRef.current?.focus();
-    }
-  }, [problem]);
-
-  useEffect(() => {
-    const nextExpiry = Math.min(...accounts.flatMap(({ locked_until }) => {
-      const expiration = Date.parse(locked_until ?? '');
-      return expiration > now ? [expiration] : [];
-    }));
-    if (!Number.isFinite(nextExpiry)) return;
-    const timeout = window.setTimeout(() => setNow(Date.now()), Math.max(0, nextExpiry - Date.now()));
-    return () => window.clearTimeout(timeout);
-  }, [accounts, now]);
-
-  function actionFeedback(form: AdminForm) {
-    return problem?.form === form && <p ref={alertRef} role="alert" tabIndex={-1} className="error">{problem.message}</p>;
-  }
-
-  function openAccount(event: MouseEvent<HTMLButtonElement>, account: AdminAccount | 'new') {
-    if (busy || (edit === account) || !confirmDiscard()) return;
-    accountTrigger.current = event.currentTarget;
-    setProblem(null); setNotice(''); setCenterEdit(null); setEdit(account);
-  }
-
-  function openCenter(event: MouseEvent<HTMLButtonElement>, center: Center | 'new') {
-    if (busy || (centerEdit === center) || !confirmDiscard()) return;
-    centerTrigger.current = event.currentTarget;
-    setProblem(null); setNotice(''); setEdit(null); setCenterEdit(center);
-  }
-
   useEffect(() => {
     let active = true;
     Promise.allSettled([api<AdminAccount[]>('/accounts'), api<{ retention_years: number | null }>('/retention')])
@@ -74,6 +30,37 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
+  return { accounts, setAccounts, years, setYears, error, loading };
+}
+
+/** Aktualisiert die Anzeige genau dann, wenn die nächste Anmeldesperre abläuft. */
+function useLockClock(accounts: AdminAccount[]) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const nextExpiry = Math.min(...accounts.flatMap(({ locked_until }) => {
+      const expiration = Date.parse(locked_until ?? '');
+      return expiration > now ? [expiration] : [];
+    }));
+    if (!Number.isFinite(nextExpiry)) return;
+    const timeout = window.setTimeout(() => setNow(Date.now()), Math.max(0, nextExpiry - Date.now()));
+    return () => window.clearTimeout(timeout);
+  }, [accounts, now]);
+  return now;
+}
+
+/** Speichern mit Sperre gegen Doppelklick, Erfolgsmeldung und Fehlermeldung am betroffenen Formular. */
+function useAdminSave() {
+  const [problem, setProblem] = useState<{ form: AdminForm; message: string } | null>(null);
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
+  const alertRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (problem && !alertRef.current?.closest('form')?.querySelector('[data-api-invalid]')) {
+      alertRef.current?.focus();
+    }
+  }, [problem]);
 
   async function save(form: AdminForm, work: () => Promise<void>, message: string, describe = showError) {
     if (saving.current) return;
@@ -86,6 +73,50 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
     finally { saving.current = false; setBusy(false); }
   }
 
+  function feedback(form: AdminForm) {
+    return problem?.form === form && <p ref={alertRef} role="alert" tabIndex={-1} className="error">{problem.message}</p>;
+  }
+
+  return { save, feedback, saving, busy, notice, setNotice, setProblem };
+}
+
+/** Ausgewählter Eintrag eines Formulars: 'new' und null bedeuten „kein bestehender Eintrag“. */
+function picked<T>(value: T | 'new' | null) {
+  return value === 'new' ? undefined : value ?? undefined;
+}
+
+function sortedAccounts(previous: AdminAccount[], account: AdminAccount) {
+  return [...previous.filter(({ id }) => id !== account.id), account]
+    .sort((a, b) => a.name.localeCompare(b.name, 'de') || a.id.localeCompare(b.id));
+}
+
+export function Organization({ centers, refresh }: { centers: Center[]; refresh: () => Promise<void> }) {
+  const { accounts, setAccounts, years, setYears, error, loading } = useOrganizationData();
+  const now = useLockClock(accounts);
+  const [edit, setEdit] = useState<AdminAccount | 'new' | null>(null);
+  const [centerEdit, setCenterEdit] = useState<Center | 'new' | null>(null);
+  const { save, feedback, saving, busy, notice, setNotice, setProblem } = useAdminSave();
+  const accountForm = useTrackedForm();
+  const centerForm = useTrackedForm();
+  const retentionForm = useTrackedForm();
+  const accountTrigger = useRef<HTMLButtonElement>(null);
+  const centerTrigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => { if (edit) focusFirstField(accountForm.formRef.current); }, [edit, accountForm.formRef]);
+  useEffect(() => { if (centerEdit) focusFirstField(centerForm.formRef.current); }, [centerEdit, centerForm.formRef]);
+
+  function openAccount(event: MouseEvent<HTMLButtonElement>, account: AdminAccount | 'new') {
+    if (busy || (edit === account) || !confirmDiscard()) return;
+    accountTrigger.current = event.currentTarget;
+    setProblem(null); setNotice(''); setCenterEdit(null); setEdit(account);
+  }
+
+  function openCenter(event: MouseEvent<HTMLButtonElement>, center: Center | 'new') {
+    if (busy || (centerEdit === center) || !confirmDiscard()) return;
+    centerTrigger.current = event.currentTarget;
+    setProblem(null); setNotice(''); setEdit(null); setCenterEdit(center);
+  }
+
   async function saveAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!edit || saving.current || !accountForm.begin()) return;
@@ -96,8 +127,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
       const updated = await api<AdminAccount>(edit === 'new' ? '/accounts' : '/accounts/' + edit.id,
         edit === 'new' ? 'POST' : 'PUT', payload);
       const account = { ...updated, locked_until: edit === 'new' ? null : edit.locked_until };
-      setAccounts((previous) => [...previous.filter(({ id }) => id !== account.id), account]
-        .sort((a, b) => a.name.localeCompare(b.name, 'de') || a.id.localeCompare(b.id)));
+      setAccounts((previous) => sortedAccounts(previous, account));
       accountForm.saved();
       setEdit(null);
     }, 'Benutzerkonto gespeichert.', accountForm.showFailure);
@@ -140,96 +170,57 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
     retentionForm.finish();
   }
 
-  const selected = edit === 'new' ? undefined : edit ?? undefined;
-  const selectedCenter = centerEdit === 'new' ? undefined : centerEdit ?? undefined;
+  function cancelAccount() {
+    if (!confirmDiscard(accountForm.formRef.current)) return;
+    setEdit(null); setProblem(null); accountTrigger.current?.focus();
+  }
+
+  function cancelCenter() {
+    if (!confirmDiscard(centerForm.formRef.current)) return;
+    setCenterEdit(null); setProblem(null); centerTrigger.current?.focus();
+  }
+
+  const selected = picked(edit);
+  const selectedCenter = picked(centerEdit);
+  const cannotCreate = busy || loading || !accounts.length;
 
   return <>
     {error && <p role="alert" className="error">{error}</p>}
     {notice && <p role="status" className="notice">{notice}</p>}
     <section className="card">
-      <div className="card-head"><h2>Benutzerkonten</h2><button className="secondary" disabled={busy || loading || !accounts.length}
+      <div className="card-head"><h2>Benutzerkonten</h2><button className="secondary" disabled={cannotCreate}
         onClick={(event) => openAccount(event, 'new')}>Konto anlegen</button></div>
-      {loading ? <p>Lade Benutzerkonten …</p> : <div className="table-wrap"><table>
-        <thead><tr><th>Name</th><th>Personalnummer</th><th>Rolle</th><th>Vorgesetzte Person</th><th>Status</th></tr></thead>
-        <tbody>{accounts.map((account) => <tr key={account.id}>
-          <td><button className="text-button" onClick={(event) => openAccount(event, account)}>{account.name}</button>
-            <div className="muted">{account.email}</div></td>
-          <td>{account.personnel_no}</td><td>{roleText[account.role]}</td>
-          <td>{account.executive ? 'Geschäftsführung' : accounts.find((item) => item.id === account.manager_id)?.name ?? '–'}</td>
-          <td>{account.active ? 'Administrativ aktiv' : 'Administrativ deaktiviert'}
-            {account.locked_until && Date.parse(account.locked_until) > now &&
-              <div className="muted">Anmeldung vorübergehend gesperrt bis {timeLabel(account.locked_until)} Uhr</div>}</td>
-        </tr>)}</tbody>
-      </table></div>}
-      {edit && <form className="form inner-form" key={selected?.id ?? 'new'}
-        id="admin-account-form" data-inline-errors ref={accountForm.formRef} onChange={accountForm.updateDirty} onSubmit={saveAccount}>
-        <h3>{selected ? 'Konto bearbeiten' : 'Konto anlegen'}</h3>
-        <div className="form-grid">
-          <label>Name<input name="name" maxLength={120} required defaultValue={selected?.name} /></label>
-          <label>E-Mail-Adresse<input name="email" type="email" required defaultValue={selected?.email} /></label>
-          <label>Personalnummer<input name="personnel_no" maxLength={30} required defaultValue={selected?.personnel_no} /></label>
-          <label>Kostenstelle<select name="cost_center" defaultValue={selected?.cost_center ?? ''} required>
-            <option value="">Auswählen</option>{centers.filter((center) => center.active || center.code === selected?.cost_center)
-              .map((center) => <option key={center.code} value={center.code}>{center.code} · {center.name}</option>)}
-          </select></label>
-          <label>Rolle<select name="role" defaultValue={selected?.role ?? 'employee'} required>
-            {Object.entries(roleText).map(([role, label]) => <option value={role as Role} key={role}>{label}</option>)}
-          </select></label>
-          {!selected?.executive && <label>Vorgesetzte Person<select name="manager_id" defaultValue={selected?.manager_id ?? ''} required>
-            <option value="">Auswählen</option>{accounts.filter((account) => account.id !== selected?.id &&
-              (account.active || account.id === selected?.manager_id)).map((account) => (
-              <option key={account.id} value={account.id}>{account.name}</option>
-            ))}
-          </select></label>}
-          {edit === 'new' && <label>Initialpasswort<input name="password" type="password" minLength={12} maxLength={72} required autoComplete="new-password" /></label>}
-        </div>
-        <label className="check"><input name="active" type="checkbox" defaultChecked={selected?.active ?? true} /> Konto aktiv</label>
-        <div className="actions"><button className="primary" disabled={busy}>Konto speichern</button>
-          <button type="button" className="secondary" disabled={busy} onClick={() => {
-            if (!confirmDiscard(accountForm.formRef.current)) return;
-            setEdit(null); setProblem(null); accountTrigger.current?.focus();
-          }}>Abbrechen</button>
-          {selected && !selected.executive && <button type="button" className="text-button danger" disabled={busy}
-            onClick={() => deleteAccount(selected)}>Konto löschen</button>}</div>
-        {actionFeedback('account')}
-      </form>}
+      {loading ? <p>Lade Benutzerkonten …</p> : <AccountTable accounts={accounts} now={now} onOpen={openAccount} />}
+      {edit && <AccountForm selected={selected} accounts={accounts} centers={centers} form={accountForm} busy={busy}
+        onSubmit={saveAccount} onCancel={cancelAccount} onDelete={deleteAccount} feedback={feedback('account')} />}
     </section>
     <section className="card">
       <div className="card-head"><h2>Kostenstellen</h2><button className="secondary" disabled={busy}
         onClick={(event) => openCenter(event, 'new')}>Kostenstelle anlegen</button></div>
-      <div className="table-wrap"><table><thead><tr><th>Nummer</th><th>Bezeichnung</th><th>Status</th></tr></thead>
-        <tbody>{centers.map((center) => <tr key={center.code}>
-          <td><button className="text-button" onClick={(event) => openCenter(event, center)}>{center.code}</button></td>
-          <td>{center.name}</td><td>{center.active ? 'Aktiv' : 'Inaktiv'}</td>
-        </tr>)}</tbody></table></div>
-      {centerEdit && <form className="form inner-form" key={selectedCenter?.code ?? 'new'}
-        id="admin-center-form" data-inline-errors ref={centerForm.formRef} onChange={centerForm.updateDirty} onSubmit={saveCenter}>
-        <div className="form-grid">
-          <label>Nummer<input name="code" defaultValue={selectedCenter?.code} readOnly={!!selectedCenter}
-            maxLength={24} required /></label>
-          <label>Bezeichnung<input name="name" maxLength={100} defaultValue={selectedCenter?.name} required /></label>
-        </div>
-        <label className="check"><input name="active" type="checkbox" defaultChecked={selectedCenter?.active ?? true} /> Kostenstelle aktiv</label>
-        <div className="actions"><button className="primary" disabled={busy}>Kostenstelle speichern</button>
-          <button className="secondary" type="button" disabled={busy} onClick={() => {
-            if (!confirmDiscard(centerForm.formRef.current)) return;
-            setCenterEdit(null); setProblem(null); centerTrigger.current?.focus();
-          }}>Abbrechen</button></div>
-        {actionFeedback('center')}
-      </form>}
+      <CenterTable centers={centers} onOpen={openCenter} />
+      {centerEdit && <CenterForm selected={selectedCenter} form={centerForm} busy={busy} onSubmit={saveCenter}
+        onCancel={cancelCenter} feedback={feedback('center')} />}
     </section>
-    <section className="card">
-      <h2>Aufbewahrung</h2>
-      <form className="form inline-form" key={years ?? 'unset'} id="admin-retention-form" data-inline-errors ref={retentionForm.formRef}
-        onChange={retentionForm.updateDirty} onSubmit={saveRetention}>
-        <label>Jahre ab Ende des Freigabejahres<input key={years ?? 'unset'} name="years" type="number" min={1} max={99}
-          defaultValue={years ?? undefined} required /></label>
-        <button className="primary" disabled={busy}>Frist speichern</button>
-        {actionFeedback('retention')}
-      </form>
-      {years === null && <p className="muted">Solange keine Frist gespeichert ist, werden keine freigegebenen Abrechnungen automatisch gelöscht.</p>}
-    </section>
+    <RetentionSection years={years} form={retentionForm} busy={busy} onSubmit={saveRetention}
+      feedback={feedback('retention')} />
   </>;
+}
+
+function rateState(rate: Rate, currentRate: Rate | undefined, today: string) {
+  if (rate === currentRate) return 'Aktuell gültig';
+  return rate.valid_from > today ? 'Zukünftig gültig' : 'Historisch';
+}
+
+function RateTable({ rates, today, currentRate, onSelect }: {
+  rates: Rate[]; today: string; currentRate?: Rate; onSelect: (event: MouseEvent<HTMLButtonElement>, rate: Rate) => void;
+}) {
+  return <div className="table-wrap"><table><thead><tr><th>Gültig ab</th><th>Teilsatz</th><th>Voller Satz</th></tr></thead>
+    <tbody>{rates.map((rate, index) => <tr key={rate.valid_from}>
+      <td><button className="text-button" onClick={(event) => onSelect(event, rate)}>{dateLabel(rate.valid_from)}</button>
+        {index > 0 && <span> bis vor {dateLabel(rates[index - 1].valid_from)}</span>}
+        <div className="muted">{rateState(rate, currentRate, today)}</div></td>
+      <td>{money(rate.partial_cents)}</td><td>{money(rate.full_cents)}</td>
+    </tr>)}</tbody></table></div>;
 }
 
 export function AllowanceRates() {
@@ -276,17 +267,11 @@ export function AllowanceRates() {
   return <section className="card">
     <div className="card-head"><h2>Gültigkeit der Pauschalensätze</h2></div>
     {notice && <p className="notice" role="status">{notice}</p>}
-    {rates.length > 0 ? <div className="table-wrap"><table><thead><tr><th>Gültig ab</th><th>Teilsatz</th><th>Voller Satz</th></tr></thead>
-      <tbody>{rates.map((rate, index) => <tr key={rate.valid_from}>
-        <td><button className="text-button" onClick={(event) => {
-          if (busy || selected === rate || !confirmDiscard(formRef.current)) return;
-          trigger.current = event.currentTarget;
-          setError(''); setNotice(''); setSelected(rate);
-        }}>{dateLabel(rate.valid_from)}</button>
-          {index > 0 && <span> bis vor {dateLabel(rates[index - 1].valid_from)}</span>}
-          <div className="muted">{rate === currentRate ? 'Aktuell gültig' : rate.valid_from > today ? 'Zukünftig gültig' : 'Historisch'}</div></td>
-        <td>{money(rate.partial_cents)}</td><td>{money(rate.full_cents)}</td>
-      </tr>)}</tbody></table></div> : <p className="muted">Es sind noch keine Sätze hinterlegt.</p>}
+    {rates.length > 0 ? <RateTable rates={rates} today={today} currentRate={currentRate} onSelect={(event, rate) => {
+      if (busy || selected === rate || !confirmDiscard(formRef.current)) return;
+      trigger.current = event.currentTarget;
+      setError(''); setNotice(''); setSelected(rate);
+    }} /> : <p className="muted">Es sind noch keine Sätze hinterlegt.</p>}
     <form className="form inner-form" key={selected?.valid_from ?? 'new'} ref={formRef}
       onChange={updateDirty} onSubmit={save}>
       <h3>{selected ? 'Satz bearbeiten' : 'Satz hinzufügen'}</h3>
