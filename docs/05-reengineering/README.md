@@ -1,6 +1,6 @@
 # Reengineeringkonzept ExpenseFlow (Phase 3)
 
-> **Status:** Entwurf 15.12.2026, Stand 17.12.2026, KI-unterstützt (Claude). Umsetzung läuft (E-017), **Teambeschluss E-014 nachholen**. Grundlage: [Bewertungsbericht](../04-bewertungsbericht/README.md), [Ist-Architektur](../04-bewertungsbericht/ist-architektur.md), Befunde #40 – #50.
+> **Status:** Entwurf 15.12.2026, Stand 17.12.2026, KI-unterstützt (Claude). Strategie beschlossen (E-014, 17.12.2026), Umsetzung läuft. Grundlage: [Bewertungsbericht](../04-bewertungsbericht/README.md), [Ist-Architektur](../04-bewertungsbericht/ist-architektur.md), Befunde #40 – #50.
 > Regeln aus der Aufgabenstellung: **keine Neuentwicklung von Grund auf**, **alle Sicherheitsmängel beheben**, jede Maßnahme ist über einen PR auf einen Befund zurückführbar, Wirkung wird mit demselben Messaufbau nachgewiesen.
 
 ## 1. Ziel in einem Satz

@@ -35,14 +35,14 @@ Das **Thema** zählt vier Phasen (1 Generierung, 2 Bewertungsrahmen, 3 Bewertung
 | alle Metriken erhoben | ✅ | Lauf `vorher` |
 | tatsächliche Architektur rekonstruiert, als Diagramm | ✅ | `04-bewertungsbericht/ist-architektur.md` |
 | jedes AK: erfüllt / teilweise / nicht erfüllt / abweichend | ✅ | `ak-ergebnis.csv` (E/T/N/A) · ⚠ Abnahme der Testfälle durch PO (Fabian) |
-| Schwachstellenkatalog, **priorisiert nach Schwere und Aufwand** | 🟡 | Issues #40–#50 mit Vorschlag · ⚠ Priorisierung durch PO/Team (E-012) |
+| Schwachstellenkatalog, **priorisiert nach Schwere und Aufwand** | ✅ | Issues #40–#50, Priorisierung beschlossen E-012 (17.12.) |
 | Ergebnis: Bewertungsbericht | 🟡 | Text-Überarbeitung Robin, als PDF abgeben |
 
 ## Reengineering (Thema, Phase 4)
 
 | Anforderung | Status | Nachweis / offen |
 |---|---|---|
-| Zielarchitektur **vor** Umsetzung, Abweichungen zur Ist-Architektur begründet | 🟡 | `05-reengineering/README.md` · ⚠ Beschluss E-014 nachholen (E-017) |
+| Zielarchitektur **vor** Umsetzung, Abweichungen zur Ist-Architektur begründet | ✅ | `05-reengineering/README.md`, beschlossen E-014 (17.12.) |
 | priorisierte Maßnahmen umgesetzt | 🟡 | #42–#45 auf `reengineering`; #40, #46, #47 als PR #52–#54; offen #41, #48, #49, #50 |
 | mind. 3 Design Patterns **begründet** | 🟡 | Chain of Responsibility (umgesetzt), Command (PR #52–#54) + Repository (PR #54); Begründung im Konzept Abschnitt 3 |
 | **alle** Sicherheitsmängel behoben | ✅ | #44 Lock-Dateien, #45 Header (Zwischenmessung `zwischen-1`); Bandit 0, OSV 0, ZAP nur Werkzeughinweis |
@@ -58,7 +58,7 @@ Das **Thema** zählt vier Phasen (1 Generierung, 2 Bewertungsrahmen, 3 Bewertung
 |---|---|---|
 | KI offenlegen | ✅ | `ki-nutzung.md`, Commit-Zeile „KI-unterstützt: Claude“ |
 | Quellen aus KI-Recherche selbst prüfen, Original zitieren | ⚠ | ISO-Normtext, Literatur (Fowler, Larman, Musch …) im Bericht mit Originalfundstelle |
-| Bewertungsrahmen, Priorisierung, Zielarchitektur entscheidet und begründet die **Gruppe** | ⚠ | E-009–E-012, E-014 |
+| Bewertungsrahmen, Priorisierung, Zielarchitektur entscheidet und begründet die **Gruppe** | 🟡 | E-012, E-014 beschlossen; E-009–E-011 offen |
 | **jedes Teammitglied erklärt den Code seines Bereichs** in der Abschlusspräsentation | ⚠ | Luca: PR #52–#54 durchgehen (SQL-Zerlegung, B-007-Ursache, Repository/Command); Lucas: #41; Fabian: #48/#49 |
 | keine personenbezogenen Echtdaten / Zugangsdaten in KI-Werkzeuge | ✅ | nur synthetische Testdaten |
 | Prompt-Protokoll der anderen Gruppe | ⚠ | F-1 bis F-5 an die andere Gruppe (Rahmen verlangt Prompt-Protokoll als Lieferobjekt) |
