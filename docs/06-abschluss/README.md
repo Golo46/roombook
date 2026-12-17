@@ -1,6 +1,6 @@
 # Abschlussbewertung ExpenseFlow-Reengineering
 
-> Entwurf 17.12.2026, KI-unterstützt (Claude). Textverantwortung: Robin. Zahlen in Abschnitt 3 werden aus der Nachher-Messung erzeugt (`messung/tools/abschluss.py`), bis dahin stehen die Werte der Zwischenmessungen. Quellen im Original prüfen.
+> Entwurf 17.12.2026, KI-unterstützt (Claude). Textverantwortung: Robin. Zahlen in Abschnitt 3 aus `messung/tools/abschluss.py` (vorher gegen nachher-1 bis nachher-3, App-Stand `9edb9f9`). Quellen im Original prüfen.
 
 ## 1. Ausgangslage
 
@@ -35,8 +35,47 @@ Strategie (E-014): **Refactoring ohne Neuentwicklung.** Die Fachlogik bleibt in 
 
 Gleicher Messaufbau und gleicher Rechner wie die Vorher-Messung. Leistung als Median aus drei Läufen (E-015). Rohdaten: `docs/04-bewertungsbericht/messung-vorher/`, `docs/05-reengineering/messungen/`.
 
-<!-- TABELLE-NACHHER: wird mit messung/tools/abschluss.py aus vorher + nachher-1..3 erzeugt -->
-*Wird nach der Nachher-Messung eingefügt.* Stand der Zwischenmessungen: alle Sicherheits- und Funktionsmaße unverändert 1,0; MRe-2-S 0,769 → 1,0; SQL-Funktionen mit CCN ≤ 10 79,2 % → 94,4 %; TypeScript-Funktionen mit CCN > 10 9 → 0; Kopplung 0,923 → 1,0; Lasttest-Fehlerquote 0,06 % → 0 %.
+Vorher: `messung-vorher` · Nachher: `nachher-1, nachher-2, nachher-3` (Median [Spannweite])
+
+| Merkmal | Maß | Ziel | vorher | nachher |
+|---|---|---|---|---|
+| Funktionale Eignung | FCp-1-G Vollständigkeit (AK) | ≥ 0,95 | 1,000 | 1,000 |
+| Funktionale Eignung | FCr-1-G Korrektheit | 1,0 | 1,000 | 1,000 |
+| Sicherheit | SCo-1-G Zugriffskontrolle | 1,0 | 1,000 | 1,000 |
+| Sicherheit | SAu-1-G Authentifizierung | 1,0 | 1,000 | 1,000 |
+| Sicherheit | SAc-1-G Nachvollziehbarkeit | 1,0 | 1,000 | 1,000 |
+| Wartbarkeit | MMo-1-G Kopplung | ≥ 0,9 | 0,923 | 1,000 |
+| Wartbarkeit | MMo-2-S Komplexität (CCN ≤ 10) | ≥ 0,95, keine > 20 | 0,953 | 0,994 |
+| Wartbarkeit | MRe-2-S Codierregeln | ≥ 0,9 | 0,769 | 1,000 |
+| Leistungseffizienz | PTb-1 mittlere Antwortzeit (ms, max. über Vorgänge) | < 500 | 50,2 | 46,1 [25,0–46,8] |
+| Leistungseffizienz | PTb-2 Anteil < 1 s (%) | 100 | 100,0 | 100,0 |
+| Leistungseffizienz | PTb-5 Durchsatz (Anfragen/s) | dokumentieren | 137,5 | 123,9 [123,8–228,4] |
+
+| Zusatzkennzahl | vorher | nachher |
+|---|---|---|
+| SQL-Funktionen CCN ≤ 10 (%) | 79,2 | 94,4 |
+| SQL CCN max | 37 | 16 |
+| Python-Funktionen CCN ≤ 10 (%) | 97,6 | 100 |
+| Python CCN max | 31 | 10 |
+| TypeScript-Funktionen CCN ≤ 10 (%) | 96,1 | 100 |
+| TypeScript CCN max | 48 | 10 |
+| Module | 13 | 29 |
+| Ruff-Verstöße | 8 | 0 |
+| ESLint-Verstöße | 0 | 0 |
+| Duplikate (%) | 0,6 | 0,2 |
+| Codezeilen gesamt | 2826 | 3527 |
+| Python-Tests | 21 | 49 |
+| Frontend-Tests | 5 | 10 |
+| Python-Abdeckung Zeilen (%) | 80,4 | 95,8 |
+| Python-Abdeckung Zweige (%) | 62,5 | 88,4 |
+| Frontend-Abdeckung Zeilen (%) | 78,3 | 86,8 |
+| Lasttest Fehlerquote (%) | 0,06 | 0 |
+| Lasttest max. Antwortzeit (ms) | 220,5 | 242,2 [204,8–305,5] |
+| Abhängigkeiten mit Schwachstelle (OSV) | 0 | 0 |
+| Bandit hoch/mittel | 0/0 | 0/0 |
+| ZAP hoch / mittel / niedrig | 0 / 0 / 3 | 0 / 0 / 1 |
+
+**Lesart.** Funktion und Sicherheit bleiben unverändert bei 1,0: Das Verhalten ist gleich geblieben. Alle drei Wartbarkeitsmaße erreichen ihr Ziel, MMo-2-S war vorher nur knapp über 0,95 und enthielt sechs Funktionen über 20; nachher liegt keine Funktion über 16. Der Preis der Struktur: Der Code wuchs von 2.826 auf 3.527 Zeilen (+25 %) und von 13 auf 29 Module – mehr, aber kleinere und einzeln testbare Teile. Die Leistung erfüllt NFA-04 vor und nach dem Umbau vollständig; die Durchsatzwerte der drei Nachher-Läufe streuen von 124 bis 228 Anfragen/s und sind deshalb kein Beleg für eine Verbesserung oder Verschlechterung.
 
 **Gültigkeit.** Die Baseline wurde zweimal gemessen (15.12. und 17.12., gleicher Code): Der Durchsatz unterschied sich um 41 %. Leistungsänderungen werden deshalb nicht einzelnen Maßnahmen zugeschrieben; maßgeblich für NFA-04 ist, dass jede Antwort unter einer Sekunde bleibt. Das Messwerkzeug für SQL-Komplexität wurde um gelöschte Funktionen erweitert (E-016); auf der Baseline ist das Ergebnis byte-gleich. Ein Lauf am 17.12. hat versehentlich die Baseline gemessen (am Commit in `meta.txt` erkannt) und wird als Wiederholungsmessung verwendet.
 

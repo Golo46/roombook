@@ -82,7 +82,7 @@ Jede Maßnahme = eigener Branch `fix/B-<nr>-<kurz>` bzw. `refactor/B-<nr>-<kurz>
 | 8 | B-010 #49 | Tests für Hooks, Commands, parallele Statuswechsel | M | Fabian (QA) + Lucas | gemergt (PR #54–#56) |
 | 9 | B-009 #48 | doppelte Regeln dokumentieren/abgleichen, Gleichlauf-Test | S | Fabian | gemergt (PR #56) |
 | 10 | B-011 #50 | im Bericht einordnen (Betrieb), keine Codeänderung | S | Robin | Textbaustein in `06-abschluss`, Issue nach Teamfreigabe schließen |
-| 11 | – | Nachher-Messung `nachher-1..3` + Vergleich | S | Fabian | läuft (17.12.) |
+| 11 | – | Nachher-Messung `nachher-1..3` + Vergleich | S | Fabian | ✅ 17.12., App-Stand `9edb9f9`, Vergleich in `06-abschluss` |
 
 ## 5. Teststrategie
 

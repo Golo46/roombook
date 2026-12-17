@@ -205,7 +205,8 @@ const rows = [
 table(s, [hdr(['Merkmal', 'Maß', 'Ziel', 'vorher', 'nachher']), ...rows], { y: 1.45, colW: [2.1, 3.6, 2.2, 2.1, 2.1], fontSize: 13 });
 T(s, `Nachher: ${AFTER_LABEL}. Gleicher Messaufbau, gleicher Rechner.`, { x: 0.6, y: 5.0, w: 12.1, h: 0.35, fontSize: 12, color: C.accent5 });
 card(s, 0.6, 5.5, 12.1, 1.2, 'FDF1DC');
-T(s, 'Leistung schwankt: Die Baseline zweimal gemessen ergab 137,5 und 194,1 Anfragen/s (+41 %, gleicher Code). Darum 3 Läufe je Stand (E-015) – entscheidend ist: jede Antwort < 1 s.', { x: 0.9, y: 5.65, w: 11.5, h: 0.95, fontSize: 15 });
+const tp = afterRuns.map((k) => k.nfa04_durchsatz_req_s);
+T(s, `Leistung schwankt: Baseline zweimal gemessen 137,5 und 194,1 Anfragen/s (gleicher Code), Nachher-Läufe ${de(Math.min(...tp))} bis ${de(Math.max(...tp))}. Darum kein Leistungsvergleich – entscheidend ist: jede Antwort < 1 s (E-015).`, { x: 0.9, y: 5.65, w: 11.5, h: 0.95, fontSize: 15 });
 s.addNotes('Robin: Funktion und Sicherheit bleiben bei 1,0 – das ist der Nachweis, dass wir nichts kaputt gemacht haben. Die Wartbarkeitsmaße haben sich verbessert. Leistungswerte vergleichen wir vorsichtig, weil schon die Baseline zwischen zwei Läufen um 41 % schwankt.');
 
 // 11 Reflexion KI-Code ----------------------------------------------------------------------------------------------
