@@ -65,6 +65,8 @@ jobs:
           fi
       - name: Lock-Dateien sind aktuell (B-005)
         run: uv lock --check
+      - name: Codierregeln Python (B-004, Regelsatz wie Messung)
+        run: uvx ruff@0.17.7 check src worker.py
 
   integration:
     if: github.ref != 'refs/heads/main'
@@ -83,7 +85,9 @@ jobs:
         run: |
           pending="$(mktemp -d)"
           mv supabase/migrations/20261203150632_allowance_days_and_history.sql \
-            supabase/migrations/20261203150727_claim_revision_and_organization_status.sql "$pending/"
+            supabase/migrations/20261203150727_claim_revision_and_organization_status.sql \
+            supabase/migrations/20261217120000_claim_operations.sql \
+            supabase/migrations/20261217130000_admin_operations.sql "$pending/"
           trap 'mv "$pending"/*.sql supabase/migrations/' EXIT
           supabase start > "$RUNNER_TEMP/expenseflow-supabase-start.log"
           mv "$pending"/*.sql supabase/migrations/
@@ -93,6 +97,8 @@ jobs:
           supabase db lint --local --schema expenseflow,public --fail-on error
           supabase db advisors --local --level info --fail-on error
           psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/db.sql
+          # B-007 (#46): zwei parallele Genehmigungen -> genau 200 + 409, nie 404
+          bash tests/parallel_transition.sh
       - name: Measure HTTP requests and exercise uploads on desktop and tablet
         env:
           SUPABASE_URL: http://127.0.0.1:54321

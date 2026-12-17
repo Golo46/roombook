@@ -10,3 +10,14 @@ dependencies = [
 
 [dependency-groups]
 dev = ["workers-py", "workers-runtime-sdk", "uvicorn==0.41.0", "httpx==0.28.1"]
+
+# B-004 (#43): derselbe Regelsatz wie in der Messung (messung/config/ruff.toml), damit die CI Verstöße früh meldet.
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "B", "UP", "SIM", "C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
