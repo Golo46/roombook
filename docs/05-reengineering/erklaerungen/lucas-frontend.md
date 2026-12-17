@@ -16,6 +16,7 @@ Drei Komponenten haben vorher **alles gleichzeitig** gemacht: Daten laden, Zusta
 | `claims.tsx: TripForm`, `BerlinTimeField` | 13, 12 | `tripForm.tsx` (Zeitfeld, Mahlzeitentabelle, Formular) |
 | `organization.tsx: Organization` | 34 | `organization.tsx` (Hooks + Zusammensetzen), `adminForms.tsx` (Tabellen und Formulare) |
 | `api.ts: api` | 19 | dieselbe Datei, in fünf kleine Funktionen zerlegt |
+| `api('/claims/' + id + …)` überall in Komponenten | – | `endpoints.ts`: typisierte Funktion je Endpunkt (`claimsApi.transition(claim, …)`), PR #57 |
 
 | Maß | vorher | nachher |
 |---|---|---|
@@ -30,6 +31,7 @@ Drei Komponenten haben vorher **alles gleichzeitig** gemacht: Daten laden, Zusta
 - **Custom Hook** (Logik ohne Darstellung): eine `useXyz()`-Funktion, die `useState`/`useEffect` bündelt. Beispiele: `useClaimRows` (Liste laden), `useWorkspaceRoute` (Adresse und Vor/Zurück), `useAppSession` (Anmeldung und Timeout), `useAdminSave` (Speichern mit Meldung).
 - **Container** (zusammensetzen): ruft Hooks auf und reicht die Ergebnisse an Presentational-Komponenten weiter. Beispiele: `Workspace`, `ClaimDetail`, `Organization`.
 - **Regeln ohne React** (`claimRules.ts`, `workspaceRules.ts`): reine Funktionen, die man direkt mit `node:test` prüfen kann.
+- **Typisierte Endpunkte** (`endpoints.ts`): Komponenten rufen `claimsApi.get(id)` oder `adminApi.saveRate(rate)` statt Pfade als Text zusammenzubauen – das Gegenstück zum Repository im Backend. Ein Test prüft, dass alle 18 Aufrufe dieselben Anfragen schicken wie vorher.
 
 ## So liest du den neuen Code (Reihenfolge)
 
@@ -68,5 +70,6 @@ Drei Komponenten haben vorher **alles gleichzeitig** gemacht: Daten laden, Zusta
 | Warum Hooks und nicht Klassen/Redux? | Die Baseline nutzt Funktionskomponenten. Hooks sind der Standardweg, Logik aus Komponenten herauszulösen, ohne neue Bibliothek. Redux wäre eine Neuentwicklung der Zustandsverwaltung. |
 | Woher wisst ihr, dass die Oberfläche gleich aussieht? | Gleiche HTML-Struktur. Die bestehenden Playwright-Tests der Erstellergruppe und unsere zusätzlichen Tests laufen alle grün, auch auf dem Tablet. |
 | Sind das nicht einfach mehr Dateien? | Ja, 20 statt 7 Module, aber jedes hat eine Aufgabe und höchstens fünf Abhängigkeiten. Wer den Belegdialog ändern will, öffnet `receiptForm.tsx` und muss den Rest nicht verstehen. |
+| Warum gibt es `endpoints.ts`? | Vorher standen Pfade wie `'/claims/' + id + '/transitions?revision=…'` in den Komponenten. Ein Tippfehler fiel erst im Betrieb auf. Jetzt gibt es eine typisierte Funktion je Endpunkt, wie das Repository im Backend. |
 | Warum ist `api.ts` jetzt anders? | `api()` hat Anfrage bauen, Fehler übersetzen und Sitzung pflegen in einer Funktion gemacht (CCN 19). Jetzt ist jeder Schritt eine eigene Funktion. `errorFromResponse` ist exportiert und getestet. |
 | Was würdet ihr als Nächstes tun? | Komponententests mit React Testing Library für die Hooks; im Projektumfang haben wir das über Browser-Tests abgedeckt. |

@@ -17,14 +17,14 @@ Beim Reengineering ist die wichtigste Frage: **Ist das Verhalten gleich gebliebe
              │ Datenbank: db.sql, upgrade.sql,       │  tests/*.sql, tests/parallel_transition.sh
              │ Paralleltest (2 gleichzeitige Sitzungen)
          ┌───┴──────────────────────────────────────┴───┐
-         │ Unit: Python 49 Tests, Frontend 10 Tests       │  tests/test_*.py, tests/frontend.test.mjs
+         │ Unit: Python 49 Tests, Frontend 11 Tests       │  tests/test_*.py, tests/frontend.test.mjs
          └───────────────────────────────────────────────┘
 ```
 
 | Ebene | Neu durch uns | Was es zeigt |
 |---|---|---|
 | Unit Python | `test_gateway.py` (Fehlerübersetzung), `test_commands.py` (Commands ohne DB), `test_routes.py` (alle Routen), `test_rule_sync.py` (Regeln Python = SQL) | Bausteine einzeln korrekt, ohne Datenbank |
-| Unit Frontend | 5 Tests in `frontend.test.mjs` (Fehlermeldungen, Rechte, Einreichsperren, Reisetage, Navigation) | Regeln der Oberfläche ohne Browser |
+| Unit Frontend | 6 Tests in `frontend.test.mjs` (Fehlermeldungen, Rechte, Einreichsperren, Reisetage, Navigation, 18 Endpunkt-Aufrufe) | Regeln der Oberfläche ohne Browser |
 | Datenbank | `parallel_transition.sh` | B-007: 200 + 409 statt 200 + 404 |
 | Browser | `ui-reengineering.spec.ts` (6 Szenarien × 2 Geräte) | Oberfläche verhält sich wie die Baseline |
 | Abnahme | (Messaufbau, Phase 2) | alle 33 AK vorher und nachher erfüllt |
@@ -35,7 +35,7 @@ Beim Reengineering ist die wichtigste Frage: **Ist das Verhalten gleich gebliebe
 |---|---|---|
 | Python-Tests | 21 | 49 |
 | Python-Abdeckung (Zeilen + Zweige, coverage) | 80,4 % / 62,5 % | gesamt 95 % |
-| Frontend-Tests | 5 | 10 (`claimRules.ts`, `workspaceRules.ts` zu 100 %) |
+| Frontend-Tests | 5 | 11 (`claimRules.ts`, `workspaceRules.ts`, `endpoints.ts` geprüft) |
 | Browser-Tests | 20 | 32 |
 | AK | 33/33 | 33/33 |
 
@@ -52,7 +52,7 @@ Die offiziellen Werte kommen aus der Nachher-Messung auf Lucas Mac (gleicher Mes
 
 ## B-004: Codierregeln in der CI (#43)
 
-`pyproject.toml` hat jetzt denselben Ruff-Regelsatz wie unsere Messung; die CI prüft `ruff check src worker.py`. Hinweis für den Bericht: Die GitHub-Workflows der Erstellergruppe laufen nur für deren Branches `develop`/`main`, nicht für unsere PRs nach `reengineering`. Unsere Nachweise kommen deshalb aus der Messung und den lokalen Läufen.
+`pyproject.toml` und `eslint.config.mjs` haben jetzt denselben Regelsatz wie unsere Messung; die CI prüft `ruff check src worker.py` und `npm run lint` (PR #56, #58). Hinweis für den Bericht: Die GitHub-Workflows der Erstellergruppe laufen nur für deren Branches `develop`/`main`, nicht für unsere PRs nach `reengineering`. Unsere Nachweise kommen deshalb aus der Messung und den lokalen Läufen.
 
 ## Tests selbst ausführen
 

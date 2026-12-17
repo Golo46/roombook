@@ -2,6 +2,7 @@
 # Baut die Abgabe-PDFs Phase 2/3 aus den Markdown-Quellen (pandoc -> HTML mit Mermaid -> PDF über Chrome).
 # KI-unterstützt: Claude. Aufruf: MERMAID_JS=/pfad/mermaid.min.js bash docs/abgabe/phase3/build.sh
 set -euo pipefail
+export LC_ALL=C.UTF-8 LANG=C.UTF-8
 HERE="$(cd "$(dirname "$0")" && pwd)"; DOCS="$(cd "$HERE/../.." && pwd)"
 CHROME="${CHROME:-google-chrome}"; MERMAID_JS="${MERMAID_JS:?Pfad zu mermaid.min.js fehlt}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
@@ -43,3 +44,4 @@ build 07_Technische_Dokumentation.pdf "Technische Dokumentation ExpenseFlow" 07-
 build 08_Benutzerdokumentation.pdf "Benutzerdokumentation ExpenseFlow" 07-dokumentation/benutzer.md
 build 09_Projektmanagement.pdf "Projektmanagement-Dokumentation" 00-projektmanagement/projektplan.md 00-projektmanagement/product-backlog.md 00-projektmanagement/entscheidungen.md 00-projektmanagement/abgleich-aufgabenstellung.md ki-nutzung.md
 build 10_Erklaerungen_Reengineering.pdf "Erklärungen zum Reengineering je Person" 05-reengineering/erklaerungen/README.md 05-reengineering/erklaerungen/luca-backend.md 05-reengineering/erklaerungen/lucas-frontend.md 05-reengineering/erklaerungen/fabian-tests.md 05-reengineering/erklaerungen/robin-bericht.md
+build 11_Spickzettel_Praesentation.pdf "Spickzettel Abschlusspräsentation" abgabe/phase3/Spickzettel_Praesentation.md

@@ -17,7 +17,7 @@ flowchart TB
         pages["Container: Workspace, ClaimDetail, Organization"]
         hooks["Hooks: useAppSession, useWorkspaceRoute,<br/>useClaimRows, useClaimLoader, useAdminSave …"]
         views["Darstellung: Sidebar, TripSection, ReceiptsSection,<br/>DecisionAction, AccountTable … · Regeln: claimRules.ts"]
-        client["api.ts · HTTP-Client und Typen"]
+        client["api-Client: endpoints.ts (typisierte Funktion je Endpunkt) + api.ts"]
         pages --> hooks & views
         hooks --> client
     end
@@ -63,8 +63,8 @@ Unverändert bleiben bewusst: REST-API nach außen (OpenAPI-Pfade), Datenmodell/
 | P1 | **Command** | eine Funktion mit 10 Aktionen über Text-Schalter (B-001, B-008) | Python `src/commands.py` (`Command.execute()`: `ListClaims`, `SaveReceipt`, `SaveCenter`, `SaveRate`); SQL je Operation eine Funktion | **umgesetzt** (PR #52–#54): SQL-Anteil CCN ≤ 10 0,792 → 0,944 (lokal), `save_receipt` CCN 11 entfällt; Commands ohne DB getestet |
 | P2 | **Repository** | untypisierte RPC-Schnittstelle (B-008, IA-3) | `src/repositories.py`: `ClaimRepository`, `AdminRepository` | **umgesetzt** (PR #54): Nutzdaten in Tests gegen das alte Format geprüft; OpenAPI byte-gleich; Kopplung 0 Zyklen |
 | P3 | **Chain of Responsibility** | Fehlerübersetzung in einer Methode (B-003) | `src/gateway.py`: `_business_error` → `_constraint_error` → `_storage_error` → Fallback | **umgesetzt**: CCN 31 → ≤ 10, Verhalten nachweislich gleich |
-| P4 | **Container/Presentational + Custom Hooks** | UI-Komponenten mischen Laden, Zustand, Darstellung (B-002) | `frontend/hooks/*.ts`, `frontend/components/*.tsx` | MMo-2-S TS: keine Funktion > 20; Frontend-Tests für Hooks (B-010) |
-| P5 | **State** (optional) | erlaubte Folgeaktionen werden in UI und SQL getrennt hergeleitet | `frontend/claimStatus.ts`: je Status erlaubte Aktionen/Beschriftung | eine Tabelle für die Anzeige, SQL bleibt verbindlich |
+| P4 | **Container/Presentational + Custom Hooks** | UI-Komponenten mischen Laden, Zustand, Darstellung (B-002) | geplant `frontend/hooks/*.ts`, `frontend/components/*.tsx`; **umgesetzt** als fachlich benannte Module (`workspaceHooks.ts`, `claimDetail.tsx`, `adminForms.tsx` …), siehe Abweichungen | **umgesetzt** (PR #55): keine TS-Funktion > 10; Regeln per node:test, Hooks über Browser-Tests abgesichert |
+| P5 | **State** (optional) | erlaubte Folgeaktionen werden in UI und SQL getrennt hergeleitet | `frontend/claimStatus.ts`: je Status erlaubte Aktionen/Beschriftung | **nicht umgesetzt** (optional): `claimRules.ts` bündelt die Regeln bereits an einer Stelle, siehe Abweichungen |
 
 ## 4. Maßnahmenplan (Reihenfolge, Vorschlag)
 
@@ -82,7 +82,7 @@ Jede Maßnahme = eigener Branch `fix/B-<nr>-<kurz>` bzw. `refactor/B-<nr>-<kurz>
 | 8 | B-010 #49 | Tests für Hooks, Commands, parallele Statuswechsel | M | Fabian (QA) + Lucas | gemergt (PR #54–#56) |
 | 9 | B-009 #48 | doppelte Regeln dokumentieren/abgleichen, Gleichlauf-Test | S | Fabian | gemergt (PR #56) |
 | 10 | B-011 #50 | im Bericht einordnen (Betrieb), keine Codeänderung | S | Robin | Textbaustein in `06-abschluss`, Issue nach Teamfreigabe schließen |
-| 11 | – | Nachher-Messung `nachher-1..3` + Vergleich | S | Fabian | ✅ 17.12., App-Stand `9edb9f9`, Vergleich in `06-abschluss` |
+| 11 | – | Nachher-Messung + Vergleich | S | Fabian | ✅ 17.12.: `nachher-1..3` (`9edb9f9`), nach Nachzügen endgültig `abschluss-1..3` (`bbc9d7b`), Vergleich in `06-abschluss` |
 
 ## 5. Teststrategie
 
@@ -120,6 +120,8 @@ Gleicher Messaufbau, gleicher Rechner wie `vorher`. Rohdaten in [`messungen/`](m
 | `zwischen-1` (17.12., 10:05) | `035870a` | Wirkung von #42–#45 |
 | `zwischen-2` (17.12., 11:35) | `8c89d7b` | Freigabe PR #52, #53 (B-001, B-007) |
 | `zwischen-3` (17.12., 14:55) | `6c4c4a7` | Freigabe PR #54–#56 (alle übrigen Maßnahmen); identisch mit `reengineering` nach dem Merge |
+| `nachher-1..3` (17.12., 15:00–15:12) | `9edb9f9` | erste Nachher-Messung |
+| `abschluss-1..3` (17.12., 15:30–15:41) | `bbc9d7b` | Freigabe PR #57–#59, **endgültige Nachher-Messung** |
 
 | Maß | vorher | wiederholung-baseline | zwischen-1 |
 |---|---|---|---|
@@ -133,3 +135,14 @@ Gleicher Messaufbau, gleicher Rechner wie `vorher`. Rohdaten in [`messungen/`](m
 | Durchsatz PTb-5 | 137,5 req/s | 194,1 req/s | 219,6 req/s |
 
 **Lesart Leistung:** Zwischen `vorher` und `wiederholung-baseline` liegt kein Codeunterschied, trotzdem +41 % Durchsatz. Die Leistungsänderung von `zwischen-1` ist deshalb nicht den Fixes zuzuschreiben (Vorschlag E-015: je Stand mindestens drei Läufe).
+
+## 8. Abweichungen vom Konzept (Stand 17.12.2026)
+
+| Geplant | Umgesetzt | Begründung |
+|---|---|---|
+| Ordner `frontend/hooks/`, `frontend/components/` | flache, fachlich benannte Module (`workspaceHooks.ts`, `claimDetail.tsx`, `adminForms.tsx` …) | Die bestehende flache Struktur der Baseline blieb erhalten; Zusammengehöriges liegt beieinander. Das Ziel (Kopplung, Komplexität) ist erreicht. |
+| eigene Unit-Tests für Hooks | Regeln als reine Funktionen (`claimRules.ts`, `workspaceRules.ts`) mit node:test, Hooks über 32 Browser-Tests | Hook-Tests bräuchten eine zusätzliche Testbibliothek (React Testing Library, jsdom). Die Browser-Tests prüfen dasselbe Verhalten im echten Browser. |
+| typisierte Funktion je Endpunkt im Frontend | zunächst nur `api()` zerlegt, **nachgezogen** mit `endpoints.ts` (PR #57) | beim Abgleich mit dem Konzept bemerkt und ergänzt |
+| Ruff **und** ESLint in der CI | Ruff (PR #56), ESLint **nachgezogen** (PR #58) | wie oben |
+| P5 State (optional) | nicht umgesetzt | `claimRules.ts` bündelt die Statusregeln bereits; drei Pflicht-Patterns sind erfüllt |
+| alle Dispatcher zerlegen | `ef_identity` (CCN 16), `ef_reports`, `ef_retention` bleiben | unter dem Grenzwert 20; Anmeldelogik sicherheitskritisch |

@@ -9,8 +9,9 @@ const { applyTheme } = require(process.env.PPTX_SKILL + '/scripts/apply_theme.js
 const ROOT = path.resolve(__dirname, '../../..');
 const load = (dir) => JSON.parse(fs.readFileSync(path.join(ROOT, dir, 'kennzahlen.json'), 'utf8'));
 const before = load('docs/04-bewertungsbericht/messung-vorher');
-const afterDirs = ['nachher-1', 'nachher-2', 'nachher-3'].map((d) => 'docs/05-reengineering/messungen/' + d)
+const runs = (prefix) => [1, 2, 3].map((i) => `docs/05-reengineering/messungen/${prefix}-${i}`)
   .filter((d) => fs.existsSync(path.join(ROOT, d, 'kennzahlen.json')));
+const afterDirs = runs('abschluss').length ? runs('abschluss') : runs('nachher');
 const afterRuns = (afterDirs.length ? afterDirs : ['docs/05-reengineering/messungen/zwischen-3']).map(load);
 const AFTER_LABEL = afterDirs.length ? `nachher (Median aus ${afterDirs.length} Läufen)` : 'zwischen-3 (Stand vor Nachher-Messung)';
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -103,8 +104,8 @@ table(s, [hdr(['Befund', 'Maßnahme', 'Nachweis', 'Pattern']),
   ['#46 B-007 404 statt 409', 'zuständige Person erhält 409', 'PR #52, Paralleltest', '–'],
   ['#40 B-001 SQL-Dispatcher', 'eine Funktion je Operation', 'PR #52, #53', 'Command'],
   ['#47 B-008 Schnittstelle', 'Repositories + Commands', 'PR #54', 'Repository, Command'],
-  ['#41 B-002 React-Komponenten', 'Hooks + Darstellungsbausteine', 'PR #55', 'Container/Hooks'],
-  ['#42 B-003 · #43 B-004', 'Gateway, API-Client, Ruff', '035870a, PR #55, #56', 'Chain of Responsibility'],
+  ['#41 B-002 React-Komponenten', 'Hooks + Darstellung, typisierte Endpunkte', 'PR #55, #57', 'Container/Hooks'],
+  ['#42 B-003 · #43 B-004', 'Gateway, API-Client, Ruff + ESLint', '035870a, PR #55–#58', 'Chain of Responsibility'],
   ['#48 B-009 · #49 B-010', 'Regeln an einer Stelle, Tests', 'PR #54–#56', '–'],
   ['#50 B-011 Cloud-Kaltstarts', 'Betriebsthema, im Bericht', '–', '–']],
 { y: 1.45, colW: [3.4, 3.6, 2.9, 2.2] });
@@ -167,8 +168,8 @@ table(s, [hdr(['Vorher', 'CCN', 'Nachher']),
 stat(s, 8.7, 1.5, 4.0, `${before.komplexitaet_typescript_ccn_max} → ${after.komplexitaet_typescript_ccn_max}`, 'höchste Komplexität einer TypeScript-Funktion');
 stat(s, 8.7, 3.3, 4.0, `${de(before.komplexitaet_typescript_anteil_ok_pct, 1)} → ${de(after.komplexitaet_typescript_anteil_ok_pct, 1)} %`, 'TypeScript-Funktionen mit CCN ≤ 10');
 card(s, 0.6, 4.0, 7.6, 2.6);
-T(s, bullets(['Hooks laden und merken sich Dinge (useClaimRows, useWorkspaceRoute …)', 'Darstellungskomponenten zeichnen nur', 'Container setzen beides zusammen',
-  'Gleiche HTML-Struktur → 32 Browser-Tests grün, neue Tests auch gegen die Baseline grün']), { x: 0.9, y: 4.2, w: 7.1, h: 2.3, fontSize: 15, paraSpaceAfter: 6 });
+T(s, bullets(['Hooks laden und merken sich Dinge (useClaimRows, useWorkspaceRoute …)', 'Darstellungskomponenten zeichnen nur, Container setzen zusammen',
+  'endpoints.ts: typisierte Funktion je API-Endpunkt (wie Repository im Backend)', 'Gleiche HTML-Struktur → 32 Browser-Tests grün, neue auch gegen die Baseline']), { x: 0.9, y: 4.2, w: 7.1, h: 2.3, fontSize: 15, paraSpaceAfter: 6 });
 T(s, `Module: ${before.kopplung_module} → ${after.kopplung_module}, alle mit Fan-out ≤ 5 und ohne Zyklus`, { x: 8.7, y: 5.3, w: 4.0, h: 1.0, fontSize: 15, italic: true, color: C.accent5 });
 s.addNotes('Lucas: Vorher hat eine Komponente Laden, Zustand, Browser-Verlauf und Darstellung gemischt. Jetzt hat jeder Baustein eine Aufgabe. Für die Nutzerinnen hat sich nichts geändert.');
 
