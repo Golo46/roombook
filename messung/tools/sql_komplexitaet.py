@@ -8,6 +8,9 @@ Verfahren (bewusst einfach und deterministisch, damit Vorher/Nachher identisch g
 - Alle *.sql-Dateien des Migrationsordners in Dateinamen-Reihenfolge lesen.
 - Jede `create [or replace] function|procedure` erfassen. Bei mehrfacher Definition zählt die LETZTE
   (= Stand nach allen Migrationen). Schlüssel: Funktionsname ohne Schema + Parameterliste.
+- `drop function|procedure [if exists] name(typen)` entfernt die Funktion wieder (Abgleich über Name und
+  Parametertypen), damit auch gelöschte Funktionen dem Stand nach allen Migrationen entsprechen.
+  (Ergänzt 17.12.2026 für das Reengineering; auf der Baseline ohne Wirkung, da sie kein DROP enthält.)
 - Kommentare und String-Literale entfernen.
 - CC = 1 + Anzahl Entscheidungspunkte: IF, ELSIF, WHEN (CASE und EXCEPTION), WHILE, FOR, FOREACH.
   `END IF`, `IF EXISTS`/`IF NOT EXISTS` in DDL werden nicht gezählt. AND/OR werden nicht gezählt
@@ -26,6 +29,7 @@ src, dst = sys.argv[1], sys.argv[2]
 limit = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 
 HEAD = re.compile(r"create\s+(?:or\s+replace\s+)?(function|procedure)\s+([\w.\"]+)\s*\(", re.I)
+DROP = re.compile(r"drop\s+(?:function|procedure)\s+(?:if\s+exists\s+)?([\w.\"]+)\s*\(([^)]*)\)", re.I)
 DOLLAR = re.compile(r"\$(\w*)\$")
 
 
@@ -61,10 +65,33 @@ def decisions(code: str) -> int:
     return n
 
 
+def arg_types(params: str) -> list:
+    """Parametertypen einer Definition ('p_a text default null, p_b jsonb' -> ['text', 'jsonb'])."""
+    types = []
+    for part in re.split(r",(?![^(]*\))", params):
+        words = re.sub(r"\s+default\s.*$|\s*=.*$", "", part.strip(), flags=re.I).split()
+        if words and words[0].lower() in ("in", "out", "inout", "variadic"):
+            words = words[1:]
+        if words:
+            types.append((words[1] if len(words) > 1 else words[0]).lower())
+    return types
+
+
+def drop(funcs: dict, name: str, types: str) -> None:
+    wanted = [t.strip().lower() for t in types.split(",") if t.strip()]
+    for key in [k for k in funcs if k[0] == name.split(".")[-1].replace('"', "")]:
+        if arg_types(key[1]) == wanted:
+            del funcs[key]
+
+
 funcs = {}
 for path in sorted(glob.glob(os.path.join(src, "**", "*.sql"), recursive=True)):
     text = open(path, encoding="utf-8").read()
+    drops = [(m.start(), m.group(1), m.group(2)) for m in DROP.finditer(text)
+             if "--" not in text[text.rfind("\n", 0, m.start()) + 1:m.start()]]
     for m in HEAD.finditer(text):
+        while drops and drops[0][0] < m.start():
+            drop(funcs, *drops.pop(0)[1:])
         pe = params_end(text, m.end() - 1)
         params = re.sub(r"\s+", " ", text[m.end():pe]).strip()
         d = DOLLAR.search(text, pe)
@@ -85,6 +112,8 @@ for path in sorted(glob.glob(os.path.join(src, "**", "*.sql"), recursive=True)):
             "funktion": name, "parameter": params, "datei": os.path.relpath(path, src),
             "zeile": text.count("\n", 0, m.start()) + 1, "nloc": nloc, "ccn": 1 + decisions(clean),
         }
+    for _, name, types in drops:
+        drop(funcs, name, types)
 
 rows = sorted(funcs.values(), key=lambda r: -r["ccn"])
 total = len(rows)
