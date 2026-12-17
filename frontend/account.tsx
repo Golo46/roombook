@@ -1,6 +1,7 @@
 // Anmeldung und Passwort (aus main.tsx ausgelagert, B-002 #41). Inhalt und Verhalten unverändert.
 import { useState, type FormEvent } from 'react';
-import { api, showError, type Account } from './api';
+import { showError, type Account } from './api';
+import { sessionApi } from './endpoints';
 import { useTrackedForm } from './forms';
 import { attachSession } from './session';
 
@@ -18,7 +19,7 @@ export function LoginPage({ onSession, message }: { onSession: (account: Account
     setError('');
     try {
       const startedAt = Date.now();
-      const account = await api<Account>('/session', 'POST', { email: form.get('email'), password: form.get('password') });
+      const account = await sessionApi.login(form.get('email'), form.get('password'));
       attachSession(startedAt);
       onSession(account);
     } catch (failure) {
@@ -57,9 +58,7 @@ export function PasswordForm({ account, onSession }: { account: Account; onSessi
     setNotice('');
     try {
       if (values.get('password') !== values.get('confirmation')) throw new Error('Die neuen Passwörter stimmen nicht überein.');
-      const updated = await api<Account>('/session/password', 'PUT', {
-        password: values.get('password'), current_password: values.get('current_password'),
-      });
+      const updated = await sessionApi.changePassword(values.get('password'), values.get('current_password'));
       formElement.reset();
       saved();
       setNotice('Das Passwort wurde geändert.');

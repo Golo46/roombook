@@ -3,9 +3,11 @@
 // Verhalten und angezeigte Texte sind unverändert.
 import { useEffect, useState, type FormEvent } from 'react';
 import { datesBetween } from './claimRules';
+import { StatusTag } from './claims';
+import { claimsApi } from './endpoints';
 import { confirmDiscard, focusFirstField, useTrackedForm } from './forms';
 import {
-  api, berlinIso, berlinTimeOptions, berlinWallTime, claimMutation, dateLabel, timeInput,
+  berlinIso, berlinTimeOptions, berlinWallTime, dateLabel, timeInput, timeLabel,
   type Account, type Center, type Claim, type Meal,
 } from './api';
 
@@ -70,12 +72,6 @@ function calendarEndOf(claim: Claim | undefined, end: string, endOffset: string)
   return claim && !endOffset && timeInput(claim.end_at) === end ? berlinWallTime(claim.end_at) : end;
 }
 
-function tripRequest(claim: Claim | undefined) {
-  return claim
-    ? { path: claimMutation('/claims/' + claim.id, claim.revision), method: 'PUT' }
-    : { path: '/claims', method: 'POST' };
-}
-
 function submitLabel(busy: boolean, claim?: Claim) {
   if (busy) return 'Speichert …';
   return claim ? 'Änderungen speichern' : 'Reise anlegen';
@@ -108,8 +104,7 @@ export function TripForm({ claim, centers, user, onSaved, onCancel }: {
         purpose: form.get('purpose'), cost_center: form.get('cost_center'), overnight: form.has('overnight'),
         meals: Object.fromEntries(days.filter((day) => meals[day]).map((day) => [day, meals[day]])),
       };
-      const { path, method } = tripRequest(claim);
-      const updated = await api<Claim>(path, method, content);
+      const updated = await (claim ? claimsApi.update(claim, content) : claimsApi.create(content));
       saved();
       onSaved(updated);
     } catch (failure) {
@@ -146,4 +141,41 @@ export function TripForm({ claim, centers, user, onSaved, onCancel }: {
           saved(); onCancel();
         }}>Abbrechen</button></div>
   </form>;
+}
+
+// Abschnitt „Reisedaten“ der Detailansicht (aus claimDetail.tsx hierher, gehört zum Reiseformular).
+function focusTripButton() {
+  window.requestAnimationFrame(() => document.getElementById('edit-trip')?.focus());
+}
+
+function TripFacts({ claim }: { claim: Claim }) {
+  return <dl className="facts">
+    <div><dt>Person</dt><dd>{claim.employee_name}</dd></div>
+    <div><dt>Kostenstelle</dt><dd>{claim.cost_center}</dd></div>
+    <div><dt>Reisebeginn</dt><dd>{timeLabel(claim.start_at)}</dd></div>
+    <div><dt>Reiseende</dt><dd>{timeLabel(claim.end_at)}</dd></div>
+    <div><dt>Anlass</dt><dd>{claim.purpose}</dd></div>
+    <div><dt>Übernachtung</dt><dd>{claim.overnight ? 'Ja' : 'Nein'}</dd></div>
+  </dl>;
+}
+
+export function TripSection({ claim, centers, user, editable, locked, editing, setEditing, onChange }: {
+  claim: Claim; centers: Center[]; user: Account; editable: boolean; locked: boolean;
+  editing: boolean; setEditing: (editing: boolean) => void; onChange: (claim: Claim) => void;
+}) {
+  const [tripSaved, setTripSaved] = useState(false);
+  return <section className="card">
+    <div className="card-head"><h2>Reisedaten</h2><StatusTag status={claim.status} /></div>
+    {tripSaved && <p className="notice" role="status">Änderungen erfolgreich gespeichert.</p>}
+    {editing ? <TripForm claim={claim} centers={centers} user={user} onCancel={() => {
+      setEditing(false);
+      focusTripButton();
+    }}
+      onSaved={(updated) => {
+        onChange(updated); setEditing(false); setTripSaved(true);
+        focusTripButton();
+      }} /> :
+      <><TripFacts claim={claim} />{editable && <button id="edit-trip" className="secondary" disabled={locked}
+        onClick={() => { setTripSaved(false); setEditing(true); }}>Reisedaten bearbeiten</button>}</>}
+  </section>;
 }

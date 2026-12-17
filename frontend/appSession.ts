@@ -2,7 +2,8 @@
 // Ablauf unverändert: beim Laden Sitzung wiederherstellen, 30 Minuten Inaktivität überwachen (auch über Tabs hinweg),
 // bei Ablauf abmelden. Die drei Teile sind jetzt eigene Funktionen statt eines großen Effekts.
 import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError, sessionExpired, showError, type Account } from './api';
+import { ApiError, sessionExpired, showError, type Account } from './api';
+import { sessionApi } from './endpoints';
 import {
   attachSession, attachedSession, detachSession, idleMilliseconds, readSessionDeadline, sessionActivity, sessionStorageKey,
 } from './session';
@@ -29,7 +30,7 @@ function useRestoreSession({ setAccount, setMessage, setLoading }: Setters) {
         return;
       }
       const startedAt = Date.now();
-      void api<Account>('/session').then(user => {
+      void sessionApi.current().then(user => {
         if (alive && attachSession(startedAt, previous)) setAccount(user);
       }).catch((error: unknown) => {
         if (alive && !(error instanceof ApiError && error.status === 401)) setMessage(showError(error));
@@ -83,7 +84,7 @@ function useIdleTimeout(account: Account | null, endSession: (notice: string, in
       if (!event.isTrusted || activityPending || current.expiresAt - Date.now() > idleMilliseconds - 60_000) return;
       activityPending = true;
       // This call is driven by real input. Waking or showing a tab only checks the local deadline.
-      void api<Account>('/session').catch(() => undefined).finally(() => { activityPending = false; });
+      void sessionApi.current().catch(() => undefined).finally(() => { activityPending = false; });
     }
 
     function fromOtherTab(event: StorageEvent) {

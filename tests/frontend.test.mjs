@@ -107,3 +107,55 @@ test('Navigation und Seitentitel je Rolle und Route', () => {
   assert.deepEqual(routeInfo({ page: 'inbox', id: 'x' }), { page: 'inbox', claimId: 'x', creating: false, isList: true, inbox: true });
   assert.equal(routeInfo(null).isList, false);
 });
+
+// Reengineering B-003 (#42), KI-unterstützt: Claude: typisierte Endpunkte senden dieselben Anfragen wie zuvor.
+import { adminApi, claimsApi, reportsApi, sessionApi } from '../frontend/endpoints.ts';
+
+test('Typisierte Endpunkte: gleiche Pfade, Methoden und Nutzdaten wie die früheren api()-Aufrufe', async () => {
+  const sent = [];
+  globalThis.localStorage ??= { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  globalThis.window ??= { dispatchEvent: () => true };
+  globalThis.fetch = async (url, init) => {
+    sent.push([url, init.method, init.body instanceof FormData ? 'FormData' : init.body ?? null]);
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+  const claim = { id: 'c1', revision: 3 };
+  await sessionApi.current();
+  await sessionApi.login('a@example.test', 'geheim');
+  await sessionApi.changePassword('neu', 'alt');
+  await claimsApi.list(new URLSearchParams({ inbox: 'true', limit: '25', offset: '0' }));
+  await claimsApi.get('c1');
+  await claimsApi.create({ destination: 'Rom' });
+  await claimsApi.update(claim, { destination: 'Rom' });
+  await claimsApi.transition(claim, { status: 'rejected', reason: 'x' });
+  await claimsApi.saveReceipt(claim, undefined, new FormData());
+  await claimsApi.saveReceipt(claim, 'r1', new FormData());
+  await claimsApi.deleteReceipt(claim, 'r1');
+  await adminApi.saveCenter(false, 'A/1', { code: 'A/1', name: 'X', active: true });
+  await adminApi.saveAccount(undefined, { name: 'N' });
+  await adminApi.saveAccount('u1', { name: 'N' });
+  await adminApi.saveRetention(8);
+  await adminApi.saveRate({ valid_from: '2026-01-01', partial_cents: 1400, full_cents: 2800 });
+  await reportsApi.costs('since=2026-01-01&until=2026-12-31');
+  await reportsApi.createExport('e1');
+  assert.deepEqual(sent, [
+    ['/api/session', 'GET', null],
+    ['/api/session', 'POST', '{"email":"a@example.test","password":"geheim"}'],
+    ['/api/session/password', 'PUT', '{"password":"neu","current_password":"alt"}'],
+    ['/api/claims?inbox=true&limit=25&offset=0', 'GET', null],
+    ['/api/claims/c1', 'GET', null],
+    ['/api/claims', 'POST', '{"destination":"Rom"}'],
+    ['/api/claims/c1?revision=3', 'PUT', '{"destination":"Rom"}'],
+    ['/api/claims/c1/transitions?revision=3', 'POST', '{"status":"rejected","reason":"x"}'],
+    ['/api/claims/c1/receipts?revision=3', 'POST', 'FormData'],
+    ['/api/claims/c1/receipts/r1?revision=3', 'PUT', 'FormData'],
+    ['/api/claims/c1/receipts/r1?revision=3', 'DELETE', null],
+    ['/api/cost-centers/A%2F1', 'PUT', '{"code":"A/1","name":"X","active":true}'],
+    ['/api/accounts', 'POST', '{"name":"N"}'],
+    ['/api/accounts/u1', 'PUT', '{"name":"N"}'],
+    ['/api/retention', 'PUT', '{"years":8}'],
+    ['/api/allowance-rates/2026-01-01', 'PUT', '{"valid_from":"2026-01-01","partial_cents":1400,"full_cents":2800}'],
+    ['/api/reports/costs?since=2026-01-01&until=2026-12-31', 'GET', null],
+    ['/api/reports/exports', 'POST', '{"id":"e1"}'],
+  ]);
+});
