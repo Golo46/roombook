@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from .domain import MAX_RECEIPT_BYTES, receipt_type
 from .models import Center, Rate, Receipt, human_validation
 from .repositories import AdminRepository, ClaimRepository
+from .rules import FILENAME_MAX
 
 
 class Command(ABC):
@@ -89,8 +90,8 @@ class SaveReceipt(Command):
 def _safe_filename(name: str | None) -> str:
     basename = (name or "").replace("\\", "/").rsplit("/", 1)[-1]
     filename = "".join(char for char in basename if char.isprintable())
-    if not filename or len(filename) > 160:
-        raise HTTPException(422, "Der Dateiname muss zwischen 1 und 160 Zeichen lang sein.")
+    if not filename or len(filename) > FILENAME_MAX:
+        raise HTTPException(422, f"Der Dateiname muss zwischen 1 und {FILENAME_MAX} Zeichen lang sein.")
     return filename
 
 

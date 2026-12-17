@@ -6,6 +6,8 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from .rules import PASSWORD_MAX_BYTES
+
 MAX_RECEIPT_BYTES = 5_000_000
 BERLIN = ZoneInfo("Europe/Berlin")
 EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
@@ -23,7 +25,7 @@ STATUS_LABELS = {
 
 
 def password_size(password: str, minimum: int = 1) -> str:
-    if len(password) < minimum or len(password.encode("utf-8")) > 72 or "\x00" in password:
+    if len(password) < minimum or len(password.encode("utf-8")) > PASSWORD_MAX_BYTES or "\x00" in password:
         raise ValueError(f"Das Passwort braucht mindestens {minimum} Zeichen und maximal 72 UTF-8-Bytes.")
     return password
 
