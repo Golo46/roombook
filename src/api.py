@@ -3,24 +3,25 @@ from datetime import date
 from secrets import token_urlsafe
 from typing import Annotated
 from urllib.parse import quote
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse, Response
-from pydantic import ValidationError
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .domain import MAX_RECEIPT_BYTES, STATUS_LABELS, make_csv, money, receipt_type, spreadsheet_text
+from .commands import ListClaims, SaveCenter, SaveRate, SaveReceipt
+from .domain import MAX_RECEIPT_BYTES, STATUS_LABELS, make_csv, money, spreadsheet_text
 from .gateway import GatewayError, Settings, Supabase
 from .models import (
     Account, AccountResponse, AdminAccountResponse, Center, ClaimResponse, ClaimStatus, ClaimSummary, CostTotal,
     ErrorResponse, ExportRequest,
-    FinanceBatch, Login, NewAccount, PasswordChange, Rate, Receipt, Retention, RetentionResponse, Transition,
-    Trip, ValidationResponse,
+    FinanceBatch, Login, NewAccount, PasswordChange, Rate, Retention, RetentionResponse, Transition,
+    Trip, ValidationResponse, human_validation,
 )
+from .repositories import AdminRepository, ClaimRepository
 
 app = FastAPI(
     title="ExpenseFlow REST-API",
@@ -102,33 +103,16 @@ async def action(request, area, rpc_action, /, **payload):
     return await gateway(request).rpc(area, rpc_action, token(request), **payload)
 
 
+def claim_repository(request: Request) -> ClaimRepository:
+    return ClaimRepository(gateway(request), lambda: token(request))
+
+
+def admin_repository(request: Request) -> AdminRepository:
+    return AdminRepository(gateway(request), lambda: token(request))
+
+
 def json_data(model):
     return model.model_dump(mode="json")
-
-
-def human_validation(errors):
-    messages = {
-        "missing": "Pflichtangabe fehlt.",
-        "extra_forbidden": "Dieses Feld ist nicht vorgesehen.",
-        "string_too_short": "Die Eingabe ist zu kurz.",
-        "string_too_long": "Die Eingabe ist zu lang.",
-        "literal_error": "Wähle einen der angebotenen Werte.",
-        "string_pattern_mismatch": "Die Eingabe hat ein ungültiges Format.",
-        "json_invalid": "Die Anfrage enthält ungültige JSON-Daten.",
-        "bool_type": "Wähle Ja oder Nein.",
-        "int_type": "Gib eine ganze Zahl ein.",
-        "date_from_datetime_parsing": "Gib ein gültiges Datum ein.",
-        "datetime_from_date_parsing": "Gib ein gültiges Datum mit Uhrzeit ein.",
-        "uuid_parsing": "Die Kennung ist ungültig.",
-    }
-    return [
-        {
-            "field": ".".join(str(segment) for segment in error["loc"] if segment not in {"body", "query", "path"}),
-            "message": (str(error.get("ctx", {}).get("error")) if error["type"] == "value_error"
-                        else messages.get(error["type"], "Die Eingabe hat einen ungültigen Wert.")),
-        }
-        for error in errors
-    ]
 
 
 @app.exception_handler(RequestValidationError)
@@ -228,83 +212,47 @@ async def claims(request: Request, inbox: bool = False, limit: Annotated[int, Qu
                  offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
                  search: Annotated[str, Query(max_length=200)] = "", status: ClaimStatus | None = None,
                  since: date | None = None, until: date | None = None):
-    if since is not None and until is not None and since > until:
-        raise HTTPException(422, "Das Enddatum muss am oder nach dem Startdatum liegen.")
-    return await action(request, "claims", "list", inbox=inbox, limit=limit, offset=offset,
-                        search=search, status_filter=status, since=since.isoformat() if since else None,
-                        until=until.isoformat() if until else None)
+    return await ListClaims(claim_repository(request), inbox, limit, offset, search, status, since, until).execute()
 
 
 @app.post("/api/claims", status_code=201, response_model=ClaimResponse)
 async def new_claim(body: Trip, request: Request):
-    return await action(request, "claims", "create", **json_data(body))
+    return await claim_repository(request).create(body)
 
 
 @app.get("/api/claims/{claim_id}", response_model=ClaimResponse)
 async def claim_detail(claim_id: UUID, request: Request):
-    return await action(request, "claims", "detail", id=str(claim_id))
+    return await claim_repository(request).detail(claim_id)
 
 
 @app.put("/api/claims/{claim_id}", response_model=ClaimResponse)
 async def edit_claim(claim_id: UUID, body: Trip, request: Request, revision: Revision = None):
-    return await action(request, "claims", "edit", id=str(claim_id), revision=revision, **json_data(body))
+    return await claim_repository(request).edit(claim_id, revision, body)
 
 
 @app.post("/api/claims/{claim_id}/transitions", response_model=ClaimResponse)
 async def transition(claim_id: UUID, body: Transition, request: Request, revision: Revision = None):
-    return await action(request, "claims", "transition", id=str(claim_id), revision=revision, **json_data(body))
-
-
-def read_receipt_metadata(metadata: str):
-    try:
-        return json_data(Receipt.model_validate_json(metadata))
-    except ValidationError as error:
-        details = human_validation(error.errors())
-        raise HTTPException(422, {"detail": "Die Belegangaben sind ungültig.", "fields": details}) from error
-
-
-async def save_receipt(claim_id, request, metadata, upload, receipt_id=None, revision=None):
-    payload = read_receipt_metadata(metadata)
-    payload["id"] = str(claim_id)
-    payload["revision"] = revision
-    if receipt_id:
-        payload["receipt_id"] = str(receipt_id)
-    if upload is not None:
-        basename = (upload.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
-        filename = "".join(char for char in basename if char.isprintable())
-        if not filename or len(filename) > 160:
-            raise HTTPException(422, "Der Dateiname muss zwischen 1 und 160 Zeichen lang sein.")
-        try:
-            body = await upload.read(MAX_RECEIPT_BYTES + 1)
-            media_type = receipt_type(body, filename)
-        except ValueError as error:
-            raise HTTPException(422, str(error)) from error
-        finally:
-            await upload.close()
-        object_path = f"{claim_id}/{uuid4()}"
-        await action(request, "claims", "reserve_file", id=str(claim_id), object_path=object_path, revision=revision)
-        await gateway(request).upload(object_path, body, media_type)
-        payload.update(object_path=object_path, filename=filename, media_type=media_type)
-    return await action(request, "claims", "edit_receipt" if receipt_id else "add_receipt", **payload)
+    return await claim_repository(request).transition(claim_id, revision, body)
 
 
 @app.post("/api/claims/{claim_id}/receipts", status_code=201, response_model=ClaimResponse)
 async def add_receipt(claim_id: UUID, request: Request, metadata: Annotated[str, Form(max_length=4096)],
                       file: Annotated[UploadFile, File()], revision: Revision = None):
-    return await save_receipt(claim_id, request, metadata, file, revision=revision)
+    return await SaveReceipt(claim_repository(request), gateway(request), claim_id, metadata, file,
+                             revision=revision).execute()
 
 
 @app.put("/api/claims/{claim_id}/receipts/{receipt_id}", response_model=ClaimResponse)
 async def edit_receipt(claim_id: UUID, receipt_id: UUID, request: Request,
                        metadata: Annotated[str, Form(max_length=4096)],
                        file: Annotated[UploadFile | None, File()] = None, revision: Revision = None):
-    return await save_receipt(claim_id, request, metadata, file, receipt_id, revision)
+    return await SaveReceipt(claim_repository(request), gateway(request), claim_id, metadata, file,
+                             receipt_id, revision).execute()
 
 
 @app.delete("/api/claims/{claim_id}/receipts/{receipt_id}", response_model=ClaimResponse)
 async def remove_receipt(claim_id: UUID, receipt_id: UUID, request: Request, revision: Revision = None):
-    return await action(request, "claims", "delete_receipt", id=str(claim_id), receipt_id=str(receipt_id),
-                        revision=revision)
+    return await claim_repository(request).delete_receipt(claim_id, receipt_id, revision)
 
 
 def attachment(content, name, media_type):
@@ -320,69 +268,65 @@ def attachment(content, name, media_type):
     }},
 })
 async def receipt_file(claim_id: UUID, receipt_id: UUID, request: Request):
-    metadata = await action(request, "claims", "download", id=str(claim_id), receipt_id=str(receipt_id))
+    metadata = await claim_repository(request).receipt_metadata(claim_id, receipt_id)
     content = await gateway(request).download(metadata["object_path"])
     return attachment(content, metadata["filename"], metadata["media_type"])
 
 
 @app.get("/api/cost-centers", response_model=list[Center])
 async def centers(request: Request):
-    return await action(request, "admin", "centers")
+    return await admin_repository(request).centers()
 
 
 @app.post("/api/cost-centers", status_code=201, response_model=Center)
 async def create_center(body: Center, request: Request):
-    await action(request, "admin", "create_center", **json_data(body))
+    await admin_repository(request).create_center(body)
     return body
 
 
 @app.put("/api/cost-centers/{code}")
 async def save_center(code: str, body: Center, request: Request):
-    if code != body.code:
-        raise HTTPException(422, "Die Kostenstellennummer passt nicht zur Anfrage.")
-    return await action(request, "admin", "save_center", **json_data(body))
+    return await SaveCenter(admin_repository(request), code, body).execute()
 
 
 @app.get("/api/accounts", response_model=list[AdminAccountResponse])
 async def accounts(request: Request):
-    return await action(request, "admin", "accounts")
+    return await admin_repository(request).accounts()
 
 
 @app.post("/api/accounts", status_code=201, response_model=AccountResponse)
 async def create_account(body: NewAccount, request: Request):
-    return await action(request, "admin", "create_account", **json_data(body))
+    return await admin_repository(request).create_account(body)
 
 
 @app.put("/api/accounts/{account_id}", response_model=AccountResponse)
 async def edit_account(account_id: UUID, body: Account, request: Request):
-    return await action(request, "admin", "edit_account", id=str(account_id), **json_data(body))
+    return await admin_repository(request).edit_account(account_id, body)
 
 
 @app.delete("/api/accounts/{account_id}")
 async def delete_account(account_id: UUID, request: Request):
-    return await action(request, "admin", "delete_account", id=str(account_id))
+    return await admin_repository(request).delete_account(account_id)
 
 
 @app.get("/api/allowance-rates", response_model=list[Rate])
 async def rates(request: Request):
-    return await action(request, "admin", "rates")
+    return await admin_repository(request).rates()
 
 
 @app.put("/api/allowance-rates/{valid_from}", response_model=list[Rate])
 async def save_rate(valid_from: date, body: Rate, request: Request):
-    if valid_from != body.valid_from:
-        raise HTTPException(422, "Das Gültigkeitsdatum passt nicht zur Anfrage.")
-    return await action(request, "admin", "add_rate", **json_data(body))
+    return await SaveRate(admin_repository(request), valid_from, body).execute()
 
 
 @app.get("/api/retention", response_model=RetentionResponse)
 async def retention(request: Request):
-    return await action(request, "admin", "retention")
+    return await admin_repository(request).retention()
 
 
 @app.put("/api/retention", response_model=RetentionResponse)
 async def update_retention(body: Retention, request: Request):
-    return await action(request, "admin", "retention", **json_data(body))
+    return await admin_repository(request).retention(body)
 
 
 @app.get("/api/reports/costs", response_model=list[CostTotal], responses={200: {"content": {"text/csv": {}}}})
