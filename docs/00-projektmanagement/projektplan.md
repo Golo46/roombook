@@ -17,12 +17,13 @@ Anpassungen für ein Studienprojekt:
 | Person | Projektrolle | Scrum-Zuordnung |
 |---|---|---|
 | Robin Burkert | Teamsprecher, Doku | Scrum Master (moderiert, Protokolle, Kontakt Dozent) |
-| Ramona Sommerfeld | Doku | Development Team (Doku-Schwerpunkt) |
 | Luca Bader | Development | Development Team |
 | Lucas Ringer | Development | Development Team |
 | Fabian Groß | Finisher | **Product Owner** (E-006) – pflegt/priorisiert Backlog, nimmt Akzeptanzkriterien ab, prüft Lieferobjekte vor Abgabe |
 
 Verantwortungsbereiche (muss jede Person in der Abschlusspräsentation erklären können) siehe README.
+
+**Änderung 15.12.2026 (E-013):** Ramona Sommerfeld ist ausgeschieden. Bewertungsrahmen/-bericht (Text) → Robin, technische Doku + Benutzerdoku → Fabian. Gruppe jetzt 4 Personen.
 
 ## 2. Sprints
 
@@ -54,9 +55,9 @@ Verantwortungsbereiche (muss jede Person in der Abschlusspräsentation erklären
 
 ### Sprint 2 – Bewertung (15.12.2026 – 10.01.2027)
 **Ziel:** Bewertungsrahmen fertig, fremde Baseline vollständig vermessen.
-- [ ] Fremde Baseline (**ExpenseFlow**, E-007) importieren → Branch `baseline`, Tag `v0-baseline-extern`
+- [ ] Fremde Baseline (**ExpenseFlow**, E-007) importieren → Branch `baseline`, Tag `v0-baseline-extern` (Checkliste: [uebergabe-expenseflow.md](uebergabe-expenseflow.md))
 - [ ] Messaufbau-Adapter für ExpenseFlow bauen (Testdaten 300 Benutzer / 10.000 Abrechnungen, Lasttest für Übersichten + Statuswechsel)
-- [ ] Abnahme-Testfälle aus ExpenseFlow-Spezifikation (Abschnitt 4) ableiten
+- [x] Abnahme-Testfälle aus ExpenseFlow-Spezifikation (Abschnitt 4) ableiten – Entwurf 15.12., [abnahme-testfaelle.md](../04-bewertungsbericht/abnahme-testfaelle.md), Abnahme durch PO offen
 - [ ] Bewertungsrahmen: Normen darstellen (Merkmal → Teilmerkmal → Qualitätsmaß), Auswahl begründen
 - [ ] ≥ 4 Merkmale: **funktionale Eignung, Wartbarkeit, Sicherheit** + 1 eigenes (Vorschlag: **Leistungseffizienz** – direkt über NFA-04 messbar)
 - [ ] ≥ 2 Maße je Merkmal aus ISO 25023, operationalisiert; ≥ 50 % werkzeuggestützt

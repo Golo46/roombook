@@ -51,11 +51,12 @@ docs/
 
 | Name | Rolle | Verantwortungsbereich |
 |---|---|---|
-| Robin Burkert | Teamsprecher (Scrum Master), Doku | Kommunikation Dozent, Meetings, PM-Dokumentation, Präsentation |
-| Ramona Sommerfeld | Doku | Bewertungsrahmen/-bericht (Text), technische Doku + Benutzerdoku |
+| Robin Burkert | Teamsprecher (Scrum Master), Doku | Kommunikation Dozent, Meetings, PM-Dokumentation, Präsentation, **Bewertungsrahmen/-bericht (Text)** (seit 15.12.2026) |
 | Luca Bader | Development | Auth, Benutzer, Datenschutz, Security, Infrastruktur (US-01, US-07, US-09, NFA-02) |
 | Lucas Ringer | Development | Räume, Suche, Buchung, Belegung, Auswertung (US-02 – US-06, US-08, NFA-04) |
-| Fabian Groß | Finisher (QA), Product Owner | Abnahme Akzeptanzkriterien, Tests, Messaufbau, Endkontrolle aller Lieferobjekte |
+| Fabian Groß | Finisher (QA), Product Owner | Abnahme Akzeptanzkriterien, Tests, Messaufbau, Endkontrolle aller Lieferobjekte, **technische Doku + Benutzerdoku** (seit 15.12.2026) |
+
+Ramona Sommerfeld ist am 15.12.2026 aus der Gruppe ausgeschieden (E-013); ihre Doku-Aufgaben haben Robin und Fabian übernommen. An Phase 0/1 hat sie mitgewirkt.
 
 KI-Werkzeug: **Claude Code** (Abstimmung mit Dozent: offen). Entscheidungen: [Entscheidungslog](docs/00-projektmanagement/entscheidungen.md)
 

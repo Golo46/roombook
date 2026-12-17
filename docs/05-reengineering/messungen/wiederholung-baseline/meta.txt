@@ -1,0 +1,12 @@
+label=zwischen-1
+datum=2026-12-17T09:45:32+0100
+app_dir=/Users/lbader/Downloads/bergabe_-_ExpenseFlow/ExpenseFlow-Uebergabe
+app_commit=325e1a173164c91cf23a69ed6092f58e46d06801
+messung_commit=nicht-versioniert
+messung_sha256=7d1b86a7ca1620c4
+adapter=expenseflow
+java=java version "26.0.1" 2026-04-21
+maven=Apache Maven 3.9.12 (848fbb4bf2d427b72bdb2471c22fced7ebd9a7a1)
+app_kopie=git-archive HEAD
+uv.lock=adapter
+package-lock.json=adapter
