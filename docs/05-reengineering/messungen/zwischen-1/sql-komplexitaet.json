@@ -1,0 +1,202 @@
+{
+  "funktionen": 24,
+  "nloc": 623,
+  "ccn_mittel": 5.62,
+  "ccn_max": 37,
+  "anteil_ccn_ok_pct": 79.2,
+  "schwellwert": 10,
+  "details": [
+    {
+      "funktion": "public.ef_claims",
+      "parameter": "p_action text, p_token text default null, p_data jsonb default '{}'",
+      "datei": "20261203150727_claim_revision_and_organization_status.sql",
+      "zeile": 32,
+      "nloc": 167,
+      "ccn": 37
+    },
+    {
+      "funktion": "public.ef_admin",
+      "parameter": "p_action text, p_token text default null, p_data jsonb default '{}'",
+      "datei": "20261203150727_claim_revision_and_organization_status.sql",
+      "zeile": 206,
+      "nloc": 106,
+      "ccn": 26
+    },
+    {
+      "funktion": "public.ef_identity",
+      "parameter": "p_action text, p_token text default null, p_data jsonb default '{}'",
+      "datei": "20261130145908_identity.sql",
+      "zeile": 126,
+      "nloc": 71,
+      "ccn": 16
+    },
+    {
+      "funktion": "expenseflow.allowances",
+      "parameter": "p_claim claims",
+      "datei": "20261203150632_allowance_days_and_history.sql",
+      "zeile": 3,
+      "nloc": 47,
+      "ccn": 11
+    },
+    {
+      "funktion": "public.ef_reports",
+      "parameter": "p_action text, p_token text default null, p_data jsonb default '{}'",
+      "datei": "20261130150332_reports.sql",
+      "zeile": 20,
+      "nloc": 88,
+      "ccn": 11
+    },
+    {
+      "funktion": "public.ef_retention",
+      "parameter": "p_action text, p_data jsonb default '{}'",
+      "datei": "20261130150332_reports.sql",
+      "zeile": 112,
+      "nloc": 32,
+      "ccn": 4
+    },
+    {
+      "funktion": "check_organization",
+      "parameter": "",
+      "datei": "20261130145908_identity.sql",
+      "zeile": 106,
+      "nloc": 17,
+      "ccn": 3
+    },
+    {
+      "funktion": "assert_receipt_date",
+      "parameter": "p_claim claims, p_date date, p_ticket boolean",
+      "datei": "20261130150246_claims.sql",
+      "zeile": 82,
+      "nloc": 8,
+      "ccn": 3
+    },
+    {
+      "funktion": "assert_editable",
+      "parameter": "p_actor accounts, p_claim claims",
+      "datei": "20261130150246_claims.sql",
+      "zeile": 164,
+      "nloc": 8,
+      "ccn": 3
+    },
+    {
+      "funktion": "defer_file_deletion",
+      "parameter": "",
+      "datei": "20261130150246_claims.sql",
+      "zeile": 194,
+      "nloc": 9,
+      "ccn": 3
+    },
+    {
+      "funktion": "hash_password",
+      "parameter": "p_password text",
+      "datei": "20261130145908_identity.sql",
+      "zeile": 59,
+      "nloc": 6,
+      "ccn": 2
+    },
+    {
+      "funktion": "actor",
+      "parameter": "p_token text, p_allow_initial boolean default false",
+      "datei": "20261130145908_identity.sql",
+      "zeile": 68,
+      "nloc": 16,
+      "ccn": 2
+    },
+    {
+      "funktion": "check_role",
+      "parameter": "p_actor accounts, p_role account_role",
+      "datei": "20261130145908_identity.sql",
+      "zeile": 98,
+      "nloc": 5,
+      "ccn": 2
+    },
+    {
+      "funktion": "may_approve",
+      "parameter": "p_actor accounts, p_claim claims",
+      "datei": "20261130150246_claims.sql",
+      "zeile": 150,
+      "nloc": 3,
+      "ccn": 2
+    },
+    {
+      "funktion": "fail",
+      "parameter": "code int, explanation text",
+      "datei": "20261130145908_identity.sql",
+      "zeile": 53,
+      "nloc": 3,
+      "ccn": 1
+    },
+    {
+      "funktion": "account_json",
+      "parameter": "p_account accounts",
+      "datei": "20261130145908_identity.sql",
+      "zeile": 87,
+      "nloc": 1,
+      "ccn": 1
+    },
+    {
+      "funktion": "password_state",
+      "parameter": "p_account accounts",
+      "datei": "20261130145908_identity.sql",
+      "zeile": 92,
+      "nloc": 2,
+      "ccn": 1
+    },
+    {
+      "funktion": "berlin_date",
+      "parameter": "p_time timestamptz",
+      "datei": "20261130150246_claims.sql",
+      "zeile": 77,
+      "nloc": 1,
+      "ccn": 1
+    },
+    {
+      "funktion": "current_approver",
+      "parameter": "p_employee uuid",
+      "datei": "20261130150246_claims.sql",
+      "zeile": 138,
+      "nloc": 8,
+      "ccn": 1
+    },
+    {
+      "funktion": "may_read",
+      "parameter": "p_actor accounts, p_claim claims",
+      "datei": "20261130150246_claims.sql",
+      "zeile": 157,
+      "nloc": 3,
+      "ccn": 1
+    },
+    {
+      "funktion": "receipt_json",
+      "parameter": "p_receipt receipts",
+      "datei": "20261130150246_claims.sql",
+      "zeile": 175,
+      "nloc": 1,
+      "ccn": 1
+    },
+    {
+      "funktion": "expenseflow.claim_json",
+      "parameter": "p_claim claims",
+      "datei": "20261203150727_claim_revision_and_organization_status.sql",
+      "zeile": 15,
+      "nloc": 13,
+      "ccn": 1
+    },
+    {
+      "funktion": "expenseflow.capture_claim_history_actor",
+      "parameter": "",
+      "datei": "20261203150632_allowance_days_and_history.sql",
+      "zeile": 59,
+      "nloc": 4,
+      "ccn": 1
+    },
+    {
+      "funktion": "expenseflow.bump_claim_revision",
+      "parameter": "",
+      "datei": "20261203150727_claim_revision_and_organization_status.sql",
+      "zeile": 5,
+      "nloc": 4,
+      "ccn": 1
+    }
+  ]
+}

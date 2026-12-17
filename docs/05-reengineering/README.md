@@ -1,6 +1,6 @@
 # Reengineeringkonzept ExpenseFlow (Phase 3)
 
-> **Status:** Entwurf 15.12.2026, KI-unterstützt (Claude). Vor der Umsetzung im Team beschließen (E-014). Grundlage: [Bewertungsbericht](../04-bewertungsbericht/README.md), [Ist-Architektur](../04-bewertungsbericht/ist-architektur.md), Befunde #40 – #50.
+> **Status:** Entwurf 15.12.2026, Stand 17.12.2026, KI-unterstützt (Claude). Umsetzung läuft (E-017), **Teambeschluss E-014 nachholen**. Grundlage: [Bewertungsbericht](../04-bewertungsbericht/README.md), [Ist-Architektur](../04-bewertungsbericht/ist-architektur.md), Befunde #40 – #50.
 > Regeln aus der Aufgabenstellung: **keine Neuentwicklung von Grund auf**, **alle Sicherheitsmängel beheben**, jede Maßnahme ist über einen PR auf einen Befund zurückführbar, Wirkung wird mit demselben Messaufbau nachgewiesen.
 
 ## 1. Ziel in einem Satz
@@ -24,14 +24,14 @@ flowchart TB
 
     subgraph API["FastAPI (src/)"]
         routes["api.py · Routen (unverändert nach außen)"]
-        cmds["commands/ · je Anwendungsfall ein Command<br/>SubmitClaim, DecideClaim, ReleaseClaim, AddReceipt …"]
-        repo["repositories/ · ClaimRepository, AdminRepository,<br/>IdentityRepository (typisierte RPC-Aufrufe)"]
+        cmds["commands.py · Commands für Anwendungsfälle mit eigener Logik<br/>ListClaims, SaveReceipt, SaveCenter, SaveRate"]
+        repo["repositories.py · ClaimRepository, AdminRepository<br/>(typisierte Methode je SQL-Operation)"]
         gw["gateway.py · Transport + Fehlerübersetzung<br/>(Chain of Responsibility)"]
         routes --> cmds --> repo --> gw
     end
 
     subgraph DB["Supabase / PostgreSQL"]
-        ops["je Operation eine Funktion:<br/>ef_claim_list, ef_claim_create, ef_claim_transition,<br/>ef_receipt_add, ef_account_create, ef_rate_save …"]
+        ops["je Operation eine Funktion:<br/>ef_claim_list, ef_claim_create, ef_claim_transition,<br/>ef_claim_add_receipt, ef_admin_create_account, ef_admin_add_rate …"]
         shared["gemeinsame Regeln (bestehend):<br/>actor(), may_read(), may_approve(), allowances(), assert_editable()"]
         data[("Tabellen + Constraints + Sperren (unverändert)")]
         ops --> shared --> data
@@ -45,9 +45,9 @@ flowchart TB
 
 | Bereich | Ist | Soll | Befund | Begründung |
 |---|---|---|---|---|
-| SQL-Fachlogik | 5 Dispatcher-Funktionen, `ef_claims`/`ef_admin` mit je 10 Aktionen (CCN 37/26) | eine Funktion je Operation, Dispatcher entfällt | B-001 #40, B-007 #46 | Komplexität je Funktion ≤ 10, Änderungen lokal, Fehlerbehandlung je Operation eindeutig |
-| Python ↔ SQL | `rpc(area, action, **jsonb)` als Text | Repository-Methoden mit Pydantic-Ein-/Ausgabe | B-008 #47 | Vertragsfehler beim Test statt zur Laufzeit; Kopplung sichtbar |
-| API-Schicht | Routen rufen Gateway direkt | Commands kapseln je Anwendungsfall Validierung + Aufruf | B-008 #47 | ein Ort je Anwendungsfall, unit-testbar mit Fake-Repository |
+| SQL-Fachlogik | 5 Dispatcher-Funktionen, `ef_claims`/`ef_admin` mit je 10 Aktionen (CCN 37/26) | eine Funktion je Operation, Dispatcher `ef_claims`/`ef_admin` entfallen | B-001 #40, B-007 #46 | Komplexität je Funktion ≤ 10, Änderungen lokal, Fehlerbehandlung je Operation eindeutig. **umgesetzt** (PR #52, #53); `ef_identity` (16), `ef_reports` (11), `ef_retention` bleiben bewusst (unter 20, sicherheitskritische Anmeldung) |
+| Python ↔ SQL | `rpc(area, action, **jsonb)` als Text | Repository-Methoden mit typisierter Eingabe (Pydantic, UUID) | B-008 #47 | Vertragsfehler beim Test statt zur Laufzeit; Kopplung sichtbar. **umgesetzt** (PR #54) |
+| API-Schicht | Routen rufen Gateway direkt | Commands kapseln Anwendungsfälle mit eigener Prüflogik; einfache Routen rufen das Repository direkt | B-008 #47 | ein Ort je Anwendungsfall, unit-testbar mit Fake-Gateway. **umgesetzt** (PR #54) |
 | Gateway | `request()` CCN 31 | Transport + Übersetzerkette | B-003 #42 | **umgesetzt** (s. u.) |
 | Oberfläche | 3 Komponenten mit CCN 34 – 48 | Seiten + Hooks + Präsentationskomponenten | B-002 #41, B-010 #49 | testbar, Komplexität ≤ 10 |
 | Build/Lieferkette | keine Lock-Dateien | `uv.lock`, `package-lock.json`, `bun.lock`, CI frozen | B-005 #44 | **umgesetzt** |
@@ -60,8 +60,8 @@ Unverändert bleiben bewusst: REST-API nach außen (OpenAPI-Pfade), Datenmodell/
 
 | # | Pattern | Problem / Befund | Ort im Code | Nutzen (messbar) |
 |---|---|---|---|---|
-| P1 | **Command** | eine Funktion mit 10 Aktionen über Text-Schalter (B-001, B-008) | Python `src/commands/*.py` je Anwendungsfall; SQL je Operation eine Funktion | MMo-2-S SQL 0,79 → ≥ 0,95; jede Operation einzeln testbar |
-| P2 | **Repository** | untypisierte RPC-Schnittstelle (B-008, IA-3) | `src/repositories/claims.py`, `admin.py`, `identity.py` | Vertragsfehler als Test-Fehler; Kopplung im Import-Graph sichtbar (MMo-1-G) |
+| P1 | **Command** | eine Funktion mit 10 Aktionen über Text-Schalter (B-001, B-008) | Python `src/commands.py` (`Command.execute()`: `ListClaims`, `SaveReceipt`, `SaveCenter`, `SaveRate`); SQL je Operation eine Funktion | **umgesetzt** (PR #52–#54): SQL-Anteil CCN ≤ 10 0,792 → 0,944 (lokal), `save_receipt` CCN 11 entfällt; Commands ohne DB getestet |
+| P2 | **Repository** | untypisierte RPC-Schnittstelle (B-008, IA-3) | `src/repositories.py`: `ClaimRepository`, `AdminRepository` | **umgesetzt** (PR #54): Nutzdaten in Tests gegen das alte Format geprüft; OpenAPI byte-gleich; Kopplung 0 Zyklen |
 | P3 | **Chain of Responsibility** | Fehlerübersetzung in einer Methode (B-003) | `src/gateway.py`: `_business_error` → `_constraint_error` → `_storage_error` → Fallback | **umgesetzt**: CCN 31 → ≤ 10, Verhalten nachweislich gleich |
 | P4 | **Container/Presentational + Custom Hooks** | UI-Komponenten mischen Laden, Zustand, Darstellung (B-002) | `frontend/hooks/*.ts`, `frontend/components/*.tsx` | MMo-2-S TS: keine Funktion > 20; Frontend-Tests für Hooks (B-010) |
 | P5 | **State** (optional) | erlaubte Folgeaktionen werden in UI und SQL getrennt hergeleitet | `frontend/claimStatus.ts`: je Status erlaubte Aktionen/Beschriftung | eine Tabelle für die Anzeige, SQL bleibt verbindlich |
@@ -75,9 +75,9 @@ Jede Maßnahme = eigener Branch `fix/B-<nr>-<kurz>` bzw. `refactor/B-<nr>-<kurz>
 | 1 | B-005 #44 | Lock-Dateien + CI frozen | S | Luca | ✅ umgesetzt (`0f01ea1`) |
 | 2 | B-006 #45 | Sicherheitsheader | S | Luca | ✅ umgesetzt (`2be6c03`) |
 | 3 | B-003 #42, B-004 #43 | Gateway zerlegen, Ruff-Verstöße | S | Luca | ✅ umgesetzt (`035870a`), Regressionstests `tests/test_gateway.py` |
-| 4 | B-001 #40 + B-007 #46 | `ef_claims` in Einzelfunktionen (neue Migration, alte bleibt als Historie); `transition` meldet 409 bei bereits bearbeitetem Vorgang | L | Luca | offen |
-| 5 | B-001 #40 | `ef_admin` analog | M | Luca | offen |
-| 6 | B-008 #47 | Repositories + Commands in Python | M | Luca | offen |
+| 4 | B-001 #40 + B-007 #46 | `ef_claims` in Einzelfunktionen (neue Migration, alte bleibt als Historie); `transition` meldet 409 bei bereits bearbeitetem Vorgang | L | Luca | PR #52 (lokal grün, AK-Lauf offen) |
+| 5 | B-001 #40 | `ef_admin` analog | M | Luca | PR #53 (lokal grün, AK-Lauf offen) |
+| 6 | B-008 #47 | Repositories + Commands in Python | M | Luca | PR #54 (lokal grün, AK-Lauf offen) |
 | 7 | B-002 #41 | `Workspace`, `ClaimDetail`, `Organization` zerlegen (Hooks + Komponenten) | M | Lucas | offen |
 | 8 | B-010 #49 | Tests für Hooks, Commands, parallele Statuswechsel | M | Fabian (QA) + Lucas | offen |
 | 9 | B-009 #48 | doppelte Regeln dokumentieren/abgleichen, Gleichlauf-Test | S | Fabian | offen |
@@ -109,3 +109,25 @@ Nachweis der Wirkung: `messung/run.sh <app> nachher` auf **demselben Rechner**, 
 | ZAP niedrig | 3 (davon 1 Werkzeug) | ≤ 1 (nur „ZAP is Out of Date“) |
 | Abhängigkeiten | 0 bekannte Schwachstellen, nicht gesperrt | 0, gesperrt |
 | Fehlercodes bei Parallelität | 5× 404 im Lasttest | 0× 404 |
+
+## 7. Zwischenmessungen
+
+Gleicher Messaufbau, gleicher Rechner wie `vorher`. Rohdaten in [`messungen/`](messungen/).
+
+| Lauf | App-Stand | Zweck |
+|---|---|---|
+| `wiederholung-baseline` (17.12., 09:45) | `325e1a1` (Baseline) | versehentlich auf der Baseline gestartet; dient als **Wiederholungsmessung** der Baseline |
+| `zwischen-1` (17.12., 10:05) | `035870a` | Wirkung von #42–#45 |
+
+| Maß | vorher | wiederholung-baseline | zwischen-1 |
+|---|---|---|---|
+| MRe-2-S Codierregeln | 0,769 (8 Ruff) | 0,769 | **1,0** (0 Ruff) |
+| CCN `gateway.request` | 31 | 31 | ≤ 10 |
+| Python-Funktionen CCN ≤ 10 | 97,6 % | 97,6 % | 98,9 % |
+| ZAP niedrig | 3 | 3 | **1** (nur Werkzeughinweis) |
+| Lock-Dateien | vom Messaufbau | vom Messaufbau | **aus der App** |
+| Python-Tests / Zweigabdeckung | 21 / 62,5 % | 21 / 62,5 % | 27 / 72,7 % |
+| AK / FCr / SCo / SAu / SAc | 33/33, je 1,0 | 33/33, je 1,0 | 33/33, je 1,0 |
+| Durchsatz PTb-5 | 137,5 req/s | 194,1 req/s | 219,6 req/s |
+
+**Lesart Leistung:** Zwischen `vorher` und `wiederholung-baseline` liegt kein Codeunterschied, trotzdem +41 % Durchsatz. Die Leistungsänderung von `zwischen-1` ist deshalb nicht den Fixes zuzuschreiben (Vorschlag E-015: je Stand mindestens drei Läufe).

@@ -18,6 +18,9 @@ Jede projektrelevante Entscheidung mit Datum, Begründung und Status. (Bewertung
 | E-012 | 15.12.2026 | Schwachstellenkatalog B-001 – B-011 als Issues #40 – #50 (Label `befund`, Milestone Sprint 3), Priorisierung Schwere × Aufwand als Vorschlag | **Vorschlag**, Priorisierung durch PO offen |
 | E-013 | 15.12.2026 | Ramona Sommerfeld scheidet aus der Gruppe aus. Ihre Aufgaben: Bewertungsrahmen/-bericht (Text) → Robin, technische Doku + Benutzerdoku → Fabian | beschlossen (Luca, 15.12.) – Dozent informieren (Robin) |
 | E-014 | 15.12.2026 | Reengineering-Strategie: Fachlogik bleibt in der DB, wird in Einzeloperationen zerlegt und typisiert angesprochen (Command, Repository, Chain of Responsibility, Container/Hooks); Arbeitsbranch `reengineering` auf `baseline`, je Befund ein PR | **Vorschlag**, Beschluss Team offen |
+| E-015 | 17.12.2026 | Leistungsmaße (PTb-1/2/5) je Stand aus **mindestens drei Läufen** angeben (Median + Spannweite). Grund: Die Baseline schwankt allein durch den Rechnerzustand um rund 40 % im Durchsatz (`vorher` 137,5 req/s, `wiederholung-baseline` 194,1 req/s, gleicher Code `325e1a1`, gleicher Messaufbau) | **Vorschlag**, Beschluss Team offen |
+| E-016 | 17.12.2026 | Messwerkzeug `sql_komplexitaet.py` berücksichtigt `DROP FUNCTION` (nötig, weil B-001 die Dispatcher per Migration löscht). Auf der Baseline byte-gleiches Ergebnis, Vorher-Werte bleiben gültig; Messaufbau-Fingerabdruck ändert sich, wird im Bericht genannt | **Vorschlag**, Bestätigung Team offen |
+| E-017 | 17.12.2026 | Luca: Umsetzung von B-001, B-007, B-008 (PRs #52–#54) **vor** dem formalen Beschluss von E-012/E-014 gestartet, Merge nach grüner AK-Prüfung. Laut Aufgabenstellung (Abschnitt 5) sind Priorisierung und Zielarchitektur Gruppenentscheidungen → Beschluss im Team nachholen und hier eintragen | beschlossen (Luca, 17.12.), **Teambeschluss E-012/E-014 nachholen** |
 
 ## E-003 Tech-Stack (beschlossen 25.11.2026)
 
