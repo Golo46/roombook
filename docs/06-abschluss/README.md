@@ -15,11 +15,11 @@ Strategie (E-014): **Refactoring ohne Neuentwicklung.** Die Fachlogik bleibt in 
 | #44 B-005 Lock-Dateien | Lock-Dateien eingecheckt, CI installiert nur gesperrte Versionen | Commit `0f01ea1` | – |
 | #45 B-006 Sicherheitsheader | Permissions-Policy, COOP, CORP, COEP | Commit `2be6c03` | – |
 | #42 B-003 Gateway / API-Client | Fehlerübersetzung als Kette, `api.ts` zerlegt | Commit `035870a`, PR #55 | Chain of Responsibility |
-| #43 B-004 Codierregeln | Ruff-Verstöße behoben, Ruff in der CI | Commit `035870a`, PR #56 | – |
+| #43 B-004 Codierregeln | Ruff-Verstöße behoben, Ruff und ESLint in der CI | Commit `035870a`, PR #56, #58 | – |
 | #40 B-001 SQL-Dispatcher | `ef_claims`, `ef_admin` → je Operation eine Funktion | PR #52, #53 | Command |
 | #46 B-007 404 statt 409 | zuständige Person erhält 409 bei paralleler Bearbeitung | PR #52, Paralleltest | – |
 | #47 B-008 untypisierte Schnittstelle | Repositories + Commands in Python | PR #54 | Repository, Command |
-| #41 B-002 React-Komponenten | Container/Presentational + Custom Hooks | PR #55 | Container/Hooks |
+| #41 B-002 React-Komponenten | Container/Presentational + Custom Hooks, typisierte Endpunkte | PR #55, #57 | Container/Hooks |
 | #48 B-009 doppelte Regeln | Grenzwerte an einer Stelle, Gleichlauf-Test gegen SQL | PR #56 | – |
 | #49 B-010 Testabdeckung | Unit-, Routen-, Browser- und Paralleltests | PR #54–#56 | – |
 | #50 B-011 Cloud-Kaltstarts | Einordnung als Betriebsthema, keine Codeänderung | Abschnitt 5 | – |
@@ -81,7 +81,14 @@ Vorher: `messung-vorher` · Nachher: `nachher-1, nachher-2, nachher-3` (Median [
 
 ## 4. Zielarchitektur erreicht?
 
-Die im Konzept beschlossene Zielarchitektur (E-014) ist umgesetzt: Dispatcher `ef_claims`/`ef_admin` entfallen, Python greift über Repositories zu, die Oberfläche ist in Hooks und Darstellungsbausteine zerlegt. **Bewusste Abweichung:** `ef_identity` (Anmeldung, CCN 16), `ef_reports` und `ef_retention` bleiben Dispatcher. Sie liegen unter dem Grenzwert 20, und die Anmeldelogik ist sicherheitskritisch; das Änderungsrisiko überwiegt den Nutzen.
+Die im Konzept beschlossene Zielarchitektur (E-014) ist umgesetzt: Dispatcher `ef_claims`/`ef_admin` entfallen, Python greift über Repositories zu, die Oberfläche spricht die API über typisierte Endpunktfunktionen an und ist in Hooks und Darstellungsbausteine zerlegt. Beim Abgleich mit dem Konzept fielen zwei Lücken auf, die nachgezogen wurden (typisierte Endpunkte im Frontend, ESLint in der CI; PR #57, #58).
+
+**Begründete Abweichungen** (vollständig im Konzept, Abschnitt 8):
+
+- `ef_identity` (Anmeldung, CCN 16), `ef_reports` und `ef_retention` bleiben Dispatcher: unter dem Grenzwert 20, Anmeldelogik sicherheitskritisch.
+- Statt der Ordner `hooks/` und `components/` fachlich benannte Module; die Struktur der Baseline blieb flach.
+- Hooks werden über Browser-Tests statt eigener Hook-Unit-Tests abgesichert; die Regeln dahinter sind reine Funktionen mit Unit-Tests.
+- Das optionale State-Pattern wurde nicht umgesetzt; die Statusregeln liegen gebündelt in `claimRules.ts`.
 
 ## 5. B-011: Leistung in der Cloud
 
