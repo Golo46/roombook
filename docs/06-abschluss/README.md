@@ -126,7 +126,6 @@ Lokal erfüllt ExpenseFlow NFA-04 vorher und nachher deutlich. Die Erstellergrup
 
 ## 9. Offene Punkte
 
-- Teambestätigung E-008 bis E-011, E-015, E-016.
 - Maß-IDs und Seitenangaben am Normtext ISO/IEC 25023 prüfen.
 - Antwort der Erstellergruppe auf F-1 bis F-5 (Prompt-Protokoll).
 

@@ -21,12 +21,12 @@ Das **Thema** zählt vier Phasen (1 Generierung, 2 Bewertungsrahmen, 3 Bewertung
 | Anforderung | Status | Nachweis / offen |
 |---|---|---|
 | ISO/IEC 25010 (Qualitätsmodell) + 25023 (Messmodell), Zusammenhang Merkmal → Teilmerkmal → Maß darstellen | ✅ | `03-bewertungsrahmen/README.md` Abschnitt 1 |
-| mind. 4 Merkmale: funktionale Eignung, Wartbarkeit, Sicherheit + 1 eigenes **begründet** | 🟡 | Leistungseffizienz begründet; E-009 beschlossen (Luca), Bestätigung Team ausstehend |
+| mind. 4 Merkmale: funktionale Eignung, Wartbarkeit, Sicherheit + 1 eigenes **begründet** | ✅ | Leistungseffizienz begründet; E-009 beschlossen (Team, 17.12.) |
 | je Merkmal mind. 2 Maße aus 25023, operationalisiert | ✅ | 11 Maße (2/3/3/3) · ⚠ Maß-IDs und Seitenangaben am Normtext prüfen (Robin) |
 | mind. die Hälfte werkzeuggestützt, Werkzeuge recherchiert und verglichen | ✅ | alle 11 automatisiert; Werkzeugvergleich Abschnitt 4 |
 | funktionale Eignung = Erfüllungsgrad der AK | ✅ | FCp-1-G, 33 AK |
 | Messaufbau identisch wiederholbar | 🟡 | `messung/`; Werkzeugänderung E-016 (auf Baseline ohne Wirkung) dokumentieren; Leistung mehrfach messen (E-015) |
-| Bewertungsrahmen ist **Entscheidung der Gruppe** (Thema Abschnitt 5) | 🟡 | E-009–E-011 beschlossen (Luca), Bestätigung Team ausstehend |
+| Bewertungsrahmen ist **Entscheidung der Gruppe** (Thema Abschnitt 5) | ✅ | E-009–E-011 beschlossen (Team, 17.12.) |
 
 ## Bewertung der Baseline (Thema, Phase 3)
 
@@ -58,7 +58,7 @@ Das **Thema** zählt vier Phasen (1 Generierung, 2 Bewertungsrahmen, 3 Bewertung
 |---|---|---|
 | KI offenlegen | ✅ | `ki-nutzung.md`, Commit-Zeile „KI-unterstützt: Claude“ |
 | Quellen aus KI-Recherche selbst prüfen, Original zitieren | ⚠ | ISO-Normtext, Literatur (Fowler, Larman, Musch …) im Bericht mit Originalfundstelle |
-| Bewertungsrahmen, Priorisierung, Zielarchitektur entscheidet und begründet die **Gruppe** | 🟡 | E-012, E-014 beschlossen (PO bestätigt); E-009–E-011 Bestätigung Team ausstehend |
+| Bewertungsrahmen, Priorisierung, Zielarchitektur entscheidet und begründet die **Gruppe** | ✅ | E-009–E-012, E-014 beschlossen (17.12.) |
 | **jedes Teammitglied erklärt den Code seines Bereichs** in der Abschlusspräsentation | ⚠ | Luca: PR #52–#54 durchgehen (SQL-Zerlegung, B-007-Ursache, Repository/Command); Lucas: #41; Fabian: #48/#49 |
 | keine personenbezogenen Echtdaten / Zugangsdaten in KI-Werkzeuge | ✅ | nur synthetische Testdaten |
 | Prompt-Protokoll der anderen Gruppe | ⚠ | F-1 bis F-5 an die andere Gruppe (Rahmen verlangt Prompt-Protokoll als Lieferobjekt) |
