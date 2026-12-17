@@ -32,9 +32,11 @@ begin
     assert not has_schema_privilege('authenticated', 'expenseflow', 'USAGE');
     assert not (select public from storage.buckets where id = 'expenseflow-receipts');
     -- Seit B-001 (#40): jede öffentliche Operation ef_* nur für service_role, der alte Dispatcher ist entfernt.
-    assert not exists (select from pg_proc where proname = 'ef_claims');
+    assert not exists (select from pg_proc where proname in ('ef_claims','ef_admin'));
     assert (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.proname like 'ef\_claim\_%') = 10;
+    assert (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname like 'ef\_admin\_%') = 10;
     assert not exists (
         select from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public' and p.proname like 'ef\_%'
@@ -47,39 +49,39 @@ begin
     assert (public.ef_identity('login','root',jsonb_build_object('email','root@example.test','password',v_password))
         ->>'must_change')::boolean;
     begin
-        perform public.ef_admin('accounts','root');
+        perform public.ef_admin_accounts('root');
         raise exception 'Initial password bypassed';
     exception when raise_exception then
         if sqlerrm not like '401|%' then raise; end if;
     end;
     perform public.ef_identity('change_password','root',jsonb_build_object(
         'current_password',v_password,'password','Synthetic replacement password'));
-    v_manager := (public.ef_admin('create_account','root',v_setup || jsonb_build_object(
+    v_manager := (public.ef_admin_create_account('root',v_setup || jsonb_build_object(
         'email','manager@example.test','personnel_no','T001','manager_id',v_root,'role','supervisor'))->>'id')::uuid;
-    v_employee := (public.ef_admin('create_account','root',v_setup || jsonb_build_object(
+    v_employee := (public.ef_admin_create_account('root',v_setup || jsonb_build_object(
         'email','employee@example.test','personnel_no','T002','manager_id',v_manager,'role','employee'))->>'id')::uuid;
-    v_accounting := (public.ef_admin('create_account','root',v_setup || jsonb_build_object(
+    v_accounting := (public.ef_admin_create_account('root',v_setup || jsonb_build_object(
         'email','accounting@example.test','personnel_no','T003','manager_id',v_root,'role','accounting'))->>'id')::uuid;
     for v_payload in select j from (values (
         '{"email":"employee@example.test","personnel_no":"T010"}'::jsonb
     ),('{"email":"new@example.test","personnel_no":"T002"}')) t(j)
     loop
         begin
-            perform public.ef_admin('create_account','root',v_setup || v_payload ||
+            perform public.ef_admin_create_account('root',v_setup || v_payload ||
                 jsonb_build_object('manager_id',v_manager,'role','employee'));
             raise exception 'Duplicate account accepted';
         exception when unique_violation then null;
         end;
     end loop;
     begin
-        perform public.ef_admin('edit_account','root',v_setup || jsonb_build_object(
+        perform public.ef_admin_edit_account('root',v_setup || jsonb_build_object(
             'id',v_root,'email','root@example.test','personnel_no','T000','role','admin','active',false));
         raise exception 'Last active admin disabled';
     exception when raise_exception then
         if sqlerrm not like '409|%' then raise; end if;
     end;
     begin
-        perform public.ef_admin('edit_account','root',v_setup || jsonb_build_object(
+        perform public.ef_admin_edit_account('root',v_setup || jsonb_build_object(
           'id',v_manager,'email','manager@example.test','personnel_no','T001','manager_id',v_employee,'role','supervisor'));
         raise exception 'Organization cycle accepted';
     exception when raise_exception then
@@ -93,7 +95,7 @@ begin
     assert (select failed_attempts from passwords where account_id = v_employee) = 5;
     assert v_lock > clock_timestamp() + interval '14 minutes';
     assert exists (
-        select from jsonb_array_elements(public.ef_admin('accounts','root')) a
+        select from jsonb_array_elements(public.ef_admin_accounts('root')) a
         where a->>'id' = v_employee::text and (a->>'locked_until')::timestamptz = v_lock
     );
     assert not (public.ef_identity('login','employee',jsonb_build_object(
@@ -111,16 +113,16 @@ begin
             jsonb_build_object('current_password',v_password,'password','Synthetic replacement password'));
     end loop;
     assert (select failed_attempts = 0 and locked_until is null from passwords where account_id = v_employee);
-    perform public.ef_admin('create_center','root','{"code":"NEW","name":"Neue Kostenstelle"}');
+    perform public.ef_admin_create_center('root','{"code":"NEW","name":"Neue Kostenstelle"}');
     assert (select name from cost_centers where code = 'NEW') = 'Neue Kostenstelle';
     begin
-        perform public.ef_admin('create_center','root','{"code":"NEW","name":"Doppelte Kostenstelle"}');
+        perform public.ef_admin_create_center('root','{"code":"NEW","name":"Doppelte Kostenstelle"}');
         raise exception 'Duplicate center creation overwrote the existing cost center';
     exception when raise_exception then
         if sqlerrm not like '409|%' then raise; end if;
     end;
 
-    perform public.ef_admin('retention','root','{"years":8}');
+    perform public.ef_admin_retention('root','{"years":8}');
 
     v_payload := jsonb_build_object(
         'start_at',((v_day-2)+time '08:00') at time zone 'Europe/Berlin',
@@ -149,7 +151,7 @@ begin
         if sqlerrm not like '422|%Einreichungsfrist%abgelaufen%' then raise; end if;
     end;
 
-    perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day-1,
+    perform public.ef_admin_add_rate('accountant',jsonb_build_object('valid_from',v_day-1,
         'partial_cents',1400,'full_cents',2800));
     v_allowance_claim.start_at := (v_day+time '09:00') at time zone 'Europe/Berlin';
     v_allowance_claim.end_at := (v_day+time '17:00') at time zone 'Europe/Berlin';
@@ -162,7 +164,7 @@ begin
     assert (allowances(v_allowance_claim)->0->>'cents')::int = 1400;
     v_allowance_claim.overnight := true;
     v_allowance_claim.end_at := (v_day+2+time '06:00') at time zone 'Europe/Berlin';
-    perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day+1,
+    perform public.ef_admin_add_rate('accountant',jsonb_build_object('valid_from',v_day+1,
         'partial_cents',1500,'full_cents',3000));
     v_allowance_claim.meals := jsonb_build_object(v_day::text,jsonb_build_object('lunch',true,'dinner',true));
     v_result := allowances(v_allowance_claim);
@@ -232,7 +234,7 @@ begin
     assert v_result->'receipts'->0->>'vat_cents' = '22';
 
     perform public.ef_claim_transition('employee',jsonb_build_object('id',v_claim,'status','submitted'));
-    perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day,
+    perform public.ef_admin_add_rate('accountant',jsonb_build_object('valid_from',v_day,
         'partial_cents',1600,'full_cents',3200));
     assert public.ef_claim_detail('accountant',jsonb_build_object('id',v_rate_draft))
         ->'allowances'->0->>'cents' = '960', 'Draft preview follows the new rates';
@@ -240,7 +242,7 @@ begin
         ->'allowances'->0->>'cents' = '840', 'Submitted snapshot is stable';
     assert public.ef_claim_detail('root',jsonb_build_object('id',v_claim2))
         ->'allowances'->0->>'cents' = '840', 'Approved snapshot is stable';
-    perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day,
+    perform public.ef_admin_add_rate('accountant',jsonb_build_object('valid_from',v_day,
         'partial_cents',1400,'full_cents',2800));
     assert jsonb_array_length(public.ef_claim_list('accountant','{"search":"testziel","inbox":true,"status_filter":"submitted"}')) = 0;
     assert jsonb_array_length(public.ef_claim_list('manager','{"search":"testziel","inbox":true,"status_filter":"submitted"}')) = 1;
@@ -258,13 +260,13 @@ begin
     end;
     perform public.ef_claim_transition('manager',jsonb_build_object('id',v_claim,'status','rejected','reason','Beleg prüfen'));
     perform public.ef_claim_transition('employee',jsonb_build_object('id',v_claim,'status','submitted'));
-    perform public.ef_admin('edit_account','root',v_setup || jsonb_build_object(
+    perform public.ef_admin_edit_account('root',v_setup || jsonb_build_object(
         'id',v_manager,'email','manager@example.test','personnel_no','T001','manager_id',v_root,
         'role','supervisor','active',false));
     assert (select approver_id from claims where id=v_claim) = v_root;
     perform public.ef_claim_transition('root',jsonb_build_object('id',v_claim,'status','approved'));
     perform public.ef_claim_transition('accountant',jsonb_build_object('id',v_claim,'status','released'));
-    perform public.ef_admin('delete_account','root',jsonb_build_object('id',v_manager));
+    perform public.ef_admin_delete_account('root',jsonb_build_object('id',v_manager));
     assert exists (
         select from jsonb_array_elements(public.ef_claim_detail('employee',jsonb_build_object('id',v_claim))
             ->'history') h where h->>'actor_name' = 'Synthetic' and h->>'reason' = 'Beleg prüfen'
@@ -272,7 +274,7 @@ begin
     perform public.ef_reports('create_export','accountant',jsonb_build_object('id',v_export));
     perform public.ef_reports('create_export','accountant',jsonb_build_object('id',v_export));
     assert (select count(*) from export_entries where claim_id=v_claim) = 1;
-    perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day,
+    perform public.ef_admin_add_rate('accountant',jsonb_build_object('valid_from',v_day,
         'partial_cents',1600,'full_cents',3200));
     assert public.ef_claim_detail('employee',jsonb_build_object('id',v_claim))
         ->'allowances'->0->>'cents' = '840', 'Released snapshot is stable';
@@ -288,7 +290,7 @@ begin
     assert public.ef_reports('privacy','employee')->'account'->>'email' = 'employee@example.test';
 
     begin
-        perform public.ef_admin('delete_account','root',jsonb_build_object('id',v_employee));
+        perform public.ef_admin_delete_account('root',jsonb_build_object('id',v_employee));
         raise exception 'Retention hold not enforced';
     exception when raise_exception then
         if sqlerrm not like '409|%' then raise; end if;
@@ -326,7 +328,7 @@ begin
     exception when insufficient_privilege then null;
     end;
     begin
-        perform public.ef_admin('centers', null);
+        perform public.ef_admin_centers(null);
         raise exception 'Direct application RPC access was allowed for authenticated';
     exception when insufficient_privilege then null;
     end;

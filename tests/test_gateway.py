@@ -38,6 +38,9 @@ class GatewayErrorTest(unittest.TestCase):
     def test_constraints(self):
         self.assert_error(409, "/rest/v1/rpc/ef_claims", 409, problem("23P01"))
         self.assert_error(409, "/rest/v1/rpc/ef_admin", 409, problem("23505", 'dup "accounts_email_key"'), field="email")
+        # B-001 (#40): Kontenoperationen heißen jetzt ef_admin_<aktion>
+        self.assert_error(409, "/rest/v1/rpc/ef_admin_create_account", 409,
+                          problem("23505", 'dup "accounts_personnel_no_key"'), field="personnel_no")
         self.assert_error(409, "/rest/v1/rpc/ef_claims", 409, problem("23505", 'dup "accounts_email_key"'))
         self.assert_error(422, "/rest/v1/rpc/ef_claims", 400, problem("23514"))
 

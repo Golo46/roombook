@@ -22,6 +22,7 @@ values ('cbccaa00-871c-42d2-8e92-a7b1f4215c66', '2ad71a56-d5e8-4547-84a4-e634083
 \ir ../supabase/migrations/20261203150632_allowance_days_and_history.sql
 \ir ../supabase/migrations/20261203150727_claim_revision_and_organization_status.sql
 \ir ../supabase/migrations/20261217120000_claim_operations.sql
+\ir ../supabase/migrations/20261217130000_admin_operations.sql
 
 do $$
 declare
@@ -31,7 +32,7 @@ begin
     assert details->>'destination' = 'Altbestand';
     assert (details->>'revision')::int = 0;
     assert details->'history'->0->>'actor_name' = 'Migrationstest';
-    assert jsonb_array_length(public.ef_admin('accounts', 'upgrade-test')) = 1;
+    assert jsonb_array_length(public.ef_admin_accounts('upgrade-test')) = 1;
     details := public.ef_claim_transition('upgrade-test',
         '{"id":"cbccaa00-871c-42d2-8e92-a7b1f4215c66","status":"submitted"}');
     assert details->>'status' = 'submitted';
