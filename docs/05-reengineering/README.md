@@ -82,7 +82,7 @@ Jede Maßnahme = eigener Branch `fix/B-<nr>-<kurz>` bzw. `refactor/B-<nr>-<kurz>
 | 8 | B-010 #49 | Tests für Hooks, Commands, parallele Statuswechsel | M | Fabian (QA) + Lucas | gemergt (PR #54–#56) |
 | 9 | B-009 #48 | doppelte Regeln dokumentieren/abgleichen, Gleichlauf-Test | S | Fabian | gemergt (PR #56) |
 | 10 | B-011 #50 | im Bericht einordnen (Betrieb), keine Codeänderung | S | Robin | Textbaustein in `06-abschluss`, Issue nach Teamfreigabe schließen |
-| 11 | – | Nachher-Messung `nachher-1..3` + Vergleich | S | Fabian | ✅ 17.12., App-Stand `9edb9f9`, Vergleich in `06-abschluss` |
+| 11 | – | Nachher-Messung + Vergleich | S | Fabian | ✅ 17.12.: `nachher-1..3` (`9edb9f9`), nach Nachzügen endgültig `abschluss-1..3` (`bbc9d7b`), Vergleich in `06-abschluss` |
 
 ## 5. Teststrategie
 
@@ -120,6 +120,8 @@ Gleicher Messaufbau, gleicher Rechner wie `vorher`. Rohdaten in [`messungen/`](m
 | `zwischen-1` (17.12., 10:05) | `035870a` | Wirkung von #42–#45 |
 | `zwischen-2` (17.12., 11:35) | `8c89d7b` | Freigabe PR #52, #53 (B-001, B-007) |
 | `zwischen-3` (17.12., 14:55) | `6c4c4a7` | Freigabe PR #54–#56 (alle übrigen Maßnahmen); identisch mit `reengineering` nach dem Merge |
+| `nachher-1..3` (17.12., 15:00–15:12) | `9edb9f9` | erste Nachher-Messung |
+| `abschluss-1..3` (17.12., 15:30–15:41) | `bbc9d7b` | Freigabe PR #57–#59, **endgültige Nachher-Messung** |
 
 | Maß | vorher | wiederholung-baseline | zwischen-1 |
 |---|---|---|---|

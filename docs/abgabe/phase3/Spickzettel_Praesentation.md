@@ -39,7 +39,7 @@
 - Funktion und Sicherheit bleiben 1,0 → nichts kaputt gemacht.
 - Alle Wartbarkeitsmaße im Ziel; vorher sechs Funktionen über CCN 20, jetzt keine.
 - Leistung: Baseline zweimal gemessen → 41 % Unterschied bei gleichem Code. Darum drei Läufe, kein Leistungsvergleich, nur „jede Antwort < 1 s“.
-- Preis: Code +25 % (2.826 → 3.527 Zeilen), mehr, aber kleinere Teile.
+- Preis: Code +26 % (2.826 → 3.570 Zeilen), mehr, aber kleinere Teile.
 
 **Folie 11 – Reflexion:** Stärken: korrekt, sicher, parallelsicher, Sommerzeit. Schwächen: God Functions, Textnamen statt Typen, doppelte Regeln, Grenzfall Nebenläufigkeit, Projekthygiene, wenig Unit-Tests. Satz: „Die Lücke liegt in der Wartbarkeit, nicht in der Funktion.“
 
