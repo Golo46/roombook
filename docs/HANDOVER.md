@@ -16,10 +16,10 @@ Die Weboberfläche und die API verwenden denselben Origin. Wrangler liefert das 
 
 | Bereich | Dateien und Verantwortung |
 | --- | --- |
-| Weboberfläche | `frontend/main.tsx` für Anmeldung und Navigation, `claims.tsx` für Reise, Belege und Workflow, `organization.tsx` für Stammdaten und Auswertungen, `api.ts` für HTTP und Typen |
-| API | `src/api.py` für Endpunkte und HTTP-Schutz, `src/models.py` für Validierung, `src/domain.py` für Zeit-, Datei- und CSV-Regeln |
-| Infrastruktur | `src/gateway.py` für Supabase, `worker.py` für Cloudflare-Transport und Cron, `wrangler.jsonc` und `vite.config.ts` für Routing und Build |
-| Datenbank | Versionierte SQL-Migrationen für Anmeldung, Reisen und Belege, Administration, Berichte, Aufbewahrung und Abrechnungsrevisionen |
+| Weboberfläche | Seit dem Reengineering (Phase 3, Gruppe RoomBook): `main.tsx` Start, `appSession.ts` Sitzung/Timeout, `account.tsx` Anmeldung, `workspace.tsx` + `workspaceHooks.ts` + `workspaceRules.ts` + `layout.tsx` + `pages.tsx` Arbeitsbereich, `claims.tsx`/`claimPages.tsx`/`claimDetail.tsx`/`claimRules.ts`/`tripForm.tsx`/`receiptForm.tsx` Abrechnungen, `organization.tsx` + `adminForms.tsx` Stammdaten und Auswertungen, `endpoints.ts` typisierte Funktion je API-Endpunkt, `api.ts` HTTP-Client, Typen, Formatierung |
+| API | `src/api.py` für Endpunkte und HTTP-Schutz, `src/commands.py` Anwendungsfälle mit eigener Logik, `src/repositories.py` typisierte Methode je Datenbankoperation, `src/models.py` für Validierung, `src/rules.py` Grenzwerte (Gleichlauf mit SQL geprüft), `src/domain.py` für Zeit-, Datei- und CSV-Regeln |
+| Infrastruktur | `src/gateway.py` für Supabase (Transport und Fehlerübersetzung als Kette), `worker.py` für Cloudflare-Transport und Cron, `wrangler.jsonc` und `vite.config.ts` für Routing und Build |
+| Datenbank | Versionierte SQL-Migrationen für Anmeldung, Reisen und Belege, Administration, Berichte, Aufbewahrung und Abrechnungsrevisionen. Seit `20261217120000`/`20261217130000` je Operation eine Funktion `ef_claim_<aktion>` und `ef_admin_<aktion>` statt der Dispatcher `ef_claims`/`ef_admin` |
 | Prüfung | `tests/` für Komponenten, DB und Browser, `scripts/benchmark.py` für Antwortzeiten |
 
 ## Datenmodell und Zugriffe
