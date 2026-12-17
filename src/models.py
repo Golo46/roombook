@@ -254,3 +254,29 @@ class FinanceBatch(BaseModel):
     id: UUID
     created_at: datetime
     entry_count: int
+
+
+# Aus api.py hierher verschoben (B-008, #47), damit Commands sie ohne Zyklus nutzen können.
+def human_validation(errors):
+    messages = {
+        "missing": "Pflichtangabe fehlt.",
+        "extra_forbidden": "Dieses Feld ist nicht vorgesehen.",
+        "string_too_short": "Die Eingabe ist zu kurz.",
+        "string_too_long": "Die Eingabe ist zu lang.",
+        "literal_error": "Wähle einen der angebotenen Werte.",
+        "string_pattern_mismatch": "Die Eingabe hat ein ungültiges Format.",
+        "json_invalid": "Die Anfrage enthält ungültige JSON-Daten.",
+        "bool_type": "Wähle Ja oder Nein.",
+        "int_type": "Gib eine ganze Zahl ein.",
+        "date_from_datetime_parsing": "Gib ein gültiges Datum ein.",
+        "datetime_from_date_parsing": "Gib ein gültiges Datum mit Uhrzeit ein.",
+        "uuid_parsing": "Die Kennung ist ungültig.",
+    }
+    return [
+        {
+            "field": ".".join(str(segment) for segment in error["loc"] if segment not in {"body", "query", "path"}),
+            "message": (str(error.get("ctx", {}).get("error")) if error["type"] == "value_error"
+                        else messages.get(error["type"], "Die Eingabe hat einen ungültigen Wert.")),
+        }
+        for error in errors
+    ]
