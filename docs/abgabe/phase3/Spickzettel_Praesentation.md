@@ -85,7 +85,8 @@
 - `Workspace` CCN 48, `ClaimDetail` 44, `Organization` 34 → keine TypeScript-Funktion mehr über 10.
 - **Hooks** laden und merken (`useClaimRows`, `useWorkspaceRoute`, `useAppSession`), **Darstellung** zeichnet nur (`Sidebar`, `ReceiptRow`), **Container** setzt zusammen (`Workspace`).
 - Regeln ohne React in `claimRules.ts` → direkt getestet.
-- 7 → 20 Module, alle mit höchstens 5 Abhängigkeiten, kein Zyklus.
+- `endpoints.ts`: typisierte Funktion je API-Endpunkt statt Pfad-Text (wie das Repository im Backend).
+- 7 → 21 Module, alle mit höchstens 5 Abhängigkeiten, kein Zyklus.
 - Gleiche HTML-Struktur → alle 32 Browser-Tests grün, die neuen auch gegen die alte Oberfläche.
 
 **Code zeigen (falls gefragt):** `frontend/workspace.tsx` (oben Hooks, unten Layout), `frontend/workspaceHooks.ts` → `useClaimRows`.
@@ -109,7 +110,7 @@
 - 33 AK automatisch über die API (Messaufbau).
 - 32 Browser-Tests, Desktop und Tablet; neue Tests zuerst gegen die Baseline grün (Charakterisierungstests).
 - Datenbank: SQL-Suite, Upgrade-Test, Paralleltest (B-007).
-- Unit: 49 Python + 10 Frontend. Abdeckung Python 80 → 96 % (Zeilen), 63 → 88 % (Zweige).
+- Unit: 49 Python + 11 Frontend. Abdeckung Python 80 → 96 % (Zeilen), 63 → 88 % (Zweige).
 - Gleichlauf-Test: Grenzwerte in Python = Constraints in SQL (B-009); absichtlich geändert → Test schlägt fehl.
 
 **Rolle als PO:** Priorisierung der Befunde (E-012) bestätigt: Sicherheit zuerst, dann größter Wartbarkeitshebel.
