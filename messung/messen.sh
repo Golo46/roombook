@@ -25,7 +25,10 @@ echo "Gemessen wird: $(git -C "$APP" log --oneline -1)"
 
 for i in $(seq 1 "$COUNT"); do
   name="$LABEL"; [ "$COUNT" -gt 1 ] && name="$LABEL-$i"
-  if [ -e "$HERE/ergebnisse/$name" ]; then echo "FEHLER: ergebnisse/$name gibt es schon."; exit 1; fi
+  if [ -e "$HERE/ergebnisse/$name/zusammenfassung.md" ]; then echo "FEHLER: ergebnisse/$name gibt es schon (fertiger Lauf)."; exit 1; fi
+  if [ -e "$HERE/ergebnisse/$name" ]; then   # abgebrochener Lauf: aufheben, nicht überschreiben
+    mv "$HERE/ergebnisse/$name" "$HERE/ergebnisse/_abgebrochen-$name-$(date +%H%M%S)"
+  fi
   bash "$HERE/run.sh" "$APP" "$name" stop >/dev/null 2>&1 || true
   rm -rf "$HERE/ergebnisse/$name"
   bash "$HERE/run.sh" "$APP" "$name"
