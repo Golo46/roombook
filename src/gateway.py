@@ -95,11 +95,9 @@ class Supabase:
                 or GatewayError(502, "Der Datendienst konnte die Anfrage nicht verarbeiten."))
 
     async def rpc(self, area: str, action: str, token: str | None = None, **payload):
-        arguments = {"p_action": action, "p_data": payload}
-        if area != "retention":
-            arguments["p_token"] = token
+        function, arguments = _rpc_call(area, action, token, payload)
         data = await self.request(
-            f"/rest/v1/rpc/ef_{area}", "POST", json.dumps(arguments).encode(), "application/json"
+            f"/rest/v1/rpc/{function}", "POST", json.dumps(arguments).encode(), "application/json"
         )
         try:
             return json.loads(data) if data else None
@@ -145,6 +143,20 @@ UNIQUE_FIELDS = {
     "accounts_email_key": ("Diese E-Mail-Adresse ist bereits vergeben.", "email"),
     "accounts_personnel_no_key": ("Diese Personalnummer ist bereits vergeben.", "personnel_no"),
 }
+
+
+# B-001 (#40): Bereiche, deren SQL-Dispatcher in eine Funktion je Operation zerlegt wurde.
+OPERATION_PREFIX = {"claims": "ef_claim_"}
+
+
+def _rpc_call(area, action, token, payload):
+    """Name der SQL-Funktion und Argumente: zerlegte Bereiche ohne p_action, übrige über den Dispatcher."""
+    if area in OPERATION_PREFIX:
+        return OPERATION_PREFIX[area] + action, {"p_token": token, "p_data": payload}
+    arguments = {"p_action": action, "p_data": payload}
+    if area != "retention":
+        arguments["p_token"] = token
+    return f"ef_{area}", arguments
 
 
 def _valid_service_url(url) -> bool:

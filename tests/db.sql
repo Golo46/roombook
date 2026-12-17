@@ -24,16 +24,20 @@ declare
     v_setup jsonb := '{"name":"Synthetic","cost_center":"TEST","active":true,"password":"Synthetic account password 0"}';
     v_password text := 'Synthetic account password 0';
 begin
-    if has_function_privilege('anon','public.ef_claims(text,text,jsonb)','execute') or
+    if has_function_privilege('anon','public.ef_claim_transition(text,jsonb)','execute') or
        has_function_privilege('authenticated','public.ef_identity(text,text,jsonb)','execute') then
         raise exception 'Unexpected client-side RPC permission';
     end if;
     assert not has_schema_privilege('anon', 'expenseflow', 'USAGE');
     assert not has_schema_privilege('authenticated', 'expenseflow', 'USAGE');
     assert not (select public from storage.buckets where id = 'expenseflow-receipts');
+    -- Seit B-001 (#40): jede öffentliche Operation ef_* nur für service_role, der alte Dispatcher ist entfernt.
+    assert not exists (select from pg_proc where proname = 'ef_claims');
+    assert (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname like 'ef\_claim\_%') = 10;
     assert not exists (
         select from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-        where n.nspname = 'public' and p.proname in ('ef_claims','ef_identity','ef_admin','ef_reports','ef_retention')
+        where n.nspname = 'public' and p.proname like 'ef\_%'
           and (has_function_privilege('anon', p.oid, 'execute')
             or has_function_privilege('authenticated', p.oid, 'execute')
             or not has_function_privilege('service_role', p.oid, 'execute'))
@@ -123,23 +127,23 @@ begin
         'end_at',((v_day-2)+time '17:00') at time zone 'Europe/Berlin',
         'destination','Fehlender Satz','purpose','Synthetische Fahrt','cost_center','TEST','overnight',false,
         'meals','{}'::jsonb);
-    v_result := public.ef_claims('create','employee',v_payload);
+    v_result := public.ef_claim_create('employee',v_payload);
     v_missing_rate_claim := (v_result->>'id')::uuid;
     assert (v_result->'allowances'->0->>'missing_rate')::boolean;
     begin
-        perform public.ef_claims('transition','employee',jsonb_build_object('id',v_missing_rate_claim,'status','submitted'));
+        perform public.ef_claim_transition('employee',jsonb_build_object('id',v_missing_rate_claim,'status','submitted'));
         raise exception 'Missing allowance rate accepted';
     exception when raise_exception then
         if sqlerrm not like '409|%Pauschal%' then raise; end if;
     end;
     assert (select status from claims where id=v_missing_rate_claim) = 'draft';
 
-    v_expired_claim := (public.ef_claims('create','employee',v_payload || jsonb_build_object(
+    v_expired_claim := (public.ef_claim_create('employee',v_payload || jsonb_build_object(
         'start_at',((v_day-200)+time '08:00') at time zone 'Europe/Berlin',
         'end_at',((v_day-200)+time '17:00') at time zone 'Europe/Berlin',
         'destination','Abgelaufene Einreichungsfrist'))->>'id')::uuid;
     begin
-        perform public.ef_claims('transition','employee',jsonb_build_object('id',v_expired_claim,'status','submitted'));
+        perform public.ef_claim_transition('employee',jsonb_build_object('id',v_expired_claim,'status','submitted'));
         raise exception 'Expired claim accepted';
     exception when raise_exception then
         if sqlerrm not like '422|%Einreichungsfrist%abgelaufen%' then raise; end if;
@@ -189,18 +193,18 @@ begin
         'end_at',(v_day+time '17:00') at time zone 'Europe/Berlin',
         'destination','Testziel','purpose','Testfahrt','cost_center','TEST','overnight',false,
         'meals',jsonb_build_object(v_day::text,jsonb_build_object('breakfast',true)));
-    v_result := public.ef_claims('create','employee',v_payload);
+    v_result := public.ef_claim_create('employee',v_payload);
     v_claim := (v_result->>'id')::uuid;
     v_revision := (v_result->>'revision')::bigint;
     assert v_revision = 0;
-    assert jsonb_array_length(public.ef_claims('list','employee','{"search":"testziel","status_filter":"draft"}')) = 1;
-    assert jsonb_array_length(public.ef_claims('list','employee','{"search":"Anderes Ziel"}')) = 0;
-    assert jsonb_array_length(public.ef_claims('list','accountant','{"search":"testziel","inbox":true}')) = 0;
-    v_result := public.ef_claims('edit','employee',v_payload ||
+    assert jsonb_array_length(public.ef_claim_list('employee','{"search":"testziel","status_filter":"draft"}')) = 1;
+    assert jsonb_array_length(public.ef_claim_list('employee','{"search":"Anderes Ziel"}')) = 0;
+    assert jsonb_array_length(public.ef_claim_list('accountant','{"search":"testziel","inbox":true}')) = 0;
+    v_result := public.ef_claim_edit('employee',v_payload ||
         jsonb_build_object('id',v_claim,'revision',v_revision,'purpose','Aktualisierter Reiseanlass'));
     assert (v_result->>'revision')::bigint = v_revision + 1;
     begin
-        perform public.ef_claims('transition','employee',jsonb_build_object(
+        perform public.ef_claim_transition('employee',jsonb_build_object(
             'id',v_claim,'revision',v_revision,'status','submitted'));
         raise exception 'Stale version accepted';
     exception when raise_exception then
@@ -210,59 +214,59 @@ begin
     assert v_result->>'status' = 'draft';
     assert (v_result->'allowances'->0->>'cents')::int = 840;
     begin
-        perform public.ef_claims('create','employee',v_payload);
+        perform public.ef_claim_create('employee',v_payload);
         raise exception 'Overlapping trip accepted';
     exception when exclusion_violation then null;
     end;
-    v_rate_draft := (public.ef_claims('create','accountant',v_payload)->>'id')::uuid;
-    v_claim2 := (public.ef_claims('create','root',v_payload)->>'id')::uuid;
-    perform public.ef_claims('transition','root',jsonb_build_object('id',v_claim2,'status','submitted'));
-    assert public.ef_claims('transition','accountant',jsonb_build_object('id',v_claim2,'status','approved'))
+    v_rate_draft := (public.ef_claim_create('accountant',v_payload)->>'id')::uuid;
+    v_claim2 := (public.ef_claim_create('root',v_payload)->>'id')::uuid;
+    perform public.ef_claim_transition('root',jsonb_build_object('id',v_claim2,'status','submitted'));
+    assert public.ef_claim_transition('accountant',jsonb_build_object('id',v_claim2,'status','approved'))
         ->>'status' = 'approved';
 
-    perform public.ef_claims('reserve_file','employee',jsonb_build_object('id',v_claim,'object_path','synthetic/file'));
-    v_result := public.ef_claims('add_receipt','employee',jsonb_build_object(
+    perform public.ef_claim_reserve_file('employee',jsonb_build_object('id',v_claim,'object_path','synthetic/file'));
+    v_result := public.ef_claim_add_receipt('employee',jsonb_build_object(
         'id',v_claim,'object_path','synthetic/file','filename','synthetic.pdf','media_type','application/pdf',
         'receipt_date',v_day-90,'is_ticket',true,'category','transport','gross_cents',135,'vat_rate',19));
     assert v_result->'receipts'->0->>'net_cents' = '113';
     assert v_result->'receipts'->0->>'vat_cents' = '22';
 
-    perform public.ef_claims('transition','employee',jsonb_build_object('id',v_claim,'status','submitted'));
+    perform public.ef_claim_transition('employee',jsonb_build_object('id',v_claim,'status','submitted'));
     perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day,
         'partial_cents',1600,'full_cents',3200));
-    assert public.ef_claims('detail','accountant',jsonb_build_object('id',v_rate_draft))
+    assert public.ef_claim_detail('accountant',jsonb_build_object('id',v_rate_draft))
         ->'allowances'->0->>'cents' = '960', 'Draft preview follows the new rates';
-    assert public.ef_claims('detail','employee',jsonb_build_object('id',v_claim))
+    assert public.ef_claim_detail('employee',jsonb_build_object('id',v_claim))
         ->'allowances'->0->>'cents' = '840', 'Submitted snapshot is stable';
-    assert public.ef_claims('detail','root',jsonb_build_object('id',v_claim2))
+    assert public.ef_claim_detail('root',jsonb_build_object('id',v_claim2))
         ->'allowances'->0->>'cents' = '840', 'Approved snapshot is stable';
     perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day,
         'partial_cents',1400,'full_cents',2800));
-    assert jsonb_array_length(public.ef_claims('list','accountant','{"search":"testziel","inbox":true,"status_filter":"submitted"}')) = 0;
-    assert jsonb_array_length(public.ef_claims('list','manager','{"search":"testziel","inbox":true,"status_filter":"submitted"}')) = 1;
+    assert jsonb_array_length(public.ef_claim_list('accountant','{"search":"testziel","inbox":true,"status_filter":"submitted"}')) = 0;
+    assert jsonb_array_length(public.ef_claim_list('manager','{"search":"testziel","inbox":true,"status_filter":"submitted"}')) = 1;
     begin
-        perform public.ef_claims('transition','employee',jsonb_build_object('id',v_claim,'status','approved'));
+        perform public.ef_claim_transition('employee',jsonb_build_object('id',v_claim,'status','approved'));
         raise exception 'Self-approval accepted';
     exception when raise_exception then
         if sqlerrm not like '403|%' then raise; end if;
     end;
     begin
-        perform public.ef_claims('transition','manager',jsonb_build_object('id',v_claim,'status','rejected'));
+        perform public.ef_claim_transition('manager',jsonb_build_object('id',v_claim,'status','rejected'));
         raise exception 'Rejection without reason accepted';
     exception when raise_exception then
         if sqlerrm not like '422|%' then raise; end if;
     end;
-    perform public.ef_claims('transition','manager',jsonb_build_object('id',v_claim,'status','rejected','reason','Beleg prüfen'));
-    perform public.ef_claims('transition','employee',jsonb_build_object('id',v_claim,'status','submitted'));
+    perform public.ef_claim_transition('manager',jsonb_build_object('id',v_claim,'status','rejected','reason','Beleg prüfen'));
+    perform public.ef_claim_transition('employee',jsonb_build_object('id',v_claim,'status','submitted'));
     perform public.ef_admin('edit_account','root',v_setup || jsonb_build_object(
         'id',v_manager,'email','manager@example.test','personnel_no','T001','manager_id',v_root,
         'role','supervisor','active',false));
     assert (select approver_id from claims where id=v_claim) = v_root;
-    perform public.ef_claims('transition','root',jsonb_build_object('id',v_claim,'status','approved'));
-    perform public.ef_claims('transition','accountant',jsonb_build_object('id',v_claim,'status','released'));
+    perform public.ef_claim_transition('root',jsonb_build_object('id',v_claim,'status','approved'));
+    perform public.ef_claim_transition('accountant',jsonb_build_object('id',v_claim,'status','released'));
     perform public.ef_admin('delete_account','root',jsonb_build_object('id',v_manager));
     assert exists (
-        select from jsonb_array_elements(public.ef_claims('detail','employee',jsonb_build_object('id',v_claim))
+        select from jsonb_array_elements(public.ef_claim_detail('employee',jsonb_build_object('id',v_claim))
             ->'history') h where h->>'actor_name' = 'Synthetic' and h->>'reason' = 'Beleg prüfen'
     ), 'The recorded actor name must survive account deletion';
     perform public.ef_reports('create_export','accountant',jsonb_build_object('id',v_export));
@@ -270,7 +274,7 @@ begin
     assert (select count(*) from export_entries where claim_id=v_claim) = 1;
     perform public.ef_admin('add_rate','accountant',jsonb_build_object('valid_from',v_day,
         'partial_cents',1600,'full_cents',3200));
-    assert public.ef_claims('detail','employee',jsonb_build_object('id',v_claim))
+    assert public.ef_claim_detail('employee',jsonb_build_object('id',v_claim))
         ->'allowances'->0->>'cents' = '840', 'Released snapshot is stable';
     assert (select total_cents from export_entries where claim_id=v_claim) = 975;
     begin
@@ -317,7 +321,7 @@ begin
     exception when insufficient_privilege then null;
     end;
     begin
-        perform public.ef_claims('list', null);
+        perform public.ef_claim_list(null);
         raise exception 'Direct application RPC access was allowed for authenticated';
     exception when insufficient_privilege then null;
     end;
