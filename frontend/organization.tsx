@@ -3,9 +3,10 @@
 // Darstellungs-Komponenten in adminForms.tsx. AllowanceRates hat eine eigene Tabellenkomponente bekommen.
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import {
-  api, categoryText, cents, dateLabel, money, showError, timeInput, timeLabel,
+  categoryText, cents, dateLabel, money, showError, timeInput, timeLabel,
   type AdminAccount, type Center, type CostTotal, type FinanceBatch, type Rate,
 } from './api';
+import { adminApi, reportsApi } from './endpoints';
 import { AccountForm, AccountTable, CenterForm, CenterTable, RetentionSection } from './adminForms';
 import { confirmDiscard, focusFirstField, useTrackedForm } from './forms';
 
@@ -19,7 +20,7 @@ function useOrganizationData() {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let active = true;
-    Promise.allSettled([api<AdminAccount[]>('/accounts'), api<{ retention_years: number | null }>('/retention')])
+    Promise.allSettled([adminApi.accounts(), adminApi.retention()])
       .then(([users, retention]) => {
         if (!active) return;
         if (users.status === 'fulfilled') setAccounts(users.value);
@@ -124,8 +125,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
     const data = Object.fromEntries(form);
     await save('account', async () => {
       const payload = { ...data, manager_id: data.manager_id || null, active: form.has('active') };
-      const updated = await api<AdminAccount>(edit === 'new' ? '/accounts' : '/accounts/' + edit.id,
-        edit === 'new' ? 'POST' : 'PUT', payload);
+      const updated = await adminApi.saveAccount(edit === 'new' ? undefined : edit.id, payload);
       const account = { ...updated, locked_until: edit === 'new' ? null : edit.locked_until };
       setAccounts((previous) => sortedAccounts(previous, account));
       accountForm.saved();
@@ -137,8 +137,8 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
   function deleteAccount(account: AdminAccount) {
     if (!window.confirm('Konto ' + account.name + ' und seine nicht aufzubewahrenden Abrechnungen löschen?')) return;
     void save('account', async () => {
-      await api('/accounts/' + account.id, 'DELETE');
-      setAccounts(await api<AdminAccount[]>('/accounts'));
+      await adminApi.deleteAccount(account.id);
+      setAccounts(await adminApi.accounts());
       setEdit(null);
     }, 'Benutzerkonto gelöscht.', accountForm.showFailure);
   }
@@ -149,8 +149,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
     const form = new FormData(event.currentTarget);
     const code = String(form.get('code'));
     await save('center', async () => {
-      await api(centerEdit === 'new' ? '/cost-centers' : '/cost-centers/' + encodeURIComponent(code),
-        centerEdit === 'new' ? 'POST' : 'PUT', { code, name: form.get('name'), active: form.has('active') });
+      await adminApi.saveCenter(centerEdit === 'new', code, { code, name: form.get('name'), active: form.has('active') });
       centerForm.saved();
       setCenterEdit(null);
       await refresh();
@@ -163,7 +162,7 @@ export function Organization({ centers, refresh }: { centers: Center[]; refresh:
     if (saving.current || !retentionForm.begin()) return;
     const form = new FormData(event.currentTarget);
     await save('retention', async () => {
-      const result = await api<{ retention_years: number }>('/retention', 'PUT', { years: Number(form.get('years')) });
+      const result = await adminApi.saveRetention(Number(form.get('years')));
       retentionForm.saved();
       setYears(result.retention_years);
     }, 'Aufbewahrungsfrist gespeichert.', retentionForm.showFailure);
@@ -237,7 +236,7 @@ export function AllowanceRates() {
   useEffect(() => { if (selected) focusFirstField(formRef.current); }, [selected, formRef]);
 
   useEffect(() => {
-    api<Rate[]>('/allowance-rates').then(setRates).catch((failure) => setError(showError(failure)));
+    adminApi.rates().then(setRates).catch((failure) => setError(showError(failure)));
   }, []);
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -250,7 +249,7 @@ export function AllowanceRates() {
     setError('');
     setNotice('');
     try {
-      setRates(await api<Rate[]>('/allowance-rates/' + validFrom, 'PUT', {
+      setRates(await adminApi.saveRate({
         valid_from: validFrom, partial_cents: cents(form.get('partial')), full_cents: cents(form.get('full')),
       }));
       formElement.reset();
@@ -305,7 +304,7 @@ export function Reports() {
   const [filtersChanged, setFiltersChanged] = useState(false);
 
   useEffect(() => {
-    api<FinanceBatch[]>('/reports/exports').then(setBatches).catch((failure) => setError(showError(failure)));
+    reportsApi.exports().then(setBatches).catch((failure) => setError(showError(failure)));
   }, []);
 
   async function report(event: FormEvent<HTMLFormElement>) {
@@ -319,7 +318,7 @@ export function Reports() {
     const query = new URLSearchParams({ since, until }).toString();
     setReportBusy(true);
     try {
-      const rows = await api<CostTotal[]>('/reports/costs?' + query);
+      const rows = await reportsApi.costs(query);
       if (request === reportRequest.current) setOverview({ query, rows });
     } catch (failure) {
       if (request === reportRequest.current) setReportError(showError(failure));
@@ -339,8 +338,8 @@ export function Reports() {
     setBusy(true);
     setError('');
     try {
-      await api('/reports/exports', 'POST', { id });
-      setBatches(await api<FinanceBatch[]>('/reports/exports'));
+      await reportsApi.createExport(id);
+      setBatches(await reportsApi.exports());
       setExportKey(null);
     } catch (failure) {
       setError(showError(failure));

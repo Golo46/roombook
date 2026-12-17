@@ -4,15 +4,15 @@
 // Die Regeln, wer was darf, stehen in claimRules.ts (claimRights, submissionBlockers) – mit node:test geprüft.
 import { useEffect, useRef, useState, type MouseEvent, type MutableRefObject, type ReactNode } from 'react';
 import {
-  api, categoryText, claimMutation, dateLabel, money, showError, statusText, timeLabel,
-  type Account, type Center, type Claim, type Receipt,
+  categoryText, dateLabel, money, showError, statusText, timeLabel, type Account, type Center, type Claim, type Receipt,
+  type Status,
 } from './api';
 import { claimRights, submissionBlockers } from './claimRules';
-import { StatusTag } from './claims';
+import { claimsApi } from './endpoints';
 import { ReceiptForm } from './receiptForm';
-import { TripForm } from './tripForm';
+import { TripSection } from './tripForm';
 
-type Mutate = (path: string, method: string, body?: unknown) => Promise<void>;
+type Mutate = (request: () => Promise<Claim>) => Promise<void>;
 type ReceiptEdit = Receipt | 'new' | null;
 
 /** Aktuelle Uhrzeit, sekündlich aktualisiert, solange die Abrechnung bearbeitbar ist (für die Einreichungsfrist). */
@@ -27,17 +27,17 @@ function useTicker(active: boolean) {
 }
 
 /** Statuswechsel und Beleg löschen: höchstens eine Anfrage gleichzeitig, Fehler als Meldung. */
-function useClaimMutation(claim: Claim, blocked: boolean, onChange: (claim: Claim) => void, onDone: () => void) {
+function useClaimMutation(blocked: boolean, onChange: (claim: Claim) => void, onDone: () => void) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
-  const mutate: Mutate = async (path, method, body) => {
+  const mutate: Mutate = async (request) => {
     if (pending.current || blocked) return;
     pending.current = true;
     setError('');
     setBusy(true);
     try {
-      onChange(await api<Claim>(claimMutation('/claims/' + claim.id + path, claim.revision), method, body));
+      onChange(await request());
       onDone();
     } catch (failure) {
       setError(showError(failure));
@@ -46,42 +46,6 @@ function useClaimMutation(claim: Claim, blocked: boolean, onChange: (claim: Clai
     }
   };
   return { error, busy, mutate };
-}
-
-function focusTripButton() {
-  window.requestAnimationFrame(() => document.getElementById('edit-trip')?.focus());
-}
-
-function TripFacts({ claim }: { claim: Claim }) {
-  return <dl className="facts">
-    <div><dt>Person</dt><dd>{claim.employee_name}</dd></div>
-    <div><dt>Kostenstelle</dt><dd>{claim.cost_center}</dd></div>
-    <div><dt>Reisebeginn</dt><dd>{timeLabel(claim.start_at)}</dd></div>
-    <div><dt>Reiseende</dt><dd>{timeLabel(claim.end_at)}</dd></div>
-    <div><dt>Anlass</dt><dd>{claim.purpose}</dd></div>
-    <div><dt>Übernachtung</dt><dd>{claim.overnight ? 'Ja' : 'Nein'}</dd></div>
-  </dl>;
-}
-
-function TripSection({ claim, centers, user, editable, locked, editing, setEditing, onChange }: {
-  claim: Claim; centers: Center[]; user: Account; editable: boolean; locked: boolean;
-  editing: boolean; setEditing: (editing: boolean) => void; onChange: (claim: Claim) => void;
-}) {
-  const [tripSaved, setTripSaved] = useState(false);
-  return <section className="card">
-    <div className="card-head"><h2>Reisedaten</h2><StatusTag status={claim.status} /></div>
-    {tripSaved && <p className="notice" role="status">Änderungen erfolgreich gespeichert.</p>}
-    {editing ? <TripForm claim={claim} centers={centers} user={user} onCancel={() => {
-      setEditing(false);
-      focusTripButton();
-    }}
-      onSaved={(updated) => {
-        onChange(updated); setEditing(false); setTripSaved(true);
-        focusTripButton();
-      }} /> :
-      <><TripFacts claim={claim} />{editable && <button id="edit-trip" className="secondary" disabled={locked}
-        onClick={() => { setTripSaved(false); setEditing(true); }}>Reisedaten bearbeiten</button>}</>}
-  </section>;
 }
 
 function ReceiptRow({ claim, receipt, editable, locked, onEdit, mutate }: {
@@ -95,7 +59,7 @@ function ReceiptRow({ claim, receipt, editable, locked, onEdit, mutate }: {
     <td className="numeric">{money(receipt.vat_cents)} ({receipt.vat_rate} %)</td>
     {editable && <td><div className="actions"><button className="text-button" disabled={locked} onClick={onEdit}>Bearbeiten</button>
       <button className="text-button danger" disabled={locked} onClick={() => {
-        if (window.confirm('Diesen Beleg entfernen?')) void mutate('/receipts/' + receipt.id, 'DELETE');
+        if (window.confirm('Diesen Beleg entfernen?')) void mutate(() => claimsApi.deleteReceipt(claim, receipt.id));
       }}>Entfernen</button></div></td>}
   </tr>;
 }
@@ -145,24 +109,25 @@ function CostSection({ claim }: { claim: Claim }) {
   </section>;
 }
 
-function SubmitAction({ blockers, busy, mutate }: { blockers: string[]; busy: boolean; mutate: Mutate }) {
+function SubmitAction({ blockers, busy, onSubmit }: { blockers: string[]; busy: boolean; onSubmit: () => void }) {
   return <>
     {blockers.length > 0 && <p className="notice" id="submission-blockers" role="status">{blockers.join(' ')}</p>}
     <button className="primary" disabled={busy || blockers.length > 0}
       aria-describedby={blockers.length ? 'submission-blockers' : undefined}
-      onClick={() => void mutate('/transitions', 'POST', { status: 'submitted' })}>Abrechnung einreichen</button>
+      onClick={onSubmit}>Abrechnung einreichen</button>
   </>;
 }
 
-function DecisionAction({ approving, busy, reason, setReason, mutate }: {
-  approving: boolean; busy: boolean; reason: string; setReason: (reason: string) => void; mutate: Mutate;
+function DecisionAction({ approving, busy, reason, setReason, onDecide }: {
+  approving: boolean; busy: boolean; reason: string; setReason: (reason: string) => void;
+  onDecide: (change: { status: Status; reason?: string }) => void;
 }) {
   return <div className="form">
     <label>Begründung für Zurückweisung<textarea value={reason} maxLength={1000} onChange={(event) => setReason(event.target.value)} /></label>
-    <div className="actions"><button className="primary" disabled={busy} onClick={() => void mutate('/transitions', 'POST', {
+    <div className="actions"><button className="primary" disabled={busy} onClick={() => onDecide({
       status: approving ? 'approved' : 'released',
     })}>{approving ? 'Genehmigen' : 'Zur Auszahlung freigeben'}</button>
-      <button className="secondary" disabled={busy || !reason.trim()} onClick={() => void mutate('/transitions', 'POST', {
+      <button className="secondary" disabled={busy || !reason.trim()} onClick={() => onDecide({
         status: 'rejected', reason,
       })}>Zurückweisen</button></div>
   </div>;
@@ -190,7 +155,8 @@ export function ClaimDetail({ claim, centers, user, onChange }: {
   const { editable, approving, releasing } = claimRights(claim, user);
   const editorOpen = editing || receiptEdit !== null;
   const now = useTicker(editable);
-  const { error, busy, mutate } = useClaimMutation(claim, editable && editorOpen, onChange, () => setReason(''));
+  const { error, busy, mutate } = useClaimMutation(editable && editorOpen, onChange, () => setReason(''));
+  const transition = (change: { status: Status; reason?: string }) => void mutate(() => claimsApi.transition(claim, change));
   const locked = busy || editorOpen;
 
   return <>
@@ -200,9 +166,10 @@ export function ClaimDetail({ claim, centers, user, onChange }: {
       setReceiptEdit={setReceiptEdit} trigger={editorTrigger} mutate={mutate} onChange={onChange} />
     <CostSection claim={claim} />
     <HistorySection claim={claim} error={error}>
-      {editable && <SubmitAction blockers={submissionBlockers(claim, editorOpen, now)} busy={busy} mutate={mutate} />}
+      {editable && <SubmitAction blockers={submissionBlockers(claim, editorOpen, now)} busy={busy}
+        onSubmit={() => transition({ status: 'submitted' })} />}
       {(approving || releasing) && <DecisionAction approving={approving} busy={busy} reason={reason}
-        setReason={setReason} mutate={mutate} />}
+        setReason={setReason} onDecide={transition} />}
     </HistorySection>
   </>;
 }

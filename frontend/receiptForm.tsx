@@ -1,7 +1,8 @@
 // Formular „Beleg erfassen/ändern“ (aus claims.tsx ausgelagert, B-002 #41). Verhalten unverändert.
 import { useEffect, useState, type FormEvent } from 'react';
 import { confirmDiscard, focusFirstField, useTrackedForm } from './forms';
-import { api, cents, claimMutation, timeInput, type Claim, type Receipt } from './api';
+import { cents, timeInput, type Claim, type Receipt } from './api';
+import { claimsApi } from './endpoints';
 
 /** Baut die Multipart-Anfrage: Belegangaben als JSON, Datei nur wenn ausgewählt. */
 function receiptTransfer(form: FormData, category: Receipt['category']) {
@@ -32,8 +33,7 @@ export function ReceiptForm({ claim, receipt, onSaved, onCancel }: {
     setBusy(true);
     try {
       const transfer = receiptTransfer(form, category);
-      const path = '/claims/' + claim.id + '/receipts' + (receipt ? '/' + receipt.id : '');
-      const updated = await api<Claim>(claimMutation(path, claim.revision), receipt ? 'PUT' : 'POST', transfer);
+      const updated = await claimsApi.saveReceipt(claim, receipt?.id, transfer);
       saved();
       onSaved(updated);
     } catch (failure) {

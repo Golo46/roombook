@@ -2,26 +2,21 @@
 // Jeder Hook erledigt genau eine Aufgabe: Kostenstellen laden, Liste laden, Vorgang laden, Browser-Verlauf.
 // Logik unverändert übernommen; Workspace setzt die Teile nur noch zusammen.
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { api, ApiError, showError, type Account, type Center, type Claim, type Summary } from './api';
+import { adminApi, claimsApi, sessionApi, type Account, type Center, type Claim, type Summary } from './endpoints';
 import { emptyFilters, pageSize, type Filters } from './claimRules';
 import { confirmDiscard, hasUnsavedChanges } from './forms';
+
+// Fehleranzeige liegt bei den Formularen; hier für den Arbeitsbereich mit angeboten.
+export { useFailureHandler } from './forms';
 import { readRoute, routePath, type Route } from './navigation';
 import { navigationFor, routeInfo } from './workspaceRules';
 
 export type ListPage = 'mine' | 'inbox';
 
-/** Fehler anzeigen, außer bei abgelaufener Sitzung (die beendet der API-Client selbst). */
-export function useFailureHandler(setError: (message: string) => void) {
-  return useCallback((failure: unknown) => {
-    // The API client invalidates the session only for the generation that made the request.
-    if (!(failure instanceof ApiError && failure.status === 401)) setError(showError(failure));
-  }, [setError]);
-}
-
 export function useCenters(mustChange: boolean | undefined, handleFailure: (failure: unknown) => void) {
   const [centers, setCenters] = useState<Center[] | null>(null);
   const reloadCenters = useCallback(async () => {
-    setCenters(await api<Center[]>('/cost-centers'));
+    setCenters(await adminApi.centers());
   }, []);
   useEffect(() => {
     if (!mustChange) void reloadCenters().catch(handleFailure);
@@ -60,7 +55,7 @@ export function useClaimRows({ enabled, inbox, offset, activeFilters, handleFail
     setRows([]);
     const query = new URLSearchParams({ inbox: String(inbox), limit: String(pageSize), offset: String(offset) });
     for (const [name, value] of Object.entries(activeFilters)) if (value) query.set(name, value);
-    void api<Summary[]>('/claims?' + query).then((records) => { if (alive) setRows(records); })
+    void claimsApi.list(query).then((records) => { if (alive) setRows(records); })
       .catch((failure) => { if (alive) handleFailure(failure); })
       .finally(() => { if (alive) setListBusy(false); });
     return () => { alive = false; };
@@ -73,7 +68,7 @@ export function useClaimLoader(claimId: string | undefined, enabled: boolean, de
   useEffect(() => {
     if (!claimId || detail?.id === claimId || !enabled) return;
     let active = true;
-    void api<Claim>('/claims/' + claimId)
+    void claimsApi.get(claimId)
       .then((claim) => { if (active) setDetail(claim); })
       .catch((failure) => { if (active) handleFailure(failure); });
     return () => { active = false; };
@@ -165,6 +160,6 @@ export function useWorkspaceRoute({ role, setDetail, setError, setNotice }: Navi
 
 export async function logout(onEnd: (message: string) => void, handleFailure: (failure: unknown) => void) {
   if (!confirmDiscard()) return;
-  try { await api('/session', 'DELETE'); onEnd(''); }
+  try { await sessionApi.logout(); onEnd(''); }
   catch (failure) { handleFailure(failure); }
 }

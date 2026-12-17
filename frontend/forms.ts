@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type FormEvent } from 'react';
+import { useCallback, useLayoutEffect, useRef, type FormEvent } from 'react';
 import { ApiError, showError } from './api';
 
 const fieldAliases: Record<string, string> = { gross_cents: 'gross', partial_cents: 'partial', full_cents: 'full' };
@@ -111,4 +111,12 @@ export function confirmDiscard(form?: HTMLFormElement | null) {
   return !dirty || window.confirm(
     'Ungespeicherte Änderungen verwerfen? Wähle Abbrechen, um die Bearbeitung fortzusetzen oder zu speichern.',
   );
+}
+
+/** Fehler anzeigen, außer bei abgelaufener Sitzung (die beendet der API-Client selbst). */
+export function useFailureHandler(setError: (message: string) => void) {
+  return useCallback((failure: unknown) => {
+    // The API client invalidates the session only for the generation that made the request.
+    if (!(failure instanceof ApiError && failure.status === 401)) setError(showError(failure));
+  }, [setError]);
 }
