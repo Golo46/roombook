@@ -91,7 +91,7 @@ T(s, bullets(['3 React-Komponenten mit CCN 34–48', 'Routen rufen rpc("claims",
   { x: 0.9, y: 2.3, w: 5.2, h: 4.2, fontSize: 15, paraSpaceAfter: 8 });
 card(s, 6.9, 1.5, 5.8, 5.2, 'E6F2EC');
 T(s, 'Zielarchitektur (beschlossen E-014)', { x: 7.2, y: 1.7, w: 5.2, h: 0.4, fontSize: 20, bold: true, color: HX.green });
-T(s, bullets(['Hooks + Darstellungsbausteine, 20 Module', 'Commands für Anwendungsfälle, Repository mit typisierten Methoden', 'Fehlerübersetzung als Kette',
+T(s, bullets(['Hooks + Darstellungsbausteine, 21 Module', 'Commands für Anwendungsfälle, Repository mit typisierten Methoden', 'Fehlerübersetzung als Kette',
   'Eine SQL-Funktion je Operation, Regeln und Sperren unverändert', 'Grenzwerte an einer Stelle + Gleichlauf-Test']),
   { x: 7.2, y: 2.3, w: 5.2, h: 4.2, fontSize: 15, paraSpaceAfter: 8 });
 s.addNotes('Luca: Warum bleibt die Logik in der Datenbank? Sie ist dort korrekt und sicher bei parallelen Zugriffen. Ein Umzug wäre eine Neuentwicklung gewesen. Wir ändern nur die Form, nicht die Regeln.');
