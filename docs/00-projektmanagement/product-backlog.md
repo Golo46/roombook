@@ -29,6 +29,18 @@ Summe: **31 Akzeptanzkriterien** + 4 NFA → Basis für Erfüllungsgrad.
 Entsteht aus dem Schwachstellenkatalog (Issues mit Label `befund`, Vorlage „Befund / Schwachstelle“).
 Priorisierung: **Schwere (hoch/mittel/niedrig) × Aufwand (S/M/L)** – Sicherheitsbefunde immer Pflicht.
 
-| Befund | Merkmal | Schwere | Aufwand | Issue | Status |
-|---|---|---|---|---|---|
-| B-001 | | | | | |
+| Rang | Befund | Merkmal | Schwere | Aufwand | Issue | Status |
+|---|---|---|---|---|---|---|
+| 1 | B-005 Keine Lock-Dateien | Sicherheit | mittel | S | #44 | behoben (Commit `0f01ea1`) |
+| 1 | B-006 Fehlende Sicherheitsheader | Sicherheit | niedrig | S | #45 | behoben (Commit `2be6c03`) |
+| 2 | B-007 Paralleler Statuswechsel: 404 statt 409 | Funktionale Eignung | mittel | S | #46 | behoben (PR #52) |
+| 3 | B-001 SQL-Dispatcher `ef_claims`/`ef_admin` zu komplex | Wartbarkeit | mittel | L | #40 | behoben (PR #52, #53) |
+| 4 | B-002 Sehr komplexe React-Komponenten | Wartbarkeit | mittel | M | #41 | behoben (PR #55, #57) |
+| 4 | B-008 Fachlogik nur in der DB, untypisierte Schnittstelle | Wartbarkeit | mittel | L | #47 | behoben (PR #54) |
+| 5 | B-003 `gateway.request` und `api.ts:api` zu komplex | Wartbarkeit | niedrig | S | #42 | behoben (Commit `035870a`, PR #55, #57) |
+| 5 | B-004 Verstöße gegen Codierregeln (Ruff) | Wartbarkeit | niedrig | S | #43 | behoben (Commit `035870a`, PR #56, #58) |
+| 6 | B-010 Lücken in der Testabdeckung | Wartbarkeit (Testbarkeit) | mittel | M | #49 | behoben (PR #54, #55, #56) |
+| 7 | B-009 Doppelte Regeln in Python und SQL | Wartbarkeit | niedrig | M | #48 | behoben (PR #56) |
+| 8 | B-011 NFA-04 in der Cloud bei Kaltstarts verletzt | Leistungseffizienz | niedrig | M | #50 | keine Codeänderung, im Bericht eingeordnet |
+
+Rang = beschlossene Reihenfolge (E-012). Prüfmaßstab ab Phase 2 ist die ExpenseFlow-Spezifikation (33 Akzeptanzkriterien + 4 NFA, Thema V10 Abschnitt 4).

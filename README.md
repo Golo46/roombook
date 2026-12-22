@@ -2,11 +2,20 @@
 
 Programmierprojekt (W4WI_302) · DHBW Mosbach · Wintersemester 2026/27 · Dozent: Prof. Dr. Christian Schalles
 
-RoomBook ist eine webbasierte Anwendung zur Buchung von Besprechungsräumen (25 Räume, 2 Standorte, ~300 Mitarbeitende).
-In diesem Projekt wird die Anwendung **ausschließlich per KI** generiert (Phase 1), anhand von ISO/IEC 25010/25023 bewertet
-und anschließend messbar reengineert.
+Die Gruppe hat in Phase 1 die Anwendung **RoomBook** (Raumbuchung) ausschließlich per KI erstellen lassen. Am 15.12.2026 wurde
+getauscht: Bewertet (ISO/IEC 25010/25023) und reengineert wird seitdem **ExpenseFlow** (Reisekostenabrechnung), die KI-generierte
+Baseline der anderen Gruppe.
 
-> ⚠️ Nach Phase 1 (15.12.2026) wird die Baseline mit der anderen Gruppe **getauscht**. Bewertung und Reengineering laufen auf der Baseline der anderen Gruppe.
+## Wo liegt was?
+
+| Inhalt | Ort |
+|---|---|
+| **Reengineerte Anwendung ExpenseFlow** | Branch [`reengineering`](https://github.com/Golo46/roombook/tree/reengineering) |
+| ExpenseFlow vor dem Umbau (unverändert) | Branch [`baseline`](https://github.com/Golo46/roombook/tree/baseline), Tag `v0-baseline-extern` |
+| Eigene Phase-1-Anwendung RoomBook | `app/` in `main`, Tag `v0-baseline` |
+| Dokumente und Abgabe-PDFs | `docs/`, `docs/abgabe/` in `main` |
+| Messaufbau und Messergebnisse | `messung/`, `docs/04-bewertungsbericht/messung-vorher/`, `docs/05-reengineering/messungen/` |
+| Unterschied vorher/nachher im Code | [`baseline...reengineering`](https://github.com/Golo46/roombook/compare/baseline...reengineering) |
 
 ## Phasen & Termine
 
@@ -27,7 +36,7 @@ Details: [Projektplan](docs/00-projektmanagement/projektplan.md) · [Product Bac
 ## Repo-Struktur
 
 ```
-app/                         KI-generierte Anwendung (Phase 1: KEINE manuellen Änderungen!)
+app/                         RoomBook, eigene KI-generierte Anwendung aus Phase 1 (unverändert)
 docs/
   00-projektmanagement/      Projektplan, Backlog, Meeting-Protokolle, Rollen
   01-spezifikation/          RoomBook-Spezifikation = einzige KI-Eingabe in Phase 1
@@ -44,7 +53,7 @@ docs/
 - **Phase 1:** Code entsteht nur durch das KI-Werkzeug. Fehler werden nur per Prompt behoben. Jeder Prompt landet im [Prompt-Protokoll](docs/02-prompt-protokoll/README.md). Keine Echtdaten, keine Zugangsdaten in die KI.
 - **Ab Phase 2:** KI erlaubt, aber offenzulegen. KI-recherchierte Quellen selbst prüfen und Original zitieren.
 - **Reengineering:** Jede Maßnahme ist über einen PR auf einen Befund (Issue mit Label `befund`) zurückführbar. Keine Neuentwicklung von Grund auf.
-- Branches: `main` (geschützt) · `baseline` (eingefrorener Stand der übernommenen Baseline) · `feature/<issue>-<kurz>` bzw. `fix/B-<nr>-<kurz>`.
+- Branches: `main` (nur per PR) · `baseline` (eingefrorener Stand der übernommenen Baseline) · `reengineering` (Umbau) · `feature/<issue>-<kurz>` bzw. `fix/B-<nr>-<kurz>`.
 - Commits: `<typ>(<bereich>): <beschreibung> (#issue)` – z. B. `fix(auth): Login-Sperre nach 5 Fehlversuchen (#42)`.
 
 ## Team
@@ -52,9 +61,9 @@ docs/
 | Name | Rolle | Verantwortungsbereich |
 |---|---|---|
 | Robin Burkert | Teamsprecher (Scrum Master), Doku | Kommunikation Dozent, Meetings, PM-Dokumentation, Präsentation, **Bewertungsrahmen/-bericht (Text)** (seit 15.12.2026) |
-| Luca Bader | Development | Auth, Benutzer, Datenschutz, Security, Infrastruktur (US-01, US-07, US-09, NFA-02) |
-| Lucas Ringer | Development | Räume, Suche, Buchung, Belegung, Auswertung (US-02 – US-06, US-08, NFA-04) |
-| Fabian Groß | Finisher (QA), Product Owner | Abnahme Akzeptanzkriterien, Tests, Messaufbau, Endkontrolle aller Lieferobjekte, **technische Doku + Benutzerdoku** (seit 15.12.2026) |
+| Luca Bader | Development | Datenbank und Python-API (B-001, B-003 Gateway, B-005 – B-008), Messaufbau |
+| Lucas Ringer | Development | Oberfläche React (B-002, B-003 `api.ts`) |
+| Fabian Groß | Finisher (QA), Product Owner | Priorisierung, Abnahme Akzeptanzkriterien, Tests (B-004, B-009, B-010), Endkontrolle aller Lieferobjekte, **technische Doku + Benutzerdoku** (seit 15.12.2026) |
 
 Ramona Sommerfeld ist am 15.12.2026 aus der Gruppe ausgeschieden (E-013); ihre Doku-Aufgaben haben Robin und Fabian übernommen. An Phase 0/1 hat sie mitgewirkt.
 
