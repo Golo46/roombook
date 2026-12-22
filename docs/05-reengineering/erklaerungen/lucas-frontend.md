@@ -21,8 +21,8 @@ Drei Komponenten haben vorher **alles gleichzeitig** gemacht: Daten laden, Zusta
 | Maß | vorher | nachher |
 |---|---|---|
 | TypeScript-Funktionen mit CCN > 10 | 9 (max 48) | **0** |
-| Module mit Fan-out ≤ 5 und ohne Zyklus (MMo-1-G) | 6 von 7 | **20 von 20** |
-| Frontend-Unit-Tests | 5 | 10 |
+| Module mit Fan-out ≤ 5 und ohne Zyklus (MMo-1-G) | 6 von 7 | **21 von 21** |
+| Frontend-Unit-Tests | 5 | 11 |
 | Browser-Tests (Playwright, Desktop + Tablet) | 20 | 32, alle grün – die 12 neuen laufen auch gegen die Baseline grün |
 
 ## Das Muster: Container/Presentational + Custom Hooks
@@ -69,7 +69,7 @@ Drei Komponenten haben vorher **alles gleichzeitig** gemacht: Daten laden, Zusta
 |---|---|
 | Warum Hooks und nicht Klassen/Redux? | Die Baseline nutzt Funktionskomponenten. Hooks sind der Standardweg, Logik aus Komponenten herauszulösen, ohne neue Bibliothek. Redux wäre eine Neuentwicklung der Zustandsverwaltung. |
 | Woher wisst ihr, dass die Oberfläche gleich aussieht? | Gleiche HTML-Struktur. Die bestehenden Playwright-Tests der Erstellergruppe und unsere zusätzlichen Tests laufen alle grün, auch auf dem Tablet. |
-| Sind das nicht einfach mehr Dateien? | Ja, 20 statt 7 Module, aber jedes hat eine Aufgabe und höchstens fünf Abhängigkeiten. Wer den Belegdialog ändern will, öffnet `receiptForm.tsx` und muss den Rest nicht verstehen. |
+| Sind das nicht einfach mehr Dateien? | Ja, 21 statt 7 Module, aber jedes hat eine Aufgabe und höchstens fünf Abhängigkeiten. Wer den Belegdialog ändern will, öffnet `receiptForm.tsx` und muss den Rest nicht verstehen. |
 | Warum gibt es `endpoints.ts`? | Vorher standen Pfade wie `'/claims/' + id + '/transitions?revision=…'` in den Komponenten. Ein Tippfehler fiel erst im Betrieb auf. Jetzt gibt es eine typisierte Funktion je Endpunkt, wie das Repository im Backend. |
 | Warum ist `api.ts` jetzt anders? | `api()` hat Anfrage bauen, Fehler übersetzen und Sitzung pflegen in einer Funktion gemacht (CCN 19). Jetzt ist jeder Schritt eine eigene Funktion. `errorFromResponse` ist exportiert und getestet. |
 | Was würdet ihr als Nächstes tun? | Komponententests mit React Testing Library für die Hooks; im Projektumfang haben wir das über Browser-Tests abgedeckt. |
