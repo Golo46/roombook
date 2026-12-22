@@ -75,7 +75,7 @@ Vorher: `messung-vorher` · Nachher: `abschluss-1, abschluss-2, abschluss-3` (Me
 | Bandit hoch/mittel | 0/0 | 0/0 |
 | ZAP hoch / mittel / niedrig | 0 / 0 / 3 | 0 / 0 / 1 |
 
-**Lesart.** Funktion und Sicherheit bleiben unverändert bei 1,0: Das Verhalten ist gleich geblieben. Alle drei Wartbarkeitsmaße erreichen ihr Ziel; vorher lagen sechs Funktionen über CCN 20, nachher liegt keine über 16. Der Preis der Struktur: Der Code wuchs von 2.826 auf 3.570 Zeilen (+26 %) und von 13 auf 30 Module – mehr, aber kleinere und einzeln testbare Teile. NFA-04 ist vor und nach dem Umbau vollständig erfüllt. Für den Durchsatz ziehen wir keinen Schluss: Die Läufe `nachher-1..3` (Stand vor den Nachzügen PR #57–#59) lagen bei 124 bis 228 Anfragen/s, die Läufe `abschluss-1..3` bei 195 bis 221, die Baseline bei 137,5 und 194,1.
+**Lesart.** Funktion und Sicherheit bleiben unverändert bei 1,0: Das geprüfte Verhalten ist gleich geblieben, mit einer bewussten Ausnahme: B-007 liefert jetzt 409 statt 404. Alle drei Wartbarkeitsmaße erreichen ihr Ziel; vorher lagen sechs Funktionen über CCN 20, nachher liegt keine über 16. Der Preis der Struktur: Der Code wuchs von 2.826 auf 3.570 Zeilen (+26 %) und von 13 auf 30 Module – mehr, aber kleinere und einzeln testbare Teile. NFA-04 ist vor und nach dem Umbau vollständig erfüllt. Für den Durchsatz ziehen wir keinen Schluss: Die Läufe `nachher-1..3` (Stand vor den Nachzügen PR #57–#59) lagen bei 124 bis 228 Anfragen/s, die Läufe `abschluss-1..3` bei 195 bis 221, die Baseline bei 137,5 und 194,1.
 
 **Gültigkeit.** Die Baseline wurde zweimal gemessen (15.12. und 17.12., gleicher Code): Der Durchsatz unterschied sich um 41 %. Leistungsänderungen werden deshalb nicht einzelnen Maßnahmen zugeschrieben; maßgeblich für NFA-04 ist, dass jede Antwort unter einer Sekunde bleibt. Das Messwerkzeug für SQL-Komplexität wurde um gelöschte Funktionen erweitert (E-016); auf der Baseline ist das Ergebnis byte-gleich. Ein Lauf am 17.12. hat versehentlich die Baseline gemessen (am Commit in `meta.txt` erkannt) und wird als Wiederholungsmessung verwendet.
 
@@ -88,6 +88,7 @@ Die im Konzept beschlossene Zielarchitektur (E-014) ist umgesetzt: Dispatcher `e
 - `ef_identity` (Anmeldung, CCN 16), `ef_reports` und `ef_retention` bleiben Dispatcher: unter dem Grenzwert 20, Anmeldelogik sicherheitskritisch.
 - Statt der Ordner `hooks/` und `components/` fachlich benannte Module; die Struktur der Baseline blieb flach.
 - Hooks werden über Browser-Tests statt eigener Hook-Unit-Tests abgesichert; die Regeln dahinter sind reine Funktionen mit Unit-Tests.
+- Der eigene Zielwert für SQL (≥ 0,95 der Funktionen mit CCN ≤ 10) wurde mit 0,944 knapp verfehlt; das Gesamtmaß MMo-2-S liegt mit 0,994 über dem Ziel.
 - Das optionale State-Pattern wurde nicht umgesetzt; die Statusregeln liegen gebündelt in `claimRules.ts`.
 
 ## 5. B-011: Leistung in der Cloud

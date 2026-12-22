@@ -146,3 +146,4 @@ Gleicher Messaufbau, gleicher Rechner wie `vorher`. Rohdaten in [`messungen/`](m
 | Ruff **und** ESLint in der CI | Ruff (PR #56), ESLint **nachgezogen** (PR #58) | wie oben |
 | P5 State (optional) | nicht umgesetzt | `claimRules.ts` bündelt die Statusregeln bereits; drei Pflicht-Patterns sind erfüllt |
 | alle Dispatcher zerlegen | `ef_identity` (CCN 16), `ef_reports`, `ef_retention` bleiben | unter dem Grenzwert 20; Anmeldelogik sicherheitskritisch |
+| Zielwert SQL ≥ 0,95 (Abschnitt 6) | **knapp verfehlt: 0,944** (51 von 54 SQL-Funktionen mit CCN ≤ 10) | Über 10 liegen noch `ef_identity` (16), `allowances` (11) und `ef_reports` (11), alle unter dem Grenzwert 20. Das Gesamtmaß MMo-2-S erreicht mit 0,994 sein Ziel (≥ 0,97). |
