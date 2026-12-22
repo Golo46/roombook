@@ -1,6 +1,6 @@
 # Abgleich mit Aufgabenstellung und Rahmenbedingungen
 
-> Stand 17.12.2026, KI-unterstützt (Claude). Grundlage: „Thema: Reengineering KI-generierter Software“ (V10, im Folgenden **Thema**) und „Aufgabenbeschreibung Programmierprojekt 5. Semester“ (im Folgenden **Rahmen**). Prüfen und laufend fortschreiben: Robin (PM), Fabian (QA).
+> Stand 22.12.2026, KI-unterstützt (Claude). Grundlage: „Thema: Reengineering KI-generierter Software“ (V10, im Folgenden **Thema**) und „Aufgabenbeschreibung Programmierprojekt 5. Semester“ (im Folgenden **Rahmen**). Prüfen und laufend fortschreiben: Robin (PM), Fabian (QA).
 > Legende: ✅ erfüllt · 🟡 in Arbeit / Entwurf · ⚠ offen, Handlung nötig
 
 ## Hinweis zur Phasenzählung
@@ -11,9 +11,9 @@ Das **Thema** zählt vier Phasen (1 Generierung, 2 Bewertungsrahmen, 3 Bewertung
 
 | Termin | Inhalt | Status |
 |---|---|---|
-| bis 10.01. | Phase 2: Bewertung & Konzept Reengineering | 🟡 Bewertung inhaltlich fertig (PR #51), Konzept-Entwurf, Beschlüsse offen |
-| 13.01. | Treffen: Vorstellung Bewertungsergebnisse, **Besprechung Umsetzung Reengineering** | ⚠ Folien vorhanden; Umsetzungsstand (PR #52–#54) und E-017 dort offen ansprechen |
-| 11.01.–25.01. | Phase 3: Umsetzung Reengineering | 🟡 vorgezogen begonnen (E-017) |
+| bis 10.01. | Phase 2: Bewertung & Konzept Reengineering | 🟡 inhaltlich fertig, Beschlüsse gefasst (E-008 – E-016); Texte final prüfen |
+| 13.01. | Treffen: Vorstellung Bewertungsergebnisse, **Besprechung Umsetzung Reengineering** | ⚠ Folien vorhanden; offen ansprechen, dass die Umsetzung bereits fertig ist (E-017) |
+| 11.01.–25.01. | Phase 3: Umsetzung Reengineering | ✅ vorgezogen umgesetzt und nachgemessen am 17.12. (E-017) |
 | tbd | Abschlusspräsentation mit Live-Demo | ⚠ Termin abwarten, Demo-Umgebung festlegen (lokal, E-008) |
 
 ## Bewertungsrahmen (Thema, Phase 2)
@@ -25,7 +25,7 @@ Das **Thema** zählt vier Phasen (1 Generierung, 2 Bewertungsrahmen, 3 Bewertung
 | je Merkmal mind. 2 Maße aus 25023, operationalisiert | ✅ | 11 Maße (2/3/3/3) · ⚠ Maß-IDs und Seitenangaben am Normtext prüfen (Robin) |
 | mind. die Hälfte werkzeuggestützt, Werkzeuge recherchiert und verglichen | ✅ | alle 11 automatisiert; Werkzeugvergleich Abschnitt 4 |
 | funktionale Eignung = Erfüllungsgrad der AK | ✅ | FCp-1-G, 33 AK |
-| Messaufbau identisch wiederholbar | 🟡 | `messung/`; Werkzeugänderung E-016 (auf Baseline ohne Wirkung) dokumentieren; Leistung mehrfach messen (E-015) |
+| Messaufbau identisch wiederholbar | ✅ | `messung/`; Werkzeugänderung E-016 dokumentiert (auf Baseline ohne Wirkung); Leistung aus drei Läufen (E-015) |
 | Bewertungsrahmen ist **Entscheidung der Gruppe** (Thema Abschnitt 5) | ✅ | E-009–E-011 beschlossen (Team, 17.12.) |
 
 ## Bewertung der Baseline (Thema, Phase 3)
@@ -42,15 +42,15 @@ Das **Thema** zählt vier Phasen (1 Generierung, 2 Bewertungsrahmen, 3 Bewertung
 
 | Anforderung | Status | Nachweis / offen |
 |---|---|---|
-| Zielarchitektur **vor** Umsetzung, Abweichungen zur Ist-Architektur begründet | ✅ | `05-reengineering/README.md`, beschlossen E-014 (17.12.) |
-| priorisierte Maßnahmen umgesetzt | 🟡 | #42–#45 auf `reengineering`; #40, #46, #47 als PR #52–#54; offen #41, #48, #49, #50 |
-| mind. 3 Design Patterns **begründet** | 🟡 | Chain of Responsibility (umgesetzt), Command (PR #52–#54) + Repository (PR #54); Begründung im Konzept Abschnitt 3 |
+| Zielarchitektur **vor** Umsetzung, Abweichungen zur Ist-Architektur begründet | 🟡 | `05-reengineering/README.md`: Entwurf 15.12., Umsetzung ab 17.12.; Beschluss E-014 erst am selben Tag nachgeholt (E-017), offen benennen |
+| priorisierte Maßnahmen umgesetzt | ✅ | 10 von 11 Befunden behoben, #50 nur im Bericht eingeordnet (E-012) |
+| mind. 3 Design Patterns **begründet** | ✅ | Command (PR #52–#54), Repository (PR #54), Chain of Responsibility (`035870a`); Begründung im Konzept Abschnitt 3 |
 | **alle** Sicherheitsmängel behoben | ✅ | #44 Lock-Dateien, #45 Header (Zwischenmessung `zwischen-1`); Bandit 0, OSV 0, ZAP nur Werkzeughinweis |
-| Nachmessung mit identischem Messaufbau, Vorher/Nachher gegenübergestellt | ⚠ | nach dem letzten Merge, Lauf `nachher` (3×, E-015) |
-| Reflexion: typische Schwächen **und Nicht-Schwächen** des KI-Codes | ⚠ | `06-abschluss/README.md` Punkt 3 |
+| Nachmessung mit identischem Messaufbau, Vorher/Nachher gegenübergestellt | ✅ | Läufe `abschluss-1..3` (17.12.), Vergleich in `06-abschluss/README.md` Abschnitt 3 |
+| Reflexion: typische Schwächen **und Nicht-Schwächen** des KI-Codes | ✅ | `06-abschluss/README.md` Abschnitt 6 |
 | **keine Neuentwicklung** von Grund auf | ✅ | Fachlogik bleibt in der DB, Zerlegung per neuer Migration, REST-API/OpenAPI unverändert |
 | jede Maßnahme über Commits/PRs auf einen Befund rückführbar | ✅ | Commit-Texte und PRs nennen das Issue; erste drei Fixes als Commits direkt auf `reengineering` |
-| Ergebnis: Prototyp v1 + Bericht mit Vorher-Nachher + Reflexion | ⚠ | |
+| Ergebnis: Prototyp v1 + Bericht mit Vorher-Nachher + Reflexion | 🟡 | Branch `reengineering`; Tag `v1` fehlt noch (Luca); Texte final prüfen (Robin) |
 
 ## Regeln zur KI-Nutzung (Thema Abschnitt 5)
 
@@ -59,7 +59,7 @@ Das **Thema** zählt vier Phasen (1 Generierung, 2 Bewertungsrahmen, 3 Bewertung
 | KI offenlegen | ✅ | `ki-nutzung.md`, Commit-Zeile „KI-unterstützt: Claude“ |
 | Quellen aus KI-Recherche selbst prüfen, Original zitieren | ⚠ | ISO-Normtext, Literatur (Fowler, Larman, Musch …) im Bericht mit Originalfundstelle |
 | Bewertungsrahmen, Priorisierung, Zielarchitektur entscheidet und begründet die **Gruppe** | ✅ | E-009–E-012, E-014 beschlossen (17.12.) |
-| **jedes Teammitglied erklärt den Code seines Bereichs** in der Abschlusspräsentation | ⚠ | Luca: PR #52–#54 durchgehen (SQL-Zerlegung, B-007-Ursache, Repository/Command); Lucas: #41; Fabian: #48/#49 |
+| **jedes Teammitglied erklärt den Code seines Bereichs** in der Abschlusspräsentation | ⚠ | Luca: PR #52–#54; Lucas: PR #55, #57; Fabian: PR #54, #56 (Tests). Review-Kommentar in den PRs steht noch aus |
 | keine personenbezogenen Echtdaten / Zugangsdaten in KI-Werkzeuge | ✅ | nur synthetische Testdaten |
 | Prompt-Protokoll der anderen Gruppe | ⚠ | F-1 bis F-5 an die andere Gruppe (Rahmen verlangt Prompt-Protokoll als Lieferobjekt) |
 
@@ -70,12 +70,12 @@ Das **Thema** zählt vier Phasen (1 Generierung, 2 Bewertungsrahmen, 3 Bewertung
 | KI-Anwendung (Baseline) + Prompt-Protokoll | ✅ Phase 1 (`abgabe/phase1/`) |
 | Bewertungsrahmen | 🟡 Text final + PDF |
 | Bewertungsbericht für die Baseline | 🟡 Text final + PDF |
-| Reengineeringkonzept mit Zielarchitektur | 🟡 nach Beschluss E-014 als PDF |
-| Reengineerte Anwendung inkl. Testing | 🟡 Branch `reengineering`; Teststrategie Konzept Abschnitt 5 |
-| Abschlussbewertung mit Vorher-Nachher-Vergleich und Reflexion | ⚠ |
-| Projektmanagement-Dokumentation (inkl. Review des Gesamtprojekts) | ⚠ Projektplan, Entscheidungslog, Meetings zusammenführen; Lessons Learned |
-| Technische Dokumentation und Benutzerdokumentation | ⚠ `07-dokumentation/` ist nur Gliederung (Fabian, E-013) |
-| Präsentationsfolien und Live-Demo | ⚠ Gesamtkonzept, Architektur, Live-Demo, Projektorganisation, **Zuständigkeiten je Person**, Lessons Learned |
+| Reengineeringkonzept mit Zielarchitektur | 🟡 Text final + PDF |
+| Reengineerte Anwendung inkl. Testing | ✅ Branch `reengineering`; Teststrategie Konzept Abschnitt 5; Tag `v1` fehlt |
+| Abschlussbewertung mit Vorher-Nachher-Vergleich und Reflexion | 🟡 Text final + PDF |
+| Projektmanagement-Dokumentation (inkl. Review des Gesamtprojekts) | ⚠ Projektplan und Entscheidungslog vorhanden; bisher nur ein Meeting-Protokoll (25.11.), Retros fehlen |
+| Technische Dokumentation und Benutzerdokumentation | 🟡 Entwürfe vorhanden, Prüfung Fabian (E-013) |
+| Präsentationsfolien und Live-Demo | 🟡 Folien und Spickzettel vorhanden; Live-Demo proben |
 
 ## Organisatorisches (Rahmen)
 
