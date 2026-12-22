@@ -26,7 +26,8 @@ flowchart TB
         pages --> detail["claimDetail.tsx · Abrechnung"]
         pages --> org["organization.tsx · Verwaltung"]
         detail --> rules["claimRules.ts · Rechte, Einreichsperren"]
-        hooks & detail & org --> client["api.ts · HTTP-Client, Typen, Formatierung"]
+        hooks & detail & org --> endpoints["endpoints.ts · typisierte Funktion je Endpunkt"]
+        endpoints --> client["api.ts · HTTP-Client, Typen, Formatierung"]
     end
     subgraph API["FastAPI (src/)"]
         routes["api.py · Routen, Origin-Prüfung, Fehlerformat"] --> cmds["commands.py · Anwendungsfälle"]
@@ -86,6 +87,7 @@ Neue Änderungen immer als **neue** Migration, bestehende nie ändern.
 | `workspace.tsx`, `workspaceHooks.ts`, `workspaceRules.ts`, `layout.tsx`, `pages.tsx` | Arbeitsbereich: Route, Navigation je Rolle, Laden, Seitenaufbau |
 | `claims.tsx`, `claimPages.tsx`, `claimDetail.tsx`, `claimRules.ts`, `tripForm.tsx`, `receiptForm.tsx` | Abrechnungen: Liste, Neuanlage, Detail, Formulare, Regeln |
 | `organization.tsx`, `adminForms.tsx` | Verwaltung, Pauschalensätze, Auswertung und Export |
+| `endpoints.ts` | typisierte Funktion je API-Endpunkt (`claimsApi`, `adminApi` …), Gegenstück zum Repository im Backend |
 | `api.ts`, `forms.ts`, `navigation.ts`, `session.ts` | HTTP-Client und Typen, Formularzustand, Adressen, Sitzungsfrist |
 
 ## 4. Lokale Entwicklung
@@ -106,7 +108,7 @@ Erstes Administrationskonto: `uv run python -m scripts.bootstrap` (siehe `docs/D
 | Befehl | Prüft |
 |---|---|
 | `uv run python -m unittest discover -s tests` | Python: Modelle, Gateway, Commands, Routen, Regel-Gleichlauf (49 Tests) |
-| `node --experimental-transform-types --test tests/frontend.test.mjs` | Regeln der Oberfläche (10 Tests) |
+| `node --experimental-transform-types --test tests/frontend.test.mjs` | Regeln der Oberfläche (11 Tests) |
 | `psql … -f tests/db.sql` | Fachregeln, Rechte, Sperren in der Datenbank |
 | `bash tests/parallel_transition.sh` | gleichzeitige Genehmigungen: 200 + 409 |
 | `npx playwright test` | Browser-Abläufe auf Desktop und Tablet |
